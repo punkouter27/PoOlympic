@@ -1,5 +1,7 @@
 # AGENTS.md — PoOlympic
 
+For UNITE model and brain work, follow the shared guidance in `../PoPunkouterSoftware/docs/unite/docs/AGENTS-SECTION.md`.
+
 PoOlympics: RL-trained MuJoCo humanoids compete in 16 stadium events, in Unity 6000.6.9f1 (WebGL + Android).
 Live: https://icy-field-055e0430f.6.azurestaticapps.net (status: /diag). Read this whole file before working here.
 
