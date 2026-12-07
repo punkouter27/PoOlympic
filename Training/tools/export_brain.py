@@ -41,7 +41,7 @@ def latest_checkpoint(path: Path) -> Path:
     return pts[-1]
 
 
-def main(src: str, name: str, clip_obs: float | None = None) -> int:
+def main(src: str, name: str, clip_obs: float | None = None, dynamic_batch: bool = False) -> int:
     ckpt = latest_checkpoint(Path(src))
     sd = torch.load(ckpt, map_location="cpu", weights_only=False)["actor_state_dict"]
     mean = sd["obs_normalizer._mean"][0].numpy()
@@ -67,7 +67,9 @@ def main(src: str, name: str, clip_obs: float | None = None) -> int:
         meta["poolympic.checkpoint"] = str(ckpt)
     if clip_obs is not None:
         meta["poolympic.clip_obs"] = repr(float(clip_obs))
-    out = export(pol, ROOT.parent / "parity" / "brains" / f"{name}.onnx", meta)
+    if dynamic_batch:
+        meta["poolympic.dynamic_batch"] = "true"
+    out = export(pol, ROOT.parent / "parity" / "brains" / f"{name}.onnx", meta, dynamic_batch=dynamic_batch)
 
     # verify: ORT graph == reference rsl_rl actor math (float32), and ctrl == contract mapping
     sess = ort.InferenceSession(str(out), providers=["CPUExecutionProvider"])
@@ -98,5 +100,6 @@ if __name__ == "__main__":
     _ap.add_argument("src")
     _ap.add_argument("name")
     _ap.add_argument("--clip-obs", type=float, default=None, metavar="SIGMA")
+    _ap.add_argument("--dynamic-batch", action="store_true", help="Export symbolic batch axis for BatchedPolicyBrain")
     _a = _ap.parse_args()
-    raise SystemExit(main(_a.src, _a.name, _a.clip_obs))
+    raise SystemExit(main(_a.src, _a.name, _a.clip_obs, dynamic_batch=_a.dynamic_batch))

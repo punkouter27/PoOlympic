@@ -68,6 +68,9 @@ namespace PoOlympic
         public float characterVoiceCooldown = 1.6f;
         public float globalCharacterVoiceCooldown = 0.45f;
         [Range(0f, 1.5f)] public float characterVoiceVolume = 0.85f;
+        [Tooltip("Item #17: layer procedural bioacoustic animal vocalizations per agent (MATT=Lion/Stag, ZOMBIE=Raven/Hyena, GRANDMA=Songbird/Owl, KIM=Cheetah/Falcon).")]
+        public bool enableAnimalVoices = true;
+        [Range(0f, 1f)] public float animalVoiceBlend = 0.65f;
 
         [Header("Mixer")]
         public AudioMixer mixer;
@@ -250,6 +253,17 @@ namespace PoOlympic
             if (photo) Say(photoFinishLine, chime: true, ttl: 3f);
             Say(Line(winLines, w.name), chime: !photo, ttl: 5f);
             PlayCharacterVoice(w.runner, CharacterEmotion.Celebrate, photo ? 5 : 4, ignoreGlobalCooldown: true);
+            // Items #14 & #16: record rivalry ledger + trigger procedural crowd chant for the winner
+            if (w.runner != null && w.runner.Contract != null)
+            {
+                string winBody = w.runner.Contract.BodyName.ToUpperInvariant();
+                var runnerUp = rows.FirstOrDefault(r => r.place == 2);
+                string secondBody = runnerUp.runner != null && runnerUp.runner.Contract != null
+                    ? runnerUp.runner.Contract.BodyName.ToUpperInvariant() : "";
+                LocalRivalryCommentator.RecordResult(winBody, secondBody);
+                var chant = CharacterVoiceSynth.GetCrowdChant(winBody, 3);
+                if (chant != null) Stinger(chant, 0.35f);
+            }
         }
 
         static AudioClip Line(AudioClip[] lines, string laneName)
@@ -477,8 +491,7 @@ namespace PoOlympic
                     SurfaceLayer(e, slamVol * 0.8f);
                     if (e.weightRatio >= 1.5f * need)
                     {
-                        int exp = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(1f, 5f, Mathf.InverseLerp(1.5f * need, 5.5f * need, e.weightRatio))), 1, 5);
-                        PlayCharacterVoice(e.runner, CharacterEmotion.Hurt, exp);
+                        PlayCharacterReaction(e.runner, CharacterEmotion.Hurt, Mathf.InverseLerp(1.5f * need, 5.5f * need, e.weightRatio));
                     }
                     break;
                 case ImpactEvent.Kind.CubeHit:
@@ -487,14 +500,19 @@ namespace PoOlympic
                     Voice(Pick(cubeHits), e.position, Mathf.Clamp01(0.4f + 0.3f * Mathf.Log(1f + 4f * e.weightRatio, 2f)), Random(0.95f, 1.1f));
                     if (e.weightRatio >= 0.4f)
                     {
-                        int exp = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(1f, 5f, Mathf.InverseLerp(0.4f, 3.0f, e.weightRatio))), 1, 5);
-                        PlayCharacterVoice(e.runner, CharacterEmotion.Angry, exp);
+                        PlayCharacterReaction(e.runner, CharacterEmotion.Angry, Mathf.InverseLerp(0.4f, 3.0f, e.weightRatio));
                     }
                     break;
             }
         }
 
-        /// <summary>Play a character's emotional voice clip (HAPPY, ANGRY, HURT, INSULT, CELEBRATE) at expressiveness 1..5.</summary>
+        /// <summary>A reaction to an event of normalized magnitude 0..1 (e.g. a hit's force between "felt" and "huge"):
+        /// the 5×5 voice/SFX matrix picks the intensity tier (VoiceMatrix.Tier, equal fifths).</summary>
+        public void PlayCharacterReaction(PolicyRunner runner, CharacterEmotion emotion, float magnitude, bool ignoreGlobalCooldown = false) =>
+            PlayCharacterVoice(runner, emotion, VoiceMatrix.Tier(magnitude), ignoreGlobalCooldown);
+
+        /// <summary>Play a character's emotional voice clip (HAPPY, ANGRY, HURT, INSULT, CELEBRATE) at intensity tier 1..5,
+        /// with the cell's recorded non-vocal SFX layered on when there is one.</summary>
         public void PlayCharacterVoice(PolicyRunner runner, CharacterEmotion emotion, int expressiveness, bool ignoreGlobalCooldown = false)
         {
             if (runner == null) return;
@@ -514,6 +532,25 @@ namespace PoOlympic
             Vector3 pos = runner.PelvisTransform != null ? runner.PelvisTransform.position : runner.transform.position;
             float vol = characterVoiceVolume * Mathf.Lerp(0.55f, 1f, (lvl - 1) / 4f);
             Voice(clip, pos, vol, Random(0.97f, 1.03f));
+            var sfx = bank.GetSfxClip(id, emotion, lvl);
+            if (sfx != null) Voice(sfx, pos, vol, 1f);
+
+            // Item #17 & #19: procedural bioacoustic animal vocalization scaled by live simulation telemetry
+            if (enableAnimalVoices && animalVoiceBlend > 0.01f)
+            {
+                var callKind = emotion switch
+                {
+                    CharacterEmotion.Celebrate => AnimalVoiceSynth.CallKind.VictoryCall,
+                    CharacterEmotion.Insult => AnimalVoiceSynth.CallKind.LeadTaunt,
+                    CharacterEmotion.Hurt => lvl >= 4 ? AnimalVoiceSynth.CallKind.ImpactYelp : AnimalVoiceSynth.CallKind.DangerAlarm,
+                    CharacterEmotion.Angry => AnimalVoiceSynth.CallKind.DangerAlarm,
+                    _ => AnimalVoiceSynth.CallKind.EffortGrunt,
+                };
+                float tVal = tension != null ? tension.Tension : 0.25f;
+                var state = ContinuousPhysicsAudioModulator.BuildAthleteAudioState(runner, (lvl - 1) / 4f, tVal);
+                var animalClip = AnimalVoiceSynth.GetClip(id, callKind, state, variant);
+                if (animalClip != null) Voice(animalClip, pos, vol * animalVoiceBlend, Random(0.98f, 1.02f));
+            }
         }
 
         void Voice(AudioClip clip, Vector3 at, float volume, float pitch)

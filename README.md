@@ -14,29 +14,57 @@ Engine). No animation and no PhysX.
 - `Tab` (or the bottom-left debug button) shows FPS, episode reward, inference latency, curriculum stage and a training-speed benchmark button; after
   30 s without input the game runs itself (demo mode).
 
-## Ratings and athlete voices
-- ELO (`Core/Runtime/AgentElo.cs`, PlayerPrefs `PoOlympic.AgentElo`): K = 32, new athletes start at **1000** (was 1200
-  until 2026-11-22). Ratings already saved on a device keep their values (athletes rated before the change sit near
-  1200) until the save is wiped (`GameSettings.ResetSave`, which calls `AgentElo.Reset()`).
-- Voices: `Assets/_Project/Environments/Audio/Characters/voices.json` lists every athlete x 5 emotions (angry, happy,
-  hurt, insult, celebrate) x 5 levels, each with its 5 takes by file name
-  (`<ATHLETE>/<EMOTION>/<emotion>_<take 01..05>_L<level 1..5>.wav`, relative to that folder), an `exists` flag and the
-  athlete's procedural `voice` profile (pitch, formants, breath, rasp, vibrato, tempo, nasal, timbre).
-  - Add a recording: drop the WAV at its listed path; the editor rewrites voices.json and rebinds
-    `Data/Resources/CharacterVoiceBank.asset` on import (or run PoOlympic › Audio › Rebuild Voice Manifest). It logs
-    "N of M clips recorded; missing: …". Edit a `voice` profile in voices.json by hand; the generator keeps it.
-  - What plays: a recorded take when voices.json says it exists, else the advanced procedural imitation
-    (`CharacterVoiceSynth`: glottal pulses with jitter/shimmer, 4 formants, consonant onsets, per-emotion prosody,
-    deterministic and cached). No recordings exist today (0 of 500), so everything is procedural.
-  - Placeholders never count: every WAV the synth bakes carries a `PoOlympic CharacterVoiceSynth placeholder` marker
-    (RIFF LIST/INFO), and the generator sets `exists` true only for WAVs without it. The 400 unmarked placeholder WAVs
-    the old tool baked were deleted on 2026-11-22 (they matched the old synth output).
-  - Celebrate plays on an event win, for each medallist at the podium, and for the series champion.
+## Ratings, statistics and match history
+- Elo (`Core/Runtime/AgentElo.cs` on `Competition/EloMath.cs`): K = 32, new athletes start at **1000** (owner rule
+  2026-11-22, kept), floor 100, every rating rounded to 4 decimals so the same history saves the same text everywhere.
+- Saved by `Competition/StatsStore.cs` as versioned JSON (`schema_version` 1, FNV-1a checksum): per-athlete stats (Elo and
+  peak, pairwise wins/losses/draws, matches and outright match wins, signed streak and best/worst streaks, points and
+  points-vs-field totals) and the last 250 matches (per character: best lane, place, points, Elo before/after).
+  File `persistentDataPath/poolympic_stats.json` (PlayerPrefs `PoOlympic.Stats.*` on WebGL). Every save writes a temp
+  copy, verifies it, rotates the current file into `.bak1` → `.bak2` → `.bak3` and swaps the temp in with one rename; a
+  corrupt or missing save falls back to the newest valid backup (the broken file is kept as `.corrupt`), a save from a
+  newer build is read but never overwritten. The old PlayerPrefs table `PoOlympic.AgentElo` (schema 0) is migrated once
+  on first launch, then deleted. `GameSettings.ResetSave` wipes all of it. Tests use `AgentElo.UseMemoryStore()`.
 - Demo mode rates too: every completed demo event updates the same ratings with the series' rule
   (`AgentElo.RecordEvent`: an athlete's best placing among its lanes, every pair of different athletes one game at
-  K / (athletes − 1), ties ½, an athlete never plays its own copies). The demo result card shows each athlete's new
-  ELO and change; a demo event left or skipped before its result records nothing (`DemoElo`).
-- Main menu: an empty entrant slot reads "BYE". Heats (`MeetSeries`) are unchanged; there is no bracket.
+  K / (athletes − 1), ties ½, an athlete never plays its own copies). A demo event left or skipped records nothing.
+- Main menu: an empty entrant slot reads "BYE". Heats (`MeetSeries`) are unchanged.
+
+## Brackets, match hooks and speed
+- `Competition/BracketScheduler.cs`: single elimination, double elimination (losers' side, grand final with optional
+  reset) and free-for-all heats (balanced, serpentine, top 4 of each 8 advance). Seeding by rating, as given, or a
+  seeded SplitMix64 shuffle; byes go to the top seeds as walkovers. Engine and tests only: not wired into the menu.
+- `Competition/MatchLifecycle.cs`: `OnMatchStart`, `OnRoundEnd`, `OnMatchComplete`, plain C# events raised by
+  `EventCompetition` and the bracket, independent of rendering and audio (listener errors isolated, nested hooks queued).
+- Speed (`SimSpeedController.cs`, settings sheet): 0.5×, 1×, 2×, 4×, plus a headless fast-forward (20×, cameras off,
+  audio paused; `SetFastForward` or the `-poolympic-fastforward` command-line flag). The 5 ms physics step never
+  changes; only timeScale and the per-frame catch-up budget do. Event referees still time phases per rendered frame.
+
+## Roster grid
+`Data/Resources/RosterManifest.json` (schema `po-roster/1`) drives the menu's roster grid (`Roster/RosterGridView.cs`):
+fixed-size slots in rows of 4 (8 wide), each with name, lanes held (×n), Elo badge, archetype and a validation dot
+(Valid / Warning / Invalid, Invalid also in words). Empty slots read Unassigned, Locked (`"locked": true`, an
+announced athlete) or Loading… while the manifest loads; every state has the same element tree and size, so nothing
+moves when the grid fills in. Validation checks ids, names, sizes and that each unlocked athlete is in this build's
+roster (`MeetLineup.Roster`).
+
+## Athlete voices and SFX: the 5 × 5 matrix
+- 5 emotions (Angry, Happy, Hurt, Insult, Celebrate) × 5 intensity tiers 01–05 per athlete (`Audio/VoiceMatrix.cs`).
+  A normalized event magnitude in [0, 1] picks the tier by equal fifths (ArenaAudio's hit reactions use it).
+- Files: `Assets/_Project/Environments/Audio/Characters/<EntityID>/<Prefix>_<EntityID>_<Emotion>_<01-05>.wav|.ogg`,
+  Prefix `VOX` (voice line) or `SFX` (non-vocal effect), EntityID UpperCamelCase (`Matt`, `Zombie`, `Grandma`, `Kim`),
+  e.g. `Matt/VOX_Matt_Angry_03.wav`. One recording per cell (the old 5-take layout was dropped on 2026-12-06).
+- Ingestion rules (`Core/Editor/Audio/AudioIngestion.cs`, checked on import and by the manifest generator): `.wav`
+  integer PCM or `.ogg` Vorbis, 48 kHz, −16 LUFS integrated (±1 LU), true peak ≤ −1.0 dBTP (BS.1770-4 meter,
+  `LoudnessMeter.cs`). A file that breaks a rule is logged and not used. PoOlympic › Audio › Normalize Selected
+  VOX-SFX WAVs applies the gain to reach −16 LUFS without passing −1 dBTP (48 kHz PCM only; it does not resample).
+- `voices.json` (schema `po-voice-manifest/2`) lists every athlete × 25 cells with the VOX and SFX file names, their
+  `exists` flags and the athlete's procedural `voice` profile. Drop a file at its path and the editor rewrites
+  voices.json and rebinds `Data/Resources/CharacterVoiceBank.asset` (or run PoOlympic › Audio › Rebuild Voice Manifest).
+- What plays: a recorded VOX when voices.json says it exists, else the procedural imitation (`CharacterVoiceSynth`,
+  which still varies 5 takes per cell); a recorded SFX is layered on when there is one (SFX are never synthesized).
+  No recordings exist today, so every voice is procedural. Synth-baked WAVs carry a placeholder marker and never count.
+- Celebrate plays on an event win, for each medallist at the podium, and for the series champion.
 
 ## Eight athletes per event
 Every event runs exactly 8 athletes, one per lane, in one heat (`EventCompetition.EntrantCount` = 8; it was 16 in

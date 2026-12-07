@@ -5,15 +5,13 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Per-character voice library: 5 emotions (HAPPY, ANGRY, HURT, INSULT, CELEBRATE) x 5 takes x 5 expressiveness
-    /// levels (1..5). <see cref="manifest"/> (voices.json, <see cref="CharacterVoiceManifest"/>) is loaded once and says
-    /// which takes are recorded: those play their WAV (bound in <see cref="CharacterSet.clips"/> by the generator,
-    /// PoOlympic › Audio › Rebuild Voice Manifest); every other cell plays the advanced procedural imitation
-    /// (<see cref="CharacterVoiceSynth"/>) with the athlete's manifest voice profile. No manifest (or an invalid one):
-    /// procedural for everything, with one warning. WAV names: <see cref="RelativeWavPath"/>
-    /// (e.g. <c>Characters/MATT/CELEBRATE/celebrate_01_L5.wav</c>).
-    /// Slot layout: CELEBRATE is the last emotion, so older 100-slot sets keep their indices (<see cref="GetOrAddSet"/>
-    /// grows them to 125).
+    /// Per-character voice/SFX library on the 5 × 5 <see cref="VoiceMatrix"/> (Angry, Happy, Hurt, Insult, Celebrate ×
+    /// intensity tiers 1–5). <see cref="manifest"/> (voices.json, <see cref="CharacterVoiceManifest"/>) is loaded once and
+    /// says which cells have a usable recording: those play their file (bound in <see cref="CharacterSet.vox"/> /
+    /// <see cref="CharacterSet.sfx"/> by the generator, PoOlympic › Audio › Rebuild Voice Manifest). A cell without a
+    /// VOX recording plays the procedural imitation (<see cref="CharacterVoiceSynth"/>, which still varies its 5 takes);
+    /// a cell without an SFX recording plays no SFX. No manifest (or an invalid one): procedural for everything, with
+    /// one warning. File names: <see cref="VoiceMatrix.RelativePath"/> (e.g. <c>Characters/Kim/VOX_Kim_Celebrate_05.wav</c>).
     /// </summary>
     [CreateAssetMenu(menuName = "PoOlympic/Character Voice Bank", fileName = "CharacterVoiceBank")]
     public class CharacterVoiceBank : ScriptableObject
@@ -24,12 +22,16 @@ namespace PoOlympic
         public class CharacterSet
         {
             public string characterId = "";
-            [Tooltip("125 slots = [emotion (0..4) * 25 + variant (0..4) * 5 + (expressiveness - 1) (0..4)].")]
-            public AudioClip[] clips = new AudioClip[CharacterVoiceSynth.SoundsPerCharacter];
+            [Tooltip("25 voice lines = [emotion (matrix order) * 5 + tier - 1].")]
+            public AudioClip[] vox = new AudioClip[VoiceMatrix.CellCount];
+            [Tooltip("25 non-vocal effects, same layout.")]
+            public AudioClip[] sfx = new AudioClip[VoiceMatrix.CellCount];
+
+            public AudioClip[] Of(VoiceMatrix.Prefix p) => p == VoiceMatrix.Prefix.VOX ? vox : sfx;
         }
 
         public List<CharacterSet> characters = new();
-        [Tooltip("voices.json — which takes are recorded, and each athlete's procedural voice profile.")]
+        [Tooltip("voices.json — which cells are recorded, and each athlete's procedural voice profile.")]
         public TextAsset manifest;
 
         static CharacterVoiceBank _default;
@@ -72,77 +74,65 @@ namespace PoOlympic
             }
         }
 
-        public static int SlotIndex(CharacterEmotion emotion, int variant, int expressiveness)
-        {
-            int e = Mathf.Clamp((int)emotion, 0, CharacterVoiceSynth.EmotionCount - 1);
-            int v = Mathf.Clamp(variant, 0, CharacterVoiceSynth.VariantsPerEmotion - 1);
-            int l = Mathf.Clamp(expressiveness, 1, CharacterVoiceSynth.ExpressivenessLevels) - 1;
-            return e * (CharacterVoiceSynth.VariantsPerEmotion * CharacterVoiceSynth.ExpressivenessLevels)
-                 + v * CharacterVoiceSynth.ExpressivenessLevels
-                 + l;
-        }
-
-        /// <summary>WAV location under the Audio folder: <c>Characters/&lt;ID&gt;/&lt;EMOTION&gt;/&lt;emotion&gt;_&lt;variant 01..05&gt;_L&lt;level 1..5&gt;.wav</c>.</summary>
-        public static string RelativeWavPath(string characterId, CharacterEmotion emotion, int variant, int expressiveness)
-        {
-            string id = CharacterVoiceSynth.NormalizeId(characterId);
-            string emUpper = emotion.ToString().ToUpperInvariant();
-            string emLower = emotion.ToString().ToLowerInvariant();
-            int v = Mathf.Clamp(variant, 0, CharacterVoiceSynth.VariantsPerEmotion - 1) + 1;
-            int l = Mathf.Clamp(expressiveness, 1, CharacterVoiceSynth.ExpressivenessLevels);
-            return $"Characters/{id}/{emUpper}/{emLower}_{v:00}_L{l}.wav";
-        }
+        /// <summary>Slot of a cell: <see cref="VoiceMatrix.CellIndex"/> (tier clamped to 1–5).</summary>
+        public static int SlotIndex(CharacterEmotion emotion, int tier) => VoiceMatrix.CellIndex(emotion, tier);
 
         public CharacterSet GetOrAddSet(string characterId)
         {
             string id = CharacterVoiceSynth.NormalizeId(characterId);
-            for (int i = 0; i < characters.Count; i++)
+            foreach (var set in characters)
             {
-                if (string.Equals(characters[i].characterId, id, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (characters[i].clips == null || characters[i].clips.Length != CharacterVoiceSynth.SoundsPerCharacter)
-                        Array.Resize(ref characters[i].clips, CharacterVoiceSynth.SoundsPerCharacter);
-                    return characters[i];
-                }
+                if (!string.Equals(set.characterId, id, StringComparison.OrdinalIgnoreCase)) continue;
+                if (set.vox == null || set.vox.Length != VoiceMatrix.CellCount) Array.Resize(ref set.vox, VoiceMatrix.CellCount);
+                if (set.sfx == null || set.sfx.Length != VoiceMatrix.CellCount) Array.Resize(ref set.sfx, VoiceMatrix.CellCount);
+                return set;
             }
             var created = new CharacterSet { characterId = id };
             characters.Add(created);
             return created;
         }
 
-        /// <summary>A recorded WAV plays for this cell: the manifest says it exists and the clip is bound.</summary>
-        public bool HasWavClip(string characterId, CharacterEmotion emotion, int variant, int expressiveness)
+        AudioClip Bound(string characterId, VoiceMatrix.Prefix prefix, CharacterEmotion emotion, int tier)
         {
-            var m = Manifest;
-            if (m == null || !m.Exists(characterId, emotion, Mathf.Clamp(variant, 0, CharacterVoiceSynth.VariantsPerEmotion - 1),
-                                       Mathf.Clamp(expressiveness, 1, CharacterVoiceSynth.ExpressivenessLevels))) return false;
             string id = CharacterVoiceSynth.NormalizeId(characterId);
-            for (int i = 0; i < characters.Count; i++)
-            {
-                if (string.Equals(characters[i].characterId, id, StringComparison.OrdinalIgnoreCase))
+            int idx = SlotIndex(emotion, tier);
+            foreach (var set in characters)
+                if (string.Equals(set.characterId, id, StringComparison.OrdinalIgnoreCase))
                 {
-                    int idx = SlotIndex(emotion, variant, expressiveness);
-                    var clips = characters[i].clips;
-                    return clips != null && idx < clips.Length && clips[idx] != null;
+                    var clips = set.Of(prefix);
+                    return clips != null && idx < clips.Length ? clips[idx] : null;
                 }
-            }
-            return false;
+            return null;
         }
 
-        /// <summary>The athlete's clip for (emotion, take 0..4, level 1..5): the recorded WAV when voices.json says it
-        /// exists, else the procedural imitation (never a file the manifest calls missing).</summary>
-        public AudioClip GetClip(string characterId, CharacterEmotion emotion, int variant, int expressiveness)
+        /// <summary>A recording plays for this cell: the manifest says it exists and the clip is bound.</summary>
+        public bool HasRecording(string characterId, CharacterEmotion emotion, int tier, VoiceMatrix.Prefix prefix = VoiceMatrix.Prefix.VOX)
+        {
+            int t = Mathf.Clamp(tier, 1, VoiceMatrix.TierCount);
+            var m = Manifest;
+            return m != null && m.Exists(characterId, emotion, t, prefix) && Bound(characterId, prefix, emotion, t) != null;
+        }
+
+        /// <summary>The athlete's voice line for (emotion, tier 1–5): the recording when voices.json says it exists, else the
+        /// procedural imitation (take <paramref name="variant"/> 0–4; a recording has one take).</summary>
+        public AudioClip GetClip(string characterId, CharacterEmotion emotion, int variant, int tier)
         {
             string id = CharacterVoiceSynth.NormalizeId(characterId);
-            if (HasWavClip(id, emotion, variant, expressiveness))
-            {
-                int idx = SlotIndex(emotion, variant, expressiveness);
-                foreach (var set in characters)
-                    if (string.Equals(set.characterId, id, StringComparison.OrdinalIgnoreCase))
-                        return set.clips[idx];
-            }
-            else _ = Manifest;                                   // registers the manifest's voice profiles first
-            return CharacterVoiceSynth.GetOrCreateClip(id, emotion, variant, expressiveness);
+            int t = Mathf.Clamp(tier, 1, VoiceMatrix.TierCount);
+            if (HasRecording(id, emotion, t)) return Bound(id, VoiceMatrix.Prefix.VOX, emotion, t);
+            _ = Manifest;                                        // registers the manifest's voice profiles first
+            return CharacterVoiceSynth.GetOrCreateClip(id, emotion, variant, t);
+        }
+
+        /// <summary>The cell for a normalized event magnitude in [0, 1] (<see cref="VoiceMatrix.Tier"/>).</summary>
+        public AudioClip GetClipForMagnitude(string characterId, CharacterEmotion emotion, int variant, float magnitude) =>
+            GetClip(characterId, emotion, variant, VoiceMatrix.Tier(magnitude));
+
+        /// <summary>The athlete's recorded non-vocal effect for the cell, or null (SFX are never synthesized).</summary>
+        public AudioClip GetSfxClip(string characterId, CharacterEmotion emotion, int tier)
+        {
+            int t = Mathf.Clamp(tier, 1, VoiceMatrix.TierCount);
+            return HasRecording(characterId, emotion, t, VoiceMatrix.Prefix.SFX) ? Bound(characterId, VoiceMatrix.Prefix.SFX, emotion, t) : null;
         }
     }
 }

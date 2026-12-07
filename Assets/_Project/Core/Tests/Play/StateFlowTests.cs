@@ -23,7 +23,7 @@ namespace PoOlympic.Tests
     {
         const float LoadSeconds = 60f, ReadySeconds = 60f, HeatSeconds = 240f;
         readonly List<string> _warnings = new();
-        string _savedElo;                                           // a completed event rates the characters: put the table back
+        System.IDisposable _elo;                                    // a completed event rates the characters: a throwaway store
 
         void OnLog(string message, string stack, LogType type)
         {
@@ -35,7 +35,7 @@ namespace PoOlympic.Tests
         public void Listen()
         {
             _warnings.Clear();
-            _savedElo = PlayerPrefs.GetString(AgentElo.Key, null);
+            _elo = AgentElo.UseMemoryStore();                       // the heats rate athletes: never the real save
             Application.logMessageReceived += OnLog;
         }
 
@@ -44,9 +44,7 @@ namespace PoOlympic.Tests
         {
             Application.logMessageReceived -= OnLog;
             GameSettings.SimSpeed = 1f;
-            if (_savedElo == null) PlayerPrefs.DeleteKey(AgentElo.Key);
-            else PlayerPrefs.SetString(AgentElo.Key, _savedElo);
-            PlayerPrefs.Save();
+            _elo?.Dispose();
         }
 
         [UnityTest, Timeout(900000)]

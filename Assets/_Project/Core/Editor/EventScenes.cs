@@ -342,6 +342,25 @@ namespace PoOlympic.Editor
             if (mode == TrackRaceEvent.Mode.Resurrection) bc.lookHeight = 0.6f;   // they start lying down
             if (mode == TrackRaceEvent.Mode.Funnel)
                 ColorMjGeoms(name => name.StartsWith("funnel_w"), StageMaterial("FunnelBarrier", new Color(0.82f, 0.28f, 0.14f), 0.35f));
+            if (eventNum == 15)
+                ColorMjGeoms(name => name.StartsWith("rubble_"), StageMaterial("RubbleStone", new Color(0.62f, 0.44f, 0.32f), 0.25f));
+            else if (eventNum == 16)
+            {
+                ColorMjGeoms(name => name.StartsWith("drop_") && name != "drop_foam_pad", StageMaterial("DropStep", new Color(0.36f, 0.42f, 0.50f), 0.35f));
+                ColorMjGeoms(name => name == "drop_foam_pad", StageMaterial("FoamPad", new Color(0.18f, 0.72f, 0.90f), 0.45f));
+            }
+            else if (eventNum == 17)
+            {
+                ColorMjGeoms(name => name.StartsWith("step_"), StageMaterial("StairConcrete", new Color(0.54f, 0.56f, 0.60f), 0.30f));
+                ColorMjGeoms(name => name == "stair_summit", StageMaterial("StairSummit", new Color(0.92f, 0.74f, 0.22f), 0.50f));
+            }
+            else if (eventNum == 20)
+                ColorMjGeoms(name => name.StartsWith("hurdle_"), StageMaterial("LowHurdle", new Color(0.92f, 0.24f, 0.22f), 0.55f));
+            else if (eventNum == 21)
+            {
+                ColorMjGeoms(name => name == "takeoff_board", StageMaterial("TakeoffBoard", new Color(0.96f, 0.96f, 0.96f), 0.60f));
+                ColorMjGeoms(name => name == "sandpit_pad", StageMaterial("SandpitGold", new Color(0.84f, 0.72f, 0.48f), 0.15f));
+            }
             if (mode == TrackRaceEvent.Mode.Crossroad)
             {
                 bc.target = null;
@@ -832,7 +851,23 @@ namespace PoOlympic.Editor
         public const string CatalogJson = "Assets/_Project/Environments/Art/Stadium/events_catalog.json";
         public const int CatalogEventCount = 16;
 
-        /// <summary>Retained event number → built event scene.</summary>
+        public const string RubbleScene = "Assets/_Project/Scenes/Event_CrossCountryRubble.unity";
+        public const string RubbleSource = "Training/assets/scene_rubble8_roster.xml";
+        public const string RubbleLayout = "Training/assets/rubble8_roster_layout.json";
+        public const string DropScene = "Assets/_Project/Scenes/Event_PlatformDrop.unity";
+        public const string DropSource = "Training/assets/scene_drop8_roster.xml";
+        public const string DropLayout = "Training/assets/drop8_roster_layout.json";
+        public const string StairsScene = "Assets/_Project/Scenes/Event_StairClimb.unity";
+        public const string StairsSource = "Training/assets/scene_stairs8_roster.xml";
+        public const string StairsLayout = "Training/assets/stairs8_roster_layout.json";
+        public const string HurdlesScene = "Assets/_Project/Scenes/Event_LowHurdleDash.unity";
+        public const string HurdlesSource = "Training/assets/scene_hurdles8_roster.xml";
+        public const string HurdlesLayout = "Training/assets/hurdles8_roster_layout.json";
+        public const string SandpitScene = "Assets/_Project/Scenes/Event_SandpitLongJump.unity";
+        public const string SandpitSource = "Training/assets/scene_sandpit8_roster.xml";
+        public const string SandpitLayout = "Training/assets/sandpit8_roster_layout.json";
+
+        /// <summary>Retained event number → built event scene (all 16 retained catalog events playable!).</summary>
         public static readonly System.Collections.Generic.Dictionary<int, string> EventScenePaths = new()
         {
             { 1, IronPedestalHeatScene },   // official 8-runner heat (solo practice: Event_IronPedestal.unity)
@@ -844,7 +879,12 @@ namespace PoOlympic.Editor
             { 12, TurntableScene },
             { 13, SteepleScene },
             { 14, RampScene },
+            { 15, RubbleScene },
+            { 16, DropScene },
+            { 17, StairsScene },
             { 19, "Assets/_Project/Scenes/Event_TerminalVelocity.unity" },
+            { 20, HurdlesScene },
+            { 21, SandpitScene },
             { 27, ResurrectionScene },
         };
 
@@ -892,7 +932,22 @@ namespace PoOlympic.Editor
             Debug.Log("[BuildAllFoursOnly] " + msg);
         }
 
-        [MenuItem("PoOlympic/Events/Build All 11 Playable 8-Athlete Events + Menu")]
+        [MenuItem("PoOlympic/Events/Build 5 New Catalog Events (15,16,17,20,21) + Menu")]
+        public static void BuildFiveNewEventsAndMenu()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(BuildTrackRace(15, TrackRaceEvent.Mode.Dash, "CROSS-COUNTRY RUBBLE", RubbleScene, DefaultRung2Brain, RubbleSource, RubbleLayout, 26f));
+            sb.AppendLine(BuildTrackRace(16, TrackRaceEvent.Mode.Dash, "THE PLATFORM DROP", DropScene, DefaultRung2Brain, DropSource, DropLayout, 17f));
+            sb.AppendLine(BuildTrackRace(17, TrackRaceEvent.Mode.Dash, "STADIUM STAIR CLIMB", StairsScene, DefaultRung2Brain, StairsSource, StairsLayout, 19f));
+            sb.AppendLine(BuildTrackRace(20, TrackRaceEvent.Mode.Dash, "LOW HURDLE DASH", HurdlesScene, DefaultRung2Brain, HurdlesSource, HurdlesLayout, 30f));
+            sb.AppendLine(BuildTrackRace(21, TrackRaceEvent.Mode.Steeplechase, "SANDPIT LONG JUMP", SandpitScene, DefaultRung2Brain, SandpitSource, SandpitLayout, 23f));
+            sb.AppendLine(BuildStadiumHub());
+            sb.AppendLine(BuildMainMenu());
+            AssetDatabase.SaveAssets();
+            Debug.Log("[BuildFiveNewEventsAndMenu]\n" + sb);
+        }
+
+        [MenuItem("PoOlympic/Events/Build All 16 Playable 8-Athlete Events + Menu")]
         public static void BuildPlayableEight()
         {
             var sb = new System.Text.StringBuilder();
@@ -905,7 +960,12 @@ namespace PoOlympic.Editor
             sb.AppendLine(BuildTurntable());
             sb.AppendLine(BuildTrackRace(13, TrackRaceEvent.Mode.Steeplechase, "STEEPLECHASE JOG", SteepleScene, DefaultRung2Brain));
             sb.AppendLine(BuildAlpineRamp());
+            sb.AppendLine(BuildTrackRace(15, TrackRaceEvent.Mode.Dash, "CROSS-COUNTRY RUBBLE", RubbleScene, DefaultRung2Brain, RubbleSource, RubbleLayout, 26f));
+            sb.AppendLine(BuildTrackRace(16, TrackRaceEvent.Mode.Dash, "THE PLATFORM DROP", DropScene, DefaultRung2Brain, DropSource, DropLayout, 17f));
+            sb.AppendLine(BuildTrackRace(17, TrackRaceEvent.Mode.Dash, "STADIUM STAIR CLIMB", StairsScene, DefaultRung2Brain, StairsSource, StairsLayout, 19f));
             sb.AppendLine(BuildTrackRace(19, TrackRaceEvent.Mode.Terminal, "TERMINAL VELOCITY", "Assets/_Project/Scenes/Event_TerminalVelocity.unity", DefaultRung2Brain));
+            sb.AppendLine(BuildTrackRace(20, TrackRaceEvent.Mode.Dash, "LOW HURDLE DASH", HurdlesScene, DefaultRung2Brain, HurdlesSource, HurdlesLayout, 30f));
+            sb.AppendLine(BuildTrackRace(21, TrackRaceEvent.Mode.Steeplechase, "SANDPIT LONG JUMP", SandpitScene, DefaultRung2Brain, SandpitSource, SandpitLayout, 23f));
             sb.AppendLine(BuildResurrectionDash());
             sb.AppendLine(BuildMainMenu());
             AssetDatabase.SaveAssets();

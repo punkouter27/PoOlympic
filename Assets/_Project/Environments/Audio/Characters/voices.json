@@ -1,779 +1,144 @@
 {
-  "schema": "po-voice-manifest/1",
+  "schema": "po-voice-manifest/2",
   "game": "PoOlympic",
-  "generated": "2026-11-22T00:00:00Z",
+  "generated": "2026-12-06T00:00:00Z",
   "root": "Assets/_Project/Environments/Audio/Characters",
-  "emotions": ["angry", "happy", "hurt", "insult", "celebrate"],
-  "levels": [1, 2, 3, 4, 5],
+  "naming": "[Prefix]_[EntityID]_[Emotion]_[01-05]",
+  "emotions": ["Angry", "Happy", "Hurt", "Insult", "Celebrate"],
+  "tiers": [1, 2, 3, 4, 5],
   "fallback": "procedural",
   "characters": [
     {
       "id": "matt",
       "name": "MATT",
+      "entity": "Matt",
       "voice": { "pitchHz": 138, "formantScale": 1, "breath": 0.08, "rasp": 0.14, "vibratoHz": 5.2, "vibratoDepth": 0.018, "tempo": 1, "nasal": 0.1, "timbre": "adult-male" },
-      "clips": {
-        "angry": [
-          { "level": 1, "file": "MATT/ANGRY/angry_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/ANGRY/angry_01_L1.wav", "exists": false },
-            { "take": 2, "file": "MATT/ANGRY/angry_02_L1.wav", "exists": false },
-            { "take": 3, "file": "MATT/ANGRY/angry_03_L1.wav", "exists": false },
-            { "take": 4, "file": "MATT/ANGRY/angry_04_L1.wav", "exists": false },
-            { "take": 5, "file": "MATT/ANGRY/angry_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "MATT/ANGRY/angry_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/ANGRY/angry_01_L2.wav", "exists": false },
-            { "take": 2, "file": "MATT/ANGRY/angry_02_L2.wav", "exists": false },
-            { "take": 3, "file": "MATT/ANGRY/angry_03_L2.wav", "exists": false },
-            { "take": 4, "file": "MATT/ANGRY/angry_04_L2.wav", "exists": false },
-            { "take": 5, "file": "MATT/ANGRY/angry_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "MATT/ANGRY/angry_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/ANGRY/angry_01_L3.wav", "exists": false },
-            { "take": 2, "file": "MATT/ANGRY/angry_02_L3.wav", "exists": false },
-            { "take": 3, "file": "MATT/ANGRY/angry_03_L3.wav", "exists": false },
-            { "take": 4, "file": "MATT/ANGRY/angry_04_L3.wav", "exists": false },
-            { "take": 5, "file": "MATT/ANGRY/angry_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "MATT/ANGRY/angry_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/ANGRY/angry_01_L4.wav", "exists": false },
-            { "take": 2, "file": "MATT/ANGRY/angry_02_L4.wav", "exists": false },
-            { "take": 3, "file": "MATT/ANGRY/angry_03_L4.wav", "exists": false },
-            { "take": 4, "file": "MATT/ANGRY/angry_04_L4.wav", "exists": false },
-            { "take": 5, "file": "MATT/ANGRY/angry_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "MATT/ANGRY/angry_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/ANGRY/angry_01_L5.wav", "exists": false },
-            { "take": 2, "file": "MATT/ANGRY/angry_02_L5.wav", "exists": false },
-            { "take": 3, "file": "MATT/ANGRY/angry_03_L5.wav", "exists": false },
-            { "take": 4, "file": "MATT/ANGRY/angry_04_L5.wav", "exists": false },
-            { "take": 5, "file": "MATT/ANGRY/angry_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "happy": [
-          { "level": 1, "file": "MATT/HAPPY/happy_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HAPPY/happy_01_L1.wav", "exists": false },
-            { "take": 2, "file": "MATT/HAPPY/happy_02_L1.wav", "exists": false },
-            { "take": 3, "file": "MATT/HAPPY/happy_03_L1.wav", "exists": false },
-            { "take": 4, "file": "MATT/HAPPY/happy_04_L1.wav", "exists": false },
-            { "take": 5, "file": "MATT/HAPPY/happy_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "MATT/HAPPY/happy_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HAPPY/happy_01_L2.wav", "exists": false },
-            { "take": 2, "file": "MATT/HAPPY/happy_02_L2.wav", "exists": false },
-            { "take": 3, "file": "MATT/HAPPY/happy_03_L2.wav", "exists": false },
-            { "take": 4, "file": "MATT/HAPPY/happy_04_L2.wav", "exists": false },
-            { "take": 5, "file": "MATT/HAPPY/happy_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "MATT/HAPPY/happy_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HAPPY/happy_01_L3.wav", "exists": false },
-            { "take": 2, "file": "MATT/HAPPY/happy_02_L3.wav", "exists": false },
-            { "take": 3, "file": "MATT/HAPPY/happy_03_L3.wav", "exists": false },
-            { "take": 4, "file": "MATT/HAPPY/happy_04_L3.wav", "exists": false },
-            { "take": 5, "file": "MATT/HAPPY/happy_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "MATT/HAPPY/happy_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HAPPY/happy_01_L4.wav", "exists": false },
-            { "take": 2, "file": "MATT/HAPPY/happy_02_L4.wav", "exists": false },
-            { "take": 3, "file": "MATT/HAPPY/happy_03_L4.wav", "exists": false },
-            { "take": 4, "file": "MATT/HAPPY/happy_04_L4.wav", "exists": false },
-            { "take": 5, "file": "MATT/HAPPY/happy_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "MATT/HAPPY/happy_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HAPPY/happy_01_L5.wav", "exists": false },
-            { "take": 2, "file": "MATT/HAPPY/happy_02_L5.wav", "exists": false },
-            { "take": 3, "file": "MATT/HAPPY/happy_03_L5.wav", "exists": false },
-            { "take": 4, "file": "MATT/HAPPY/happy_04_L5.wav", "exists": false },
-            { "take": 5, "file": "MATT/HAPPY/happy_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "hurt": [
-          { "level": 1, "file": "MATT/HURT/hurt_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HURT/hurt_01_L1.wav", "exists": false },
-            { "take": 2, "file": "MATT/HURT/hurt_02_L1.wav", "exists": false },
-            { "take": 3, "file": "MATT/HURT/hurt_03_L1.wav", "exists": false },
-            { "take": 4, "file": "MATT/HURT/hurt_04_L1.wav", "exists": false },
-            { "take": 5, "file": "MATT/HURT/hurt_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "MATT/HURT/hurt_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HURT/hurt_01_L2.wav", "exists": false },
-            { "take": 2, "file": "MATT/HURT/hurt_02_L2.wav", "exists": false },
-            { "take": 3, "file": "MATT/HURT/hurt_03_L2.wav", "exists": false },
-            { "take": 4, "file": "MATT/HURT/hurt_04_L2.wav", "exists": false },
-            { "take": 5, "file": "MATT/HURT/hurt_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "MATT/HURT/hurt_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HURT/hurt_01_L3.wav", "exists": false },
-            { "take": 2, "file": "MATT/HURT/hurt_02_L3.wav", "exists": false },
-            { "take": 3, "file": "MATT/HURT/hurt_03_L3.wav", "exists": false },
-            { "take": 4, "file": "MATT/HURT/hurt_04_L3.wav", "exists": false },
-            { "take": 5, "file": "MATT/HURT/hurt_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "MATT/HURT/hurt_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HURT/hurt_01_L4.wav", "exists": false },
-            { "take": 2, "file": "MATT/HURT/hurt_02_L4.wav", "exists": false },
-            { "take": 3, "file": "MATT/HURT/hurt_03_L4.wav", "exists": false },
-            { "take": 4, "file": "MATT/HURT/hurt_04_L4.wav", "exists": false },
-            { "take": 5, "file": "MATT/HURT/hurt_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "MATT/HURT/hurt_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/HURT/hurt_01_L5.wav", "exists": false },
-            { "take": 2, "file": "MATT/HURT/hurt_02_L5.wav", "exists": false },
-            { "take": 3, "file": "MATT/HURT/hurt_03_L5.wav", "exists": false },
-            { "take": 4, "file": "MATT/HURT/hurt_04_L5.wav", "exists": false },
-            { "take": 5, "file": "MATT/HURT/hurt_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "insult": [
-          { "level": 1, "file": "MATT/INSULT/insult_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/INSULT/insult_01_L1.wav", "exists": false },
-            { "take": 2, "file": "MATT/INSULT/insult_02_L1.wav", "exists": false },
-            { "take": 3, "file": "MATT/INSULT/insult_03_L1.wav", "exists": false },
-            { "take": 4, "file": "MATT/INSULT/insult_04_L1.wav", "exists": false },
-            { "take": 5, "file": "MATT/INSULT/insult_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "MATT/INSULT/insult_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/INSULT/insult_01_L2.wav", "exists": false },
-            { "take": 2, "file": "MATT/INSULT/insult_02_L2.wav", "exists": false },
-            { "take": 3, "file": "MATT/INSULT/insult_03_L2.wav", "exists": false },
-            { "take": 4, "file": "MATT/INSULT/insult_04_L2.wav", "exists": false },
-            { "take": 5, "file": "MATT/INSULT/insult_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "MATT/INSULT/insult_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/INSULT/insult_01_L3.wav", "exists": false },
-            { "take": 2, "file": "MATT/INSULT/insult_02_L3.wav", "exists": false },
-            { "take": 3, "file": "MATT/INSULT/insult_03_L3.wav", "exists": false },
-            { "take": 4, "file": "MATT/INSULT/insult_04_L3.wav", "exists": false },
-            { "take": 5, "file": "MATT/INSULT/insult_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "MATT/INSULT/insult_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/INSULT/insult_01_L4.wav", "exists": false },
-            { "take": 2, "file": "MATT/INSULT/insult_02_L4.wav", "exists": false },
-            { "take": 3, "file": "MATT/INSULT/insult_03_L4.wav", "exists": false },
-            { "take": 4, "file": "MATT/INSULT/insult_04_L4.wav", "exists": false },
-            { "take": 5, "file": "MATT/INSULT/insult_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "MATT/INSULT/insult_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/INSULT/insult_01_L5.wav", "exists": false },
-            { "take": 2, "file": "MATT/INSULT/insult_02_L5.wav", "exists": false },
-            { "take": 3, "file": "MATT/INSULT/insult_03_L5.wav", "exists": false },
-            { "take": 4, "file": "MATT/INSULT/insult_04_L5.wav", "exists": false },
-            { "take": 5, "file": "MATT/INSULT/insult_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "celebrate": [
-          { "level": 1, "file": "MATT/CELEBRATE/celebrate_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/CELEBRATE/celebrate_01_L1.wav", "exists": false },
-            { "take": 2, "file": "MATT/CELEBRATE/celebrate_02_L1.wav", "exists": false },
-            { "take": 3, "file": "MATT/CELEBRATE/celebrate_03_L1.wav", "exists": false },
-            { "take": 4, "file": "MATT/CELEBRATE/celebrate_04_L1.wav", "exists": false },
-            { "take": 5, "file": "MATT/CELEBRATE/celebrate_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "MATT/CELEBRATE/celebrate_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/CELEBRATE/celebrate_01_L2.wav", "exists": false },
-            { "take": 2, "file": "MATT/CELEBRATE/celebrate_02_L2.wav", "exists": false },
-            { "take": 3, "file": "MATT/CELEBRATE/celebrate_03_L2.wav", "exists": false },
-            { "take": 4, "file": "MATT/CELEBRATE/celebrate_04_L2.wav", "exists": false },
-            { "take": 5, "file": "MATT/CELEBRATE/celebrate_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "MATT/CELEBRATE/celebrate_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/CELEBRATE/celebrate_01_L3.wav", "exists": false },
-            { "take": 2, "file": "MATT/CELEBRATE/celebrate_02_L3.wav", "exists": false },
-            { "take": 3, "file": "MATT/CELEBRATE/celebrate_03_L3.wav", "exists": false },
-            { "take": 4, "file": "MATT/CELEBRATE/celebrate_04_L3.wav", "exists": false },
-            { "take": 5, "file": "MATT/CELEBRATE/celebrate_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "MATT/CELEBRATE/celebrate_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/CELEBRATE/celebrate_01_L4.wav", "exists": false },
-            { "take": 2, "file": "MATT/CELEBRATE/celebrate_02_L4.wav", "exists": false },
-            { "take": 3, "file": "MATT/CELEBRATE/celebrate_03_L4.wav", "exists": false },
-            { "take": 4, "file": "MATT/CELEBRATE/celebrate_04_L4.wav", "exists": false },
-            { "take": 5, "file": "MATT/CELEBRATE/celebrate_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "MATT/CELEBRATE/celebrate_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "MATT/CELEBRATE/celebrate_01_L5.wav", "exists": false },
-            { "take": 2, "file": "MATT/CELEBRATE/celebrate_02_L5.wav", "exists": false },
-            { "take": 3, "file": "MATT/CELEBRATE/celebrate_03_L5.wav", "exists": false },
-            { "take": 4, "file": "MATT/CELEBRATE/celebrate_04_L5.wav", "exists": false },
-            { "take": 5, "file": "MATT/CELEBRATE/celebrate_05_L5.wav", "exists": false }
-          ] }
-        ]
-      }
+      "cells": [
+        { "emotion": "Angry", "tier": 1, "vox": "Matt/VOX_Matt_Angry_01.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Angry_01.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 2, "vox": "Matt/VOX_Matt_Angry_02.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Angry_02.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 3, "vox": "Matt/VOX_Matt_Angry_03.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Angry_03.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 4, "vox": "Matt/VOX_Matt_Angry_04.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Angry_04.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 5, "vox": "Matt/VOX_Matt_Angry_05.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Angry_05.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 1, "vox": "Matt/VOX_Matt_Happy_01.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Happy_01.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 2, "vox": "Matt/VOX_Matt_Happy_02.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Happy_02.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 3, "vox": "Matt/VOX_Matt_Happy_03.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Happy_03.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 4, "vox": "Matt/VOX_Matt_Happy_04.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Happy_04.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 5, "vox": "Matt/VOX_Matt_Happy_05.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Happy_05.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 1, "vox": "Matt/VOX_Matt_Hurt_01.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Hurt_01.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 2, "vox": "Matt/VOX_Matt_Hurt_02.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Hurt_02.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 3, "vox": "Matt/VOX_Matt_Hurt_03.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Hurt_03.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 4, "vox": "Matt/VOX_Matt_Hurt_04.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Hurt_04.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 5, "vox": "Matt/VOX_Matt_Hurt_05.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Hurt_05.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 1, "vox": "Matt/VOX_Matt_Insult_01.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Insult_01.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 2, "vox": "Matt/VOX_Matt_Insult_02.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Insult_02.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 3, "vox": "Matt/VOX_Matt_Insult_03.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Insult_03.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 4, "vox": "Matt/VOX_Matt_Insult_04.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Insult_04.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 5, "vox": "Matt/VOX_Matt_Insult_05.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Insult_05.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 1, "vox": "Matt/VOX_Matt_Celebrate_01.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Celebrate_01.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 2, "vox": "Matt/VOX_Matt_Celebrate_02.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Celebrate_02.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 3, "vox": "Matt/VOX_Matt_Celebrate_03.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Celebrate_03.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 4, "vox": "Matt/VOX_Matt_Celebrate_04.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Celebrate_04.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 5, "vox": "Matt/VOX_Matt_Celebrate_05.wav", "voxExists": false, "sfx": "Matt/SFX_Matt_Celebrate_05.wav", "sfxExists": false }
+      ]
     },
     {
       "id": "zombie",
       "name": "ZOMBIE",
+      "entity": "Zombie",
       "voice": { "pitchHz": 84, "formantScale": 0.84, "breath": 0.34, "rasp": 0.58, "vibratoHz": 3.8, "vibratoDepth": 0.036, "tempo": 1.18, "nasal": 0.22, "timbre": "undead-growl" },
-      "clips": {
-        "angry": [
-          { "level": 1, "file": "ZOMBIE/ANGRY/angry_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/ANGRY/angry_01_L1.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/ANGRY/angry_02_L1.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/ANGRY/angry_03_L1.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/ANGRY/angry_04_L1.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/ANGRY/angry_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "ZOMBIE/ANGRY/angry_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/ANGRY/angry_01_L2.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/ANGRY/angry_02_L2.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/ANGRY/angry_03_L2.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/ANGRY/angry_04_L2.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/ANGRY/angry_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "ZOMBIE/ANGRY/angry_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/ANGRY/angry_01_L3.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/ANGRY/angry_02_L3.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/ANGRY/angry_03_L3.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/ANGRY/angry_04_L3.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/ANGRY/angry_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "ZOMBIE/ANGRY/angry_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/ANGRY/angry_01_L4.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/ANGRY/angry_02_L4.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/ANGRY/angry_03_L4.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/ANGRY/angry_04_L4.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/ANGRY/angry_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "ZOMBIE/ANGRY/angry_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/ANGRY/angry_01_L5.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/ANGRY/angry_02_L5.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/ANGRY/angry_03_L5.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/ANGRY/angry_04_L5.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/ANGRY/angry_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "happy": [
-          { "level": 1, "file": "ZOMBIE/HAPPY/happy_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HAPPY/happy_01_L1.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HAPPY/happy_02_L1.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HAPPY/happy_03_L1.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HAPPY/happy_04_L1.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HAPPY/happy_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "ZOMBIE/HAPPY/happy_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HAPPY/happy_01_L2.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HAPPY/happy_02_L2.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HAPPY/happy_03_L2.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HAPPY/happy_04_L2.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HAPPY/happy_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "ZOMBIE/HAPPY/happy_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HAPPY/happy_01_L3.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HAPPY/happy_02_L3.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HAPPY/happy_03_L3.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HAPPY/happy_04_L3.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HAPPY/happy_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "ZOMBIE/HAPPY/happy_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HAPPY/happy_01_L4.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HAPPY/happy_02_L4.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HAPPY/happy_03_L4.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HAPPY/happy_04_L4.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HAPPY/happy_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "ZOMBIE/HAPPY/happy_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HAPPY/happy_01_L5.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HAPPY/happy_02_L5.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HAPPY/happy_03_L5.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HAPPY/happy_04_L5.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HAPPY/happy_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "hurt": [
-          { "level": 1, "file": "ZOMBIE/HURT/hurt_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HURT/hurt_01_L1.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HURT/hurt_02_L1.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HURT/hurt_03_L1.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HURT/hurt_04_L1.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HURT/hurt_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "ZOMBIE/HURT/hurt_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HURT/hurt_01_L2.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HURT/hurt_02_L2.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HURT/hurt_03_L2.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HURT/hurt_04_L2.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HURT/hurt_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "ZOMBIE/HURT/hurt_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HURT/hurt_01_L3.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HURT/hurt_02_L3.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HURT/hurt_03_L3.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HURT/hurt_04_L3.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HURT/hurt_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "ZOMBIE/HURT/hurt_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HURT/hurt_01_L4.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HURT/hurt_02_L4.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HURT/hurt_03_L4.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HURT/hurt_04_L4.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HURT/hurt_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "ZOMBIE/HURT/hurt_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/HURT/hurt_01_L5.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/HURT/hurt_02_L5.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/HURT/hurt_03_L5.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/HURT/hurt_04_L5.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/HURT/hurt_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "insult": [
-          { "level": 1, "file": "ZOMBIE/INSULT/insult_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/INSULT/insult_01_L1.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/INSULT/insult_02_L1.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/INSULT/insult_03_L1.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/INSULT/insult_04_L1.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/INSULT/insult_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "ZOMBIE/INSULT/insult_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/INSULT/insult_01_L2.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/INSULT/insult_02_L2.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/INSULT/insult_03_L2.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/INSULT/insult_04_L2.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/INSULT/insult_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "ZOMBIE/INSULT/insult_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/INSULT/insult_01_L3.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/INSULT/insult_02_L3.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/INSULT/insult_03_L3.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/INSULT/insult_04_L3.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/INSULT/insult_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "ZOMBIE/INSULT/insult_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/INSULT/insult_01_L4.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/INSULT/insult_02_L4.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/INSULT/insult_03_L4.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/INSULT/insult_04_L4.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/INSULT/insult_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "ZOMBIE/INSULT/insult_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/INSULT/insult_01_L5.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/INSULT/insult_02_L5.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/INSULT/insult_03_L5.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/INSULT/insult_04_L5.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/INSULT/insult_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "celebrate": [
-          { "level": 1, "file": "ZOMBIE/CELEBRATE/celebrate_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/CELEBRATE/celebrate_01_L1.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/CELEBRATE/celebrate_02_L1.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/CELEBRATE/celebrate_03_L1.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/CELEBRATE/celebrate_04_L1.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/CELEBRATE/celebrate_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "ZOMBIE/CELEBRATE/celebrate_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/CELEBRATE/celebrate_01_L2.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/CELEBRATE/celebrate_02_L2.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/CELEBRATE/celebrate_03_L2.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/CELEBRATE/celebrate_04_L2.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/CELEBRATE/celebrate_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "ZOMBIE/CELEBRATE/celebrate_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/CELEBRATE/celebrate_01_L3.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/CELEBRATE/celebrate_02_L3.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/CELEBRATE/celebrate_03_L3.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/CELEBRATE/celebrate_04_L3.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/CELEBRATE/celebrate_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "ZOMBIE/CELEBRATE/celebrate_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/CELEBRATE/celebrate_01_L4.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/CELEBRATE/celebrate_02_L4.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/CELEBRATE/celebrate_03_L4.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/CELEBRATE/celebrate_04_L4.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/CELEBRATE/celebrate_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "ZOMBIE/CELEBRATE/celebrate_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "ZOMBIE/CELEBRATE/celebrate_01_L5.wav", "exists": false },
-            { "take": 2, "file": "ZOMBIE/CELEBRATE/celebrate_02_L5.wav", "exists": false },
-            { "take": 3, "file": "ZOMBIE/CELEBRATE/celebrate_03_L5.wav", "exists": false },
-            { "take": 4, "file": "ZOMBIE/CELEBRATE/celebrate_04_L5.wav", "exists": false },
-            { "take": 5, "file": "ZOMBIE/CELEBRATE/celebrate_05_L5.wav", "exists": false }
-          ] }
-        ]
-      }
+      "cells": [
+        { "emotion": "Angry", "tier": 1, "vox": "Zombie/VOX_Zombie_Angry_01.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Angry_01.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 2, "vox": "Zombie/VOX_Zombie_Angry_02.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Angry_02.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 3, "vox": "Zombie/VOX_Zombie_Angry_03.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Angry_03.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 4, "vox": "Zombie/VOX_Zombie_Angry_04.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Angry_04.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 5, "vox": "Zombie/VOX_Zombie_Angry_05.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Angry_05.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 1, "vox": "Zombie/VOX_Zombie_Happy_01.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Happy_01.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 2, "vox": "Zombie/VOX_Zombie_Happy_02.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Happy_02.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 3, "vox": "Zombie/VOX_Zombie_Happy_03.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Happy_03.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 4, "vox": "Zombie/VOX_Zombie_Happy_04.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Happy_04.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 5, "vox": "Zombie/VOX_Zombie_Happy_05.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Happy_05.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 1, "vox": "Zombie/VOX_Zombie_Hurt_01.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Hurt_01.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 2, "vox": "Zombie/VOX_Zombie_Hurt_02.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Hurt_02.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 3, "vox": "Zombie/VOX_Zombie_Hurt_03.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Hurt_03.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 4, "vox": "Zombie/VOX_Zombie_Hurt_04.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Hurt_04.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 5, "vox": "Zombie/VOX_Zombie_Hurt_05.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Hurt_05.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 1, "vox": "Zombie/VOX_Zombie_Insult_01.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Insult_01.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 2, "vox": "Zombie/VOX_Zombie_Insult_02.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Insult_02.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 3, "vox": "Zombie/VOX_Zombie_Insult_03.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Insult_03.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 4, "vox": "Zombie/VOX_Zombie_Insult_04.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Insult_04.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 5, "vox": "Zombie/VOX_Zombie_Insult_05.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Insult_05.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 1, "vox": "Zombie/VOX_Zombie_Celebrate_01.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Celebrate_01.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 2, "vox": "Zombie/VOX_Zombie_Celebrate_02.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Celebrate_02.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 3, "vox": "Zombie/VOX_Zombie_Celebrate_03.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Celebrate_03.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 4, "vox": "Zombie/VOX_Zombie_Celebrate_04.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Celebrate_04.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 5, "vox": "Zombie/VOX_Zombie_Celebrate_05.wav", "voxExists": false, "sfx": "Zombie/SFX_Zombie_Celebrate_05.wav", "sfxExists": false }
+      ]
     },
     {
       "id": "grandma",
       "name": "GRANDMA",
+      "entity": "Grandma",
       "voice": { "pitchHz": 214, "formantScale": 1.14, "breath": 0.22, "rasp": 0.24, "vibratoHz": 7.1, "vibratoDepth": 0.052, "tempo": 1.08, "nasal": 0.3, "timbre": "elderly-female" },
-      "clips": {
-        "angry": [
-          { "level": 1, "file": "GRANDMA/ANGRY/angry_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/ANGRY/angry_01_L1.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/ANGRY/angry_02_L1.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/ANGRY/angry_03_L1.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/ANGRY/angry_04_L1.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/ANGRY/angry_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "GRANDMA/ANGRY/angry_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/ANGRY/angry_01_L2.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/ANGRY/angry_02_L2.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/ANGRY/angry_03_L2.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/ANGRY/angry_04_L2.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/ANGRY/angry_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "GRANDMA/ANGRY/angry_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/ANGRY/angry_01_L3.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/ANGRY/angry_02_L3.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/ANGRY/angry_03_L3.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/ANGRY/angry_04_L3.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/ANGRY/angry_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "GRANDMA/ANGRY/angry_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/ANGRY/angry_01_L4.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/ANGRY/angry_02_L4.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/ANGRY/angry_03_L4.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/ANGRY/angry_04_L4.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/ANGRY/angry_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "GRANDMA/ANGRY/angry_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/ANGRY/angry_01_L5.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/ANGRY/angry_02_L5.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/ANGRY/angry_03_L5.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/ANGRY/angry_04_L5.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/ANGRY/angry_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "happy": [
-          { "level": 1, "file": "GRANDMA/HAPPY/happy_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HAPPY/happy_01_L1.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HAPPY/happy_02_L1.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HAPPY/happy_03_L1.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HAPPY/happy_04_L1.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HAPPY/happy_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "GRANDMA/HAPPY/happy_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HAPPY/happy_01_L2.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HAPPY/happy_02_L2.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HAPPY/happy_03_L2.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HAPPY/happy_04_L2.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HAPPY/happy_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "GRANDMA/HAPPY/happy_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HAPPY/happy_01_L3.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HAPPY/happy_02_L3.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HAPPY/happy_03_L3.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HAPPY/happy_04_L3.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HAPPY/happy_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "GRANDMA/HAPPY/happy_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HAPPY/happy_01_L4.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HAPPY/happy_02_L4.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HAPPY/happy_03_L4.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HAPPY/happy_04_L4.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HAPPY/happy_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "GRANDMA/HAPPY/happy_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HAPPY/happy_01_L5.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HAPPY/happy_02_L5.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HAPPY/happy_03_L5.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HAPPY/happy_04_L5.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HAPPY/happy_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "hurt": [
-          { "level": 1, "file": "GRANDMA/HURT/hurt_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HURT/hurt_01_L1.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HURT/hurt_02_L1.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HURT/hurt_03_L1.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HURT/hurt_04_L1.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HURT/hurt_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "GRANDMA/HURT/hurt_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HURT/hurt_01_L2.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HURT/hurt_02_L2.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HURT/hurt_03_L2.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HURT/hurt_04_L2.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HURT/hurt_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "GRANDMA/HURT/hurt_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HURT/hurt_01_L3.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HURT/hurt_02_L3.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HURT/hurt_03_L3.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HURT/hurt_04_L3.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HURT/hurt_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "GRANDMA/HURT/hurt_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HURT/hurt_01_L4.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HURT/hurt_02_L4.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HURT/hurt_03_L4.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HURT/hurt_04_L4.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HURT/hurt_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "GRANDMA/HURT/hurt_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/HURT/hurt_01_L5.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/HURT/hurt_02_L5.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/HURT/hurt_03_L5.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/HURT/hurt_04_L5.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/HURT/hurt_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "insult": [
-          { "level": 1, "file": "GRANDMA/INSULT/insult_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/INSULT/insult_01_L1.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/INSULT/insult_02_L1.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/INSULT/insult_03_L1.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/INSULT/insult_04_L1.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/INSULT/insult_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "GRANDMA/INSULT/insult_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/INSULT/insult_01_L2.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/INSULT/insult_02_L2.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/INSULT/insult_03_L2.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/INSULT/insult_04_L2.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/INSULT/insult_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "GRANDMA/INSULT/insult_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/INSULT/insult_01_L3.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/INSULT/insult_02_L3.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/INSULT/insult_03_L3.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/INSULT/insult_04_L3.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/INSULT/insult_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "GRANDMA/INSULT/insult_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/INSULT/insult_01_L4.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/INSULT/insult_02_L4.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/INSULT/insult_03_L4.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/INSULT/insult_04_L4.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/INSULT/insult_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "GRANDMA/INSULT/insult_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/INSULT/insult_01_L5.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/INSULT/insult_02_L5.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/INSULT/insult_03_L5.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/INSULT/insult_04_L5.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/INSULT/insult_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "celebrate": [
-          { "level": 1, "file": "GRANDMA/CELEBRATE/celebrate_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/CELEBRATE/celebrate_01_L1.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/CELEBRATE/celebrate_02_L1.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/CELEBRATE/celebrate_03_L1.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/CELEBRATE/celebrate_04_L1.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/CELEBRATE/celebrate_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "GRANDMA/CELEBRATE/celebrate_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/CELEBRATE/celebrate_01_L2.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/CELEBRATE/celebrate_02_L2.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/CELEBRATE/celebrate_03_L2.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/CELEBRATE/celebrate_04_L2.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/CELEBRATE/celebrate_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "GRANDMA/CELEBRATE/celebrate_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/CELEBRATE/celebrate_01_L3.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/CELEBRATE/celebrate_02_L3.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/CELEBRATE/celebrate_03_L3.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/CELEBRATE/celebrate_04_L3.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/CELEBRATE/celebrate_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "GRANDMA/CELEBRATE/celebrate_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/CELEBRATE/celebrate_01_L4.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/CELEBRATE/celebrate_02_L4.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/CELEBRATE/celebrate_03_L4.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/CELEBRATE/celebrate_04_L4.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/CELEBRATE/celebrate_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "GRANDMA/CELEBRATE/celebrate_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "GRANDMA/CELEBRATE/celebrate_01_L5.wav", "exists": false },
-            { "take": 2, "file": "GRANDMA/CELEBRATE/celebrate_02_L5.wav", "exists": false },
-            { "take": 3, "file": "GRANDMA/CELEBRATE/celebrate_03_L5.wav", "exists": false },
-            { "take": 4, "file": "GRANDMA/CELEBRATE/celebrate_04_L5.wav", "exists": false },
-            { "take": 5, "file": "GRANDMA/CELEBRATE/celebrate_05_L5.wav", "exists": false }
-          ] }
-        ]
-      }
+      "cells": [
+        { "emotion": "Angry", "tier": 1, "vox": "Grandma/VOX_Grandma_Angry_01.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Angry_01.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 2, "vox": "Grandma/VOX_Grandma_Angry_02.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Angry_02.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 3, "vox": "Grandma/VOX_Grandma_Angry_03.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Angry_03.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 4, "vox": "Grandma/VOX_Grandma_Angry_04.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Angry_04.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 5, "vox": "Grandma/VOX_Grandma_Angry_05.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Angry_05.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 1, "vox": "Grandma/VOX_Grandma_Happy_01.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Happy_01.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 2, "vox": "Grandma/VOX_Grandma_Happy_02.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Happy_02.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 3, "vox": "Grandma/VOX_Grandma_Happy_03.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Happy_03.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 4, "vox": "Grandma/VOX_Grandma_Happy_04.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Happy_04.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 5, "vox": "Grandma/VOX_Grandma_Happy_05.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Happy_05.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 1, "vox": "Grandma/VOX_Grandma_Hurt_01.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Hurt_01.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 2, "vox": "Grandma/VOX_Grandma_Hurt_02.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Hurt_02.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 3, "vox": "Grandma/VOX_Grandma_Hurt_03.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Hurt_03.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 4, "vox": "Grandma/VOX_Grandma_Hurt_04.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Hurt_04.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 5, "vox": "Grandma/VOX_Grandma_Hurt_05.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Hurt_05.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 1, "vox": "Grandma/VOX_Grandma_Insult_01.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Insult_01.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 2, "vox": "Grandma/VOX_Grandma_Insult_02.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Insult_02.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 3, "vox": "Grandma/VOX_Grandma_Insult_03.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Insult_03.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 4, "vox": "Grandma/VOX_Grandma_Insult_04.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Insult_04.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 5, "vox": "Grandma/VOX_Grandma_Insult_05.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Insult_05.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 1, "vox": "Grandma/VOX_Grandma_Celebrate_01.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Celebrate_01.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 2, "vox": "Grandma/VOX_Grandma_Celebrate_02.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Celebrate_02.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 3, "vox": "Grandma/VOX_Grandma_Celebrate_03.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Celebrate_03.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 4, "vox": "Grandma/VOX_Grandma_Celebrate_04.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Celebrate_04.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 5, "vox": "Grandma/VOX_Grandma_Celebrate_05.wav", "voxExists": false, "sfx": "Grandma/SFX_Grandma_Celebrate_05.wav", "sfxExists": false }
+      ]
     },
     {
       "id": "kim",
       "name": "KIM",
+      "entity": "Kim",
       "voice": { "pitchHz": 258, "formantScale": 1.22, "breath": 0.1, "rasp": 0.08, "vibratoHz": 5.8, "vibratoDepth": 0.022, "tempo": 0.9, "nasal": 0.14, "timbre": "young-female" },
-      "clips": {
-        "angry": [
-          { "level": 1, "file": "KIM/ANGRY/angry_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/ANGRY/angry_01_L1.wav", "exists": false },
-            { "take": 2, "file": "KIM/ANGRY/angry_02_L1.wav", "exists": false },
-            { "take": 3, "file": "KIM/ANGRY/angry_03_L1.wav", "exists": false },
-            { "take": 4, "file": "KIM/ANGRY/angry_04_L1.wav", "exists": false },
-            { "take": 5, "file": "KIM/ANGRY/angry_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "KIM/ANGRY/angry_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/ANGRY/angry_01_L2.wav", "exists": false },
-            { "take": 2, "file": "KIM/ANGRY/angry_02_L2.wav", "exists": false },
-            { "take": 3, "file": "KIM/ANGRY/angry_03_L2.wav", "exists": false },
-            { "take": 4, "file": "KIM/ANGRY/angry_04_L2.wav", "exists": false },
-            { "take": 5, "file": "KIM/ANGRY/angry_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "KIM/ANGRY/angry_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/ANGRY/angry_01_L3.wav", "exists": false },
-            { "take": 2, "file": "KIM/ANGRY/angry_02_L3.wav", "exists": false },
-            { "take": 3, "file": "KIM/ANGRY/angry_03_L3.wav", "exists": false },
-            { "take": 4, "file": "KIM/ANGRY/angry_04_L3.wav", "exists": false },
-            { "take": 5, "file": "KIM/ANGRY/angry_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "KIM/ANGRY/angry_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/ANGRY/angry_01_L4.wav", "exists": false },
-            { "take": 2, "file": "KIM/ANGRY/angry_02_L4.wav", "exists": false },
-            { "take": 3, "file": "KIM/ANGRY/angry_03_L4.wav", "exists": false },
-            { "take": 4, "file": "KIM/ANGRY/angry_04_L4.wav", "exists": false },
-            { "take": 5, "file": "KIM/ANGRY/angry_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "KIM/ANGRY/angry_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/ANGRY/angry_01_L5.wav", "exists": false },
-            { "take": 2, "file": "KIM/ANGRY/angry_02_L5.wav", "exists": false },
-            { "take": 3, "file": "KIM/ANGRY/angry_03_L5.wav", "exists": false },
-            { "take": 4, "file": "KIM/ANGRY/angry_04_L5.wav", "exists": false },
-            { "take": 5, "file": "KIM/ANGRY/angry_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "happy": [
-          { "level": 1, "file": "KIM/HAPPY/happy_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HAPPY/happy_01_L1.wav", "exists": false },
-            { "take": 2, "file": "KIM/HAPPY/happy_02_L1.wav", "exists": false },
-            { "take": 3, "file": "KIM/HAPPY/happy_03_L1.wav", "exists": false },
-            { "take": 4, "file": "KIM/HAPPY/happy_04_L1.wav", "exists": false },
-            { "take": 5, "file": "KIM/HAPPY/happy_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "KIM/HAPPY/happy_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HAPPY/happy_01_L2.wav", "exists": false },
-            { "take": 2, "file": "KIM/HAPPY/happy_02_L2.wav", "exists": false },
-            { "take": 3, "file": "KIM/HAPPY/happy_03_L2.wav", "exists": false },
-            { "take": 4, "file": "KIM/HAPPY/happy_04_L2.wav", "exists": false },
-            { "take": 5, "file": "KIM/HAPPY/happy_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "KIM/HAPPY/happy_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HAPPY/happy_01_L3.wav", "exists": false },
-            { "take": 2, "file": "KIM/HAPPY/happy_02_L3.wav", "exists": false },
-            { "take": 3, "file": "KIM/HAPPY/happy_03_L3.wav", "exists": false },
-            { "take": 4, "file": "KIM/HAPPY/happy_04_L3.wav", "exists": false },
-            { "take": 5, "file": "KIM/HAPPY/happy_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "KIM/HAPPY/happy_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HAPPY/happy_01_L4.wav", "exists": false },
-            { "take": 2, "file": "KIM/HAPPY/happy_02_L4.wav", "exists": false },
-            { "take": 3, "file": "KIM/HAPPY/happy_03_L4.wav", "exists": false },
-            { "take": 4, "file": "KIM/HAPPY/happy_04_L4.wav", "exists": false },
-            { "take": 5, "file": "KIM/HAPPY/happy_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "KIM/HAPPY/happy_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HAPPY/happy_01_L5.wav", "exists": false },
-            { "take": 2, "file": "KIM/HAPPY/happy_02_L5.wav", "exists": false },
-            { "take": 3, "file": "KIM/HAPPY/happy_03_L5.wav", "exists": false },
-            { "take": 4, "file": "KIM/HAPPY/happy_04_L5.wav", "exists": false },
-            { "take": 5, "file": "KIM/HAPPY/happy_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "hurt": [
-          { "level": 1, "file": "KIM/HURT/hurt_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HURT/hurt_01_L1.wav", "exists": false },
-            { "take": 2, "file": "KIM/HURT/hurt_02_L1.wav", "exists": false },
-            { "take": 3, "file": "KIM/HURT/hurt_03_L1.wav", "exists": false },
-            { "take": 4, "file": "KIM/HURT/hurt_04_L1.wav", "exists": false },
-            { "take": 5, "file": "KIM/HURT/hurt_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "KIM/HURT/hurt_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HURT/hurt_01_L2.wav", "exists": false },
-            { "take": 2, "file": "KIM/HURT/hurt_02_L2.wav", "exists": false },
-            { "take": 3, "file": "KIM/HURT/hurt_03_L2.wav", "exists": false },
-            { "take": 4, "file": "KIM/HURT/hurt_04_L2.wav", "exists": false },
-            { "take": 5, "file": "KIM/HURT/hurt_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "KIM/HURT/hurt_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HURT/hurt_01_L3.wav", "exists": false },
-            { "take": 2, "file": "KIM/HURT/hurt_02_L3.wav", "exists": false },
-            { "take": 3, "file": "KIM/HURT/hurt_03_L3.wav", "exists": false },
-            { "take": 4, "file": "KIM/HURT/hurt_04_L3.wav", "exists": false },
-            { "take": 5, "file": "KIM/HURT/hurt_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "KIM/HURT/hurt_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HURT/hurt_01_L4.wav", "exists": false },
-            { "take": 2, "file": "KIM/HURT/hurt_02_L4.wav", "exists": false },
-            { "take": 3, "file": "KIM/HURT/hurt_03_L4.wav", "exists": false },
-            { "take": 4, "file": "KIM/HURT/hurt_04_L4.wav", "exists": false },
-            { "take": 5, "file": "KIM/HURT/hurt_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "KIM/HURT/hurt_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/HURT/hurt_01_L5.wav", "exists": false },
-            { "take": 2, "file": "KIM/HURT/hurt_02_L5.wav", "exists": false },
-            { "take": 3, "file": "KIM/HURT/hurt_03_L5.wav", "exists": false },
-            { "take": 4, "file": "KIM/HURT/hurt_04_L5.wav", "exists": false },
-            { "take": 5, "file": "KIM/HURT/hurt_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "insult": [
-          { "level": 1, "file": "KIM/INSULT/insult_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/INSULT/insult_01_L1.wav", "exists": false },
-            { "take": 2, "file": "KIM/INSULT/insult_02_L1.wav", "exists": false },
-            { "take": 3, "file": "KIM/INSULT/insult_03_L1.wav", "exists": false },
-            { "take": 4, "file": "KIM/INSULT/insult_04_L1.wav", "exists": false },
-            { "take": 5, "file": "KIM/INSULT/insult_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "KIM/INSULT/insult_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/INSULT/insult_01_L2.wav", "exists": false },
-            { "take": 2, "file": "KIM/INSULT/insult_02_L2.wav", "exists": false },
-            { "take": 3, "file": "KIM/INSULT/insult_03_L2.wav", "exists": false },
-            { "take": 4, "file": "KIM/INSULT/insult_04_L2.wav", "exists": false },
-            { "take": 5, "file": "KIM/INSULT/insult_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "KIM/INSULT/insult_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/INSULT/insult_01_L3.wav", "exists": false },
-            { "take": 2, "file": "KIM/INSULT/insult_02_L3.wav", "exists": false },
-            { "take": 3, "file": "KIM/INSULT/insult_03_L3.wav", "exists": false },
-            { "take": 4, "file": "KIM/INSULT/insult_04_L3.wav", "exists": false },
-            { "take": 5, "file": "KIM/INSULT/insult_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "KIM/INSULT/insult_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/INSULT/insult_01_L4.wav", "exists": false },
-            { "take": 2, "file": "KIM/INSULT/insult_02_L4.wav", "exists": false },
-            { "take": 3, "file": "KIM/INSULT/insult_03_L4.wav", "exists": false },
-            { "take": 4, "file": "KIM/INSULT/insult_04_L4.wav", "exists": false },
-            { "take": 5, "file": "KIM/INSULT/insult_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "KIM/INSULT/insult_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/INSULT/insult_01_L5.wav", "exists": false },
-            { "take": 2, "file": "KIM/INSULT/insult_02_L5.wav", "exists": false },
-            { "take": 3, "file": "KIM/INSULT/insult_03_L5.wav", "exists": false },
-            { "take": 4, "file": "KIM/INSULT/insult_04_L5.wav", "exists": false },
-            { "take": 5, "file": "KIM/INSULT/insult_05_L5.wav", "exists": false }
-          ] }
-        ],
-        "celebrate": [
-          { "level": 1, "file": "KIM/CELEBRATE/celebrate_01_L1.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/CELEBRATE/celebrate_01_L1.wav", "exists": false },
-            { "take": 2, "file": "KIM/CELEBRATE/celebrate_02_L1.wav", "exists": false },
-            { "take": 3, "file": "KIM/CELEBRATE/celebrate_03_L1.wav", "exists": false },
-            { "take": 4, "file": "KIM/CELEBRATE/celebrate_04_L1.wav", "exists": false },
-            { "take": 5, "file": "KIM/CELEBRATE/celebrate_05_L1.wav", "exists": false }
-          ] },
-          { "level": 2, "file": "KIM/CELEBRATE/celebrate_01_L2.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/CELEBRATE/celebrate_01_L2.wav", "exists": false },
-            { "take": 2, "file": "KIM/CELEBRATE/celebrate_02_L2.wav", "exists": false },
-            { "take": 3, "file": "KIM/CELEBRATE/celebrate_03_L2.wav", "exists": false },
-            { "take": 4, "file": "KIM/CELEBRATE/celebrate_04_L2.wav", "exists": false },
-            { "take": 5, "file": "KIM/CELEBRATE/celebrate_05_L2.wav", "exists": false }
-          ] },
-          { "level": 3, "file": "KIM/CELEBRATE/celebrate_01_L3.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/CELEBRATE/celebrate_01_L3.wav", "exists": false },
-            { "take": 2, "file": "KIM/CELEBRATE/celebrate_02_L3.wav", "exists": false },
-            { "take": 3, "file": "KIM/CELEBRATE/celebrate_03_L3.wav", "exists": false },
-            { "take": 4, "file": "KIM/CELEBRATE/celebrate_04_L3.wav", "exists": false },
-            { "take": 5, "file": "KIM/CELEBRATE/celebrate_05_L3.wav", "exists": false }
-          ] },
-          { "level": 4, "file": "KIM/CELEBRATE/celebrate_01_L4.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/CELEBRATE/celebrate_01_L4.wav", "exists": false },
-            { "take": 2, "file": "KIM/CELEBRATE/celebrate_02_L4.wav", "exists": false },
-            { "take": 3, "file": "KIM/CELEBRATE/celebrate_03_L4.wav", "exists": false },
-            { "take": 4, "file": "KIM/CELEBRATE/celebrate_04_L4.wav", "exists": false },
-            { "take": 5, "file": "KIM/CELEBRATE/celebrate_05_L4.wav", "exists": false }
-          ] },
-          { "level": 5, "file": "KIM/CELEBRATE/celebrate_01_L5.wav", "exists": false, "takes": [
-            { "take": 1, "file": "KIM/CELEBRATE/celebrate_01_L5.wav", "exists": false },
-            { "take": 2, "file": "KIM/CELEBRATE/celebrate_02_L5.wav", "exists": false },
-            { "take": 3, "file": "KIM/CELEBRATE/celebrate_03_L5.wav", "exists": false },
-            { "take": 4, "file": "KIM/CELEBRATE/celebrate_04_L5.wav", "exists": false },
-            { "take": 5, "file": "KIM/CELEBRATE/celebrate_05_L5.wav", "exists": false }
-          ] }
-        ]
-      }
+      "cells": [
+        { "emotion": "Angry", "tier": 1, "vox": "Kim/VOX_Kim_Angry_01.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Angry_01.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 2, "vox": "Kim/VOX_Kim_Angry_02.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Angry_02.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 3, "vox": "Kim/VOX_Kim_Angry_03.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Angry_03.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 4, "vox": "Kim/VOX_Kim_Angry_04.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Angry_04.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 5, "vox": "Kim/VOX_Kim_Angry_05.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Angry_05.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 1, "vox": "Kim/VOX_Kim_Happy_01.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Happy_01.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 2, "vox": "Kim/VOX_Kim_Happy_02.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Happy_02.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 3, "vox": "Kim/VOX_Kim_Happy_03.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Happy_03.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 4, "vox": "Kim/VOX_Kim_Happy_04.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Happy_04.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 5, "vox": "Kim/VOX_Kim_Happy_05.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Happy_05.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 1, "vox": "Kim/VOX_Kim_Hurt_01.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Hurt_01.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 2, "vox": "Kim/VOX_Kim_Hurt_02.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Hurt_02.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 3, "vox": "Kim/VOX_Kim_Hurt_03.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Hurt_03.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 4, "vox": "Kim/VOX_Kim_Hurt_04.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Hurt_04.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 5, "vox": "Kim/VOX_Kim_Hurt_05.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Hurt_05.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 1, "vox": "Kim/VOX_Kim_Insult_01.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Insult_01.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 2, "vox": "Kim/VOX_Kim_Insult_02.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Insult_02.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 3, "vox": "Kim/VOX_Kim_Insult_03.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Insult_03.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 4, "vox": "Kim/VOX_Kim_Insult_04.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Insult_04.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 5, "vox": "Kim/VOX_Kim_Insult_05.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Insult_05.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 1, "vox": "Kim/VOX_Kim_Celebrate_01.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Celebrate_01.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 2, "vox": "Kim/VOX_Kim_Celebrate_02.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Celebrate_02.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 3, "vox": "Kim/VOX_Kim_Celebrate_03.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Celebrate_03.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 4, "vox": "Kim/VOX_Kim_Celebrate_04.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Celebrate_04.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 5, "vox": "Kim/VOX_Kim_Celebrate_05.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Celebrate_05.wav", "sfxExists": false }
+      ]
     }
   ]
 }

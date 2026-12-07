@@ -18,7 +18,12 @@
 
 .sb-head { font-size: 22px; letter-spacing: 3px; color: var(--po-gold); margin-bottom: 8px; }
 .sb-rows { flex-grow: 1; justify-content: space-around; }
-.sb-row { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 4px 6px; border-radius: 6px; }
+.sb-row {
+    flex-direction: row; flex-wrap: wrap; align-items: center; padding: 4px 6px; border-radius: 6px;
+    transition-property: opacity, scale;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
 .sb-row-first { background-color: var(--po-tint-gold-hi); }
 .sb-row-bad > Label { color: var(--po-bad); }
 .sb-place { width: 34px; font-size: 34px; color: var(--po-gold); }
@@ -52,6 +57,9 @@
     align-items: center; justify-content: center;
     background-color: var(--po-gold-veil);
     border-radius: 12px;
+    transition-property: opacity, scale;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
 }
 .sb-banner-text { font-size: 64px; letter-spacing: 4px; color: var(--po-ink); }
 

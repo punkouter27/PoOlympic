@@ -55,16 +55,18 @@ namespace PoOlympic
         /// <summary>Per-heat action log (PolicyRunner → persistentDataPath/actions): every control tick of every lane.</summary>
         public static bool LogActions { get => B("logActions", Application.isEditor); set => Set("logActions", value); }
 
-        public static readonly float[] Speeds = { 1f, 0.5f, 0.25f, 2f };
+        /// <summary>The settings sheet's cycle (tap = next): real time first, then faster, then the slow look.</summary>
+        public static readonly float[] Speeds = { 1f, 2f, 4f, 0.5f };
         static float _speed = 1f;
-        /// <summary>Viewing speed of the simulation (this session only): 1, 0.5, 0.25 or 2.</summary>
+        /// <summary>Viewing speed of the simulation (this session only): 0.5, 1, 2 or 4 (SimSpeedController: the
+        /// physics step never changes, only how much of it a frame shows).</summary>
         public static float SimSpeed
         {
             get => _speed;
             set
             {
                 _speed = Mathf.Clamp(value, 0.1f, 4f);
-                if (Time.timeScale > 0f) Time.timeScale = _speed;      // not during a hit-stop: ImpactFx restores to SimSpeed
+                SimSpeedController.Apply();                            // not during a hit-stop: ImpactFx restores to the speed
                 Changed?.Invoke();
             }
         }
@@ -72,7 +74,7 @@ namespace PoOlympic
         /// <summary>The next speed of <see cref="Speeds"/> (menu sheet: one item that cycles).</summary>
         public static void NextSpeed() => SimSpeed = Speeds[(Array.IndexOf(Speeds, _speed) + 1) % Speeds.Length];
 
-        public static string SpeedLabel => _speed == 1f ? "1×" : $"{_speed:0.##}×";
+        public static string SpeedLabel => SimSpeedController.FastForward ? "FF" : _speed == 1f ? "1×" : $"{_speed:0.##}×";
 
         /// <summary>Wipe the save: wallet, every world record, the demo season. Options stay.</summary>
         public static void ResetSave(System.Collections.Generic.IEnumerable<int> eventNumbers)

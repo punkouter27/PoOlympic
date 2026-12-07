@@ -25,6 +25,30 @@ def run(args: list[str]) -> str:
     return p.stdout + p.stderr
 
 
+def wait_until_stable(path: Path, poll_sec: float = 2.0, settle_checks: int = 2) -> None:
+    """Wait for a checkpoint file to exist and stabilize in size (replaces blind 30s+20s sleeps)."""
+    while not path.exists():
+        time.sleep(max(0.05, poll_sec))
+    prev = -1
+    stable = 0
+    while stable < settle_checks:
+        size = path.stat().st_size
+        if size > 0 and size == prev:
+            stable += 1
+        else:
+            stable = 0
+            prev = size
+        if stable < settle_checks:
+            time.sleep(max(0.05, poll_sec * 0.5))
+
+
+def signal_early_stop(run_dir: Path, reason: str) -> Path:
+    """Write queue.stop next to runs/ so train_queue.ps1 stops cleanly once gates pass or plateau."""
+    stop_file = run_dir.parents[1] / "queue.stop" if len(run_dir.parents) >= 2 else run_dir / "queue.stop"
+    stop_file.write_text(f"{reason}\n", encoding="utf-8")
+    return stop_file
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("run", type=Path)
@@ -32,6 +56,8 @@ def main() -> int:
     ap.add_argument("--gates", default="2", help="comma list of 0, 1, 2, S, getup")
     ap.add_argument("--its", required=True, help="comma list of checkpoint iterations")
     ap.add_argument("--seeds", type=int, default=10)
+    ap.add_argument("--poll-sec", type=float, default=2.0, help="checkpoint polling interval in seconds")
+    ap.add_argument("--early-stop", action="store_true", help="signal queue.stop once all requested gates pass")
     ap.add_argument("--bio", action="store_true", help="also run tools/bio_probe.py (walk / run / sprint / spin)")
     ap.add_argument(
         "--log-actions",
@@ -42,9 +68,7 @@ def main() -> int:
     out = PARITY / f"watch_{a.prefix}.jsonl"
     for it in [int(x) for x in a.its.split(",")]:
         ckpt = a.run / f"model_{it}.pt"
-        while not ckpt.exists():
-            time.sleep(30)
-        time.sleep(20)  # let the checkpoint finish writing
+        wait_until_stable(ckpt, poll_sec=a.poll_sec)
         name = f"{a.prefix}_it{it}"
         exp = run([str(ROOT / "tools" / "export_brain.py"), str(ckpt), name])
         onnx = PARITY / "brains" / f"{name}.onnx"

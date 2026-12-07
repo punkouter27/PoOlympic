@@ -31,22 +31,58 @@ namespace PoOlympic
         /// <summary>Shapes drawn last frame (tests, perf overlay).</summary>
         public int Drawn { get; private set; }
         public int TelemetryDrawn { get; private set; }
+        /// <summary>Instanced draw batches submitted last frame (Item #3: ~500 calls collapsed to ≤ 3).</summary>
+        public int InstancedBatches { get; private set; }
 
         const int Sphere = 2, Capsule = 3, Ellipsoid = 4, Cylinder = 5, Box = 6;       // mjtGeom
+        const int MaxBatch = 1023;
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         float[] _force;
         MaterialPropertyBlock _block;
         TrackRaceEvent _race;
         bool _raceSearched;
 
+        sealed class InstanceBatch
+        {
+            public readonly Matrix4x4[] Matrices = new Matrix4x4[MaxBatch];
+            public readonly Vector4[] Colors = new Vector4[MaxBatch];
+            public int Count;
+            public void Add(Matrix4x4 m, Color c, Mesh mesh, Material mat, MaterialPropertyBlock block, ref int batches)
+            {
+                if (Count >= MaxBatch) Flush(mesh, mat, block, ref batches);
+                Matrices[Count] = m;
+                Colors[Count] = new Vector4(c.r, c.g, c.b, c.a);
+                Count++;
+            }
+            public void Flush(Mesh mesh, Material mat, MaterialPropertyBlock block, ref int batches)
+            {
+                if (Count == 0 || mesh == null || mat == null) { Count = 0; return; }
+                block.Clear();
+                block.SetVectorArray(BaseColor, Colors);
+                Graphics.DrawMeshInstanced(mesh, 0, mat, Matrices, Count, block,
+                    UnityEngine.Rendering.ShadowCastingMode.Off, false, 0, null,
+                    UnityEngine.Rendering.LightProbeUsage.Off);
+                batches++;
+                Count = 0;
+            }
+        }
+
+        readonly InstanceBatch _sphereBatch = new(), _cylinderBatch = new(), _cubeBatch = new();
+
         void LateUpdate()
         {
             Drawn = 0;
             TelemetryDrawn = 0;
+            InstancedBatches = 0;
             if (material == null || !MjScene.InstanceExists || MjScene.Instance.Model == null) return;
             _block ??= new MaterialPropertyBlock();
+            if (!material.enableInstancing) material.enableInstancing = true;
             if (showPhotoFinishLaser) DrawPhotoFinish();
-            if (!GameSettings.ColliderView) return;
+            if (!GameSettings.ColliderView)
+            {
+                FlushBatches();
+                return;
+            }
             var m = MjScene.Instance.Model;
             var d = MjScene.Instance.Data;
             int n = (int)m->ngeom;
@@ -99,6 +135,42 @@ namespace PoOlympic
             }
             foreach (var t in AthleteTelemetry.All)
                 if (t != null && t.Ready && t.isActiveAndEnabled) DrawAthleteTelemetry(t);
+            FlushBatches();
+        }
+
+        void FlushBatches()
+        {
+            int b = InstancedBatches;
+            _sphereBatch.Flush(sphere, material, _block, ref b);
+            _cylinderBatch.Flush(cylinder, material, _block, ref b);
+            _cubeBatch.Flush(cube, material, _block, ref b);
+            InstancedBatches = b;
+        }
+
+        void Enqueue(Mesh mesh, Vector3 pos, Quaternion rot, Vector3 half, Color color)
+        {
+            if (mesh == null) return;
+            var e = mesh.bounds.extents;
+            var scale = new Vector3(half.x / e.x, half.y / e.y, half.z / e.z);
+            var mtx = Matrix4x4.TRS(pos, rot, scale);
+            if (SystemInfo.supportsInstancing && material.enableInstancing)
+            {
+                int b = InstancedBatches;
+                if (mesh == sphere) _sphereBatch.Add(mtx, color, sphere, material, _block, ref b);
+                else if (mesh == cylinder) _cylinderBatch.Add(mtx, color, cylinder, material, _block, ref b);
+                else if (mesh == cube) _cubeBatch.Add(mtx, color, cube, material, _block, ref b);
+                else
+                {
+                    _block.SetColor(BaseColor, color);
+                    Graphics.DrawMesh(mesh, mtx, material, 0, null, 0, _block, false, false);
+                }
+                InstancedBatches = b;
+            }
+            else
+            {
+                _block.SetColor(BaseColor, color);
+                Graphics.DrawMesh(mesh, mtx, material, 0, null, 0, _block, false, false);
+            }
         }
 
         /// <summary>Feature 6: Vertical translucent laser plane across the finish line when the leader approaches.</summary>
@@ -153,10 +225,7 @@ namespace PoOlympic
         void DrawOverlay(Mesh mesh, Vector3 pos, Quaternion rot, Vector3 half, Color color)
         {
             if (mesh == null) return;
-            var e = mesh.bounds.extents;
-            var scale = new Vector3(half.x / e.x, half.y / e.y, half.z / e.z);
-            _block.SetColor(BaseColor, color);
-            Graphics.DrawMesh(mesh, Matrix4x4.TRS(pos, rot, scale), material, 0, null, 0, _block, false, false);
+            Enqueue(mesh, pos, rot, half, color);
             TelemetryDrawn++;
         }
 
@@ -165,10 +234,7 @@ namespace PoOlympic
         void Draw(Mesh mesh, Vector3 pos, Quaternion rot, Vector3 half, Color color)
         {
             if (mesh == null) return;
-            var e = mesh.bounds.extents;
-            var scale = new Vector3(half.x / e.x, half.y / e.y, half.z / e.z);
-            _block.SetColor(BaseColor, color);
-            Graphics.DrawMesh(mesh, Matrix4x4.TRS(pos, rot, scale), material, 0, null, 0, _block, false, false);
+            Enqueue(mesh, pos, rot, half, color);
             Drawn++;
         }
     }

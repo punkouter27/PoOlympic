@@ -93,10 +93,13 @@ def obs_base_ang_vel_local(env) -> torch.Tensor:
 
 
 def obs_projected_gravity(env) -> torch.Tensor:
+    """Zero-allocation closed-form R(q)^T [0, 0, -1] for wxyz quaternions (exact match to -R[6..8])."""
     _, qp, _ = _root(env)
-    g = torch.zeros(qp.shape[0], 3, device=qp.device, dtype=qp.dtype)
-    g[:, 2] = -1.0
-    return _quat_rotate_inv(qp[:, 3:7], g)
+    w, x, y, z = qp[:, 3:7].unbind(-1)
+    gx = 2.0 * (w * y - x * z)
+    gy = -2.0 * (w * x + y * z)
+    gz = -(1.0 - 2.0 * (x * x + y * y))
+    return torch.stack([gx, gy, gz], dim=-1)
 
 
 def obs_base_height(env) -> torch.Tensor:

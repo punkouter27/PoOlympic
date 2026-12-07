@@ -21,16 +21,41 @@ from . import contract as C
 
 OPSET = 17
 HIDDEN = (512, 256, 128)
+COMPACT_HIDDEN = (256, 128, 64)
 CLIP_OBS = 100.0
 
 
-def make_mlp(obs_dim: int = C.OBS_DIM, act_dim: int = C.NUM_ACTIONS) -> nn.Sequential:
+def make_mlp(obs_dim: int = C.OBS_DIM, act_dim: int = C.NUM_ACTIONS, hidden: tuple[int, ...] = HIDDEN) -> nn.Sequential:
     layers, d = [], obs_dim
-    for h in HIDDEN:
+    for h in hidden:
         layers += [nn.Linear(d, h), nn.ELU()]
         d = h
     layers.append(nn.Linear(d, act_dim))
     return nn.Sequential(*layers)
+
+
+def distill_student(
+    teacher: nn.Module,
+    obs_samples: torch.Tensor,
+    student_hidden: tuple[int, ...] = COMPACT_HIDDEN,
+    steps: int = 120,
+    lr: float = 3e-3,
+) -> nn.Sequential:
+    """Item #18: Lightweight behavioral-cloning distillation from a 512-256-128 teacher into a compact student MLP."""
+    teacher = teacher.eval()
+    obs_dim = int(obs_samples.shape[1])
+    with torch.no_grad():
+        target = teacher(obs_samples)
+    act_dim = int(target.shape[1])
+    student = make_mlp(obs_dim, act_dim, hidden=student_hidden).to(obs_samples.device)
+    opt = torch.optim.Adam(student.parameters(), lr=lr)
+    loss_fn = nn.MSELoss()
+    for _ in range(max(1, steps)):
+        opt.zero_grad(set_to_none=True)
+        loss = loss_fn(student(obs_samples), target)
+        loss.backward()
+        opt.step()
+    return student.eval()
 
 
 class ExportedPolicy(nn.Module):
@@ -58,10 +83,11 @@ class ExportedPolicy(nn.Module):
         return ctrl, action_raw
 
 
-def export(policy: ExportedPolicy, path: Path, metadata: dict[str, str]) -> Path:
+def export(policy: ExportedPolicy, path: Path, metadata: dict[str, str], dynamic_batch: bool = False) -> Path:
     policy = policy.eval().cpu()
-    dummy = torch.zeros(1, policy.obs_mean.shape[1])  # 84 (v3) or 95 (v4) inputs
+    dummy = torch.zeros(1, policy.obs_mean.shape[1])  # 84 (v3), 95 (v4), or 90 (v5) inputs
     path.parent.mkdir(parents=True, exist_ok=True)
+    dyn = {"obs": {0: "batch"}, "ctrl": {0: "batch"}, "action_raw": {0: "batch"}} if dynamic_batch else None
     torch.onnx.export(
         policy,
         (dummy,),
@@ -69,7 +95,7 @@ def export(policy: ExportedPolicy, path: Path, metadata: dict[str, str]) -> Path
         input_names=["obs"],
         output_names=["ctrl", "action_raw"],
         opset_version=OPSET,
-        dynamic_axes=None,
+        dynamic_axes=dyn,
         dynamo=False,
     )
     model = onnx.load(str(path))

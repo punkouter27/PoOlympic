@@ -65,7 +65,11 @@
     height: 48px;
     padding: 0 var(--po-s6);
     border-radius: var(--po-radius-s);
+    transition-property: opacity, scale;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out-cubic;
 }
+.bh-row:active { scale: 0.99 0.99; }
 .bh-row > Label { font-size: var(--po-text-em); }
 .bh-c-place { width: 48px; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .bh-c-chip {
@@ -146,6 +150,9 @@
     color: var(--po-white);
     -unity-text-outline-width: 3px;
     -unity-text-outline-color: var(--po-shade-80);
+    transition-property: scale, opacity;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
 }
 
 /* ---------- story strip: the athlete on camera (stats card + tiles merged into one row) ---------- */
@@ -159,6 +166,9 @@
     border-left-width: var(--po-bar);
     border-left-color: var(--po-cyan);
     border-radius: var(--po-radius);
+    transition-property: opacity, translate;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
 }
 .bh-story > .bh-c-chip { margin-right: var(--po-s10); }
 .bh-story-name { font-size: var(--po-text-m); margin-right: var(--po-pad); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); white-space: nowrap; }
@@ -196,12 +206,16 @@
     border-width: 0;
     border-radius: var(--po-radius);
     -unity-text-align: middle-center;
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
 }
 .bh-btn-small { font-size: var(--po-text-m); height: var(--po-btn); min-width: 250px; padding: 0 var(--po-s32); margin: 0 0 0 var(--po-s14); flex-shrink: 0; }
 .bh-btn-primary { background-color: var(--po-green); border-width: var(--po-bold); border-color: var(--po-white); }
 .bh-btn { font-size: var(--po-text-m); height: 84px; padding: 0 var(--po-s32); margin: var(--po-s10) var(--po-s14) 0 0; }
-.bh-btn-small:hover, .bh-btn:hover { background-color: var(--po-gold-soft); }
-.bh-btn-primary:hover { background-color: var(--po-green-soft); }
+.bh-btn-small:hover, .bh-btn:hover { background-color: var(--po-gold-soft); scale: 1.02 1.02; }
+.bh-btn-small:active, .bh-btn:active { scale: 0.96 0.96; }
+.bh-btn-primary:hover { background-color: var(--po-green-soft); scale: 1.02 1.02; }
 
 /* ---------- overlay: betting slip (optional) ---------- */
 .bh-overlay {
@@ -214,6 +228,9 @@
     border-width: var(--po-rule);
     border-color: var(--po-gold);
     border-radius: var(--po-radius-l);
+    transition-property: opacity, scale;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
 }
 .bh-overlay-title {
     -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
@@ -233,6 +250,29 @@
 .bh-match-grid > .bh-row { width: 50%; }
 .bh-match-bar { flex-direction: row; justify-content: flex-end; margin-top: var(--po-s24); }
 .bh-match-bar > .bh-btn-small { margin: 0 0 0 var(--po-s14); }
+/* Follow-Up #2: Post-race Olympic photo-finish strip card (100% --po-* tokens + GPU transitions) */
+.bh-photofinish {
+    margin-top: var(--po-pad);
+    padding: var(--po-pad-s);
+    background-color: var(--po-panel);
+    border-width: var(--po-line);
+    border-color: var(--po-gold);
+    border-radius: var(--po-radius);
+    transition-property: opacity, scale;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+.bh-photofinish-cap {
+    font-size: var(--po-text);
+    color: var(--po-gold);
+    margin-bottom: var(--po-s4);
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+}
+.bh-photofinish-img {
+    height: 96px;
+    border-radius: var(--po-radius-s);
+    -unity-background-scale-mode: stretch-to-fill;
+}
 .bh-slip-row {
     flex-direction: row;
     align-items: center;
@@ -243,8 +283,12 @@
     border-width: 0;
     border-radius: var(--po-radius);
     color: var(--po-fg);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
 }
-.bh-slip-row:hover { background-color: var(--po-card-hover); }
+.bh-slip-row:hover { background-color: var(--po-card-hover); scale: 1.015 1.015; }
+.bh-slip-row:active { scale: 0.98 0.98; }
 .bh-slip-name { width: 90px; font-size: var(--po-text-em); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .bh-slip-traits { flex-grow: 1; font-size: var(--po-text); color: var(--po-soft); }
 .bh-slip-odds { width: 110px; font-size: var(--po-text-h); -unity-text-align: middle-right; color: var(--po-gold); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }

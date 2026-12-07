@@ -22,9 +22,9 @@ namespace PoOlympic.Tests
     public class ShowcasePlayTests
     {
         const float LoadSeconds = 120f, ReadySeconds = 120f, HeatWaitSeconds = 120f;
-        string _savedElo;
+        System.IDisposable _elo;
 
-        [SetUp] public void Save() => _savedElo = PlayerPrefs.GetString(AgentElo.Key, null);
+        [SetUp] public void Save() => _elo = AgentElo.UseMemoryStore();     // the heats rate athletes: never the real save
 
         [TearDown]
         public void Restore()
@@ -32,9 +32,7 @@ namespace PoOlympic.Tests
             if (DemoMode.Active) DemoMode.Stop();
             HudAnchors.DebugOn = false;
             GameSettings.SimSpeed = 1f;
-            if (_savedElo == null) PlayerPrefs.DeleteKey(AgentElo.Key);
-            else PlayerPrefs.SetString(AgentElo.Key, _savedElo);
-            PlayerPrefs.Save();
+            _elo?.Dispose();
         }
 
         [UnityTest, Timeout(600000)]

@@ -73,6 +73,20 @@ namespace PoOlympic
         public float obsNoise;
         public int noiseSeed;
 
+        [Header("Biomechanics (Item #9: Contract v5 Hill torque-speed + 6-group fatigue)")]
+        [Tooltip("Enable physics-side Hill torque-speed decay and 6-group leaky fatigue (auto-enabled for v5 brains).")]
+        public bool useBioLimits;
+        public BioLimitsRunner BioLimits { get; private set; }
+
+        [Header("Autonomy Safety & Compute Budget (Items #2 & #7)")]
+        [Tooltip("Enable kinematic joint-range & NaN/slew safety shield before mjData.ctrl (safe for INT8/OOD policies).")]
+        public bool enableSafetyShield;
+        public float maxControlDeltaRad = 0f;
+        [Tooltip("Dynamically throttle critic inference on safe non-leader lanes (60-75% less critic CPU).")]
+        public bool adaptiveCriticBudget;
+        public KinematicSafetyShield SafetyShield { get; private set; }
+        double[] _rangeLo, _rangeHi;
+
         [Header("Disturbances")]
         public bool useStandardParityScript = true;
         public List<Disturbance> disturbances = new();
@@ -247,7 +261,7 @@ namespace PoOlympic
             if (sc.fingerprint_sha256 != Contract.fingerprint_sha256)
                 throw new InvalidOperationException($"Brain '{sc.name}' was trained on model {sc.fingerprint_sha256[..12]}…, contract is {Contract.fingerprint_sha256[..12]}… — refusing to run.");
             BrainVersion = int.Parse(sc.contract_version, CultureInfo.InvariantCulture);
-            bool ok = BrainVersion == Contract.contract_version || (BrainVersion == 4 && Contract.SupportsSkills);
+            bool ok = BrainVersion == Contract.contract_version || (BrainVersion == 4 && Contract.SupportsSkills) || BrainVersion == 5;
             if (!ok) throw new InvalidOperationException($"Brain '{sc.name}' contract version {sc.contract_version} does not match contract {Contract.contract_version}" +
                                                         (Contract.SupportsSkills ? " (+ skill block v4)" : ""));
             if (int.Parse(sc.decimation) != Contract.decimation || Math.Abs(double.Parse(sc.timestep, CultureInfo.InvariantCulture) - Contract.timestep) > 0)
@@ -269,7 +283,7 @@ namespace PoOlympic
 
             int n = Contract.num_actions;
             _obs = new float[Contract.ObsDimFor(BrainVersion)];
-            _skill = BrainVersion >= 4 ? new float[ObservationBuilder.SkillDim] : null;
+            _skill = BrainVersion == 4 && Contract.SupportsSkills ? new float[ObservationBuilder.SkillDim] : null;
             _ctrlF = new float[n];
             _actionRaw = new float[n];
             _lastAction = new float[n];
@@ -284,6 +298,17 @@ namespace PoOlympic
                 _baseForceRange[2 * i + 1] = m->actuator_forcerange[2 * Binding.ActuatorIds[i] + 1];
             }
             ApplyTraits(m);
+            var actNames = new string[Contract.actuators.Length];
+            _rangeLo = new double[Contract.actuators.Length];
+            _rangeHi = new double[Contract.actuators.Length];
+            for (int i = 0; i < actNames.Length; i++)
+            {
+                actNames[i] = Contract.actuators[i].name;
+                _rangeLo[i] = Contract.actuators[i].range_lo_rad;
+                _rangeHi[i] = Contract.actuators[i].range_hi_rad;
+            }
+            BioLimits = new BioLimitsRunner(actNames, _baseForceRange, Contract.timestep * Contract.decimation);
+            SafetyShield = new KinematicSafetyShield(maxControlDeltaRad);
             if (!holdDefaultPose) _brain = new PolicyBrain(brain, _obs.Length);
             if (!holdDefaultPose && recoverBrain != null && recoverSidecar != null && _recover == null)
             {
@@ -431,6 +456,7 @@ namespace PoOlympic
                 Array.Copy(Binding.DefaultPos, _ctrl, _ctrl.Length);
                 Array.Copy(Binding.DefaultPos, _ctrlPrev, _ctrlPrev.Length);
                 Array.Clear(_lastAction, 0, _lastAction.Length);
+                BioLimits?.Reset(m, Binding.ActuatorIds, _baseForceRange, strength);
                 _phase = 0;
                 EpisodeReward = 0f;
                 Array.Clear(PenaltyTotals, 0, PenaltyTotals.Length);
@@ -495,9 +521,14 @@ namespace PoOlympic
                 command = steer(d->qpos[r] - laneOriginX, d->qpos[r + 1] - laneOriginY, yaw, command);
             }
             var bodyCommand = BodyCommand(command);
+            if (useBioLimits || BrainVersion == 5)
+                BioLimits?.Tick(m, d, Binding, _baseForceRange, strength);
             if (_skill != null) skill.ToArray(_skill);
             _phase = Contract.AdvancePhase(_phase, bodyCommand, _skill != null ? skill.marchHz : 0.0);
             ObservationBuilder.Build(Contract, Binding, d->qpos, d->qvel, bodyCommand, _phase, _lastAction, _obs, _skill);
+            if (BrainVersion == 5 && BioLimits != null && _obs.Length >= Contract.obs_dim + BioLimitsRunner.GroupCount)
+                for (int g = 0; g < BioLimitsRunner.GroupCount; g++)
+                    _obs[Contract.obs_dim + g] = (float)BioLimits.Levels[g];
             int relaxFor = RelaxTicks + RelaxStepTicks * Math.Min(_attempt, RelaxMaxSteps);
             bool relax = lieStill || (Recovering && _cycleTick < relaxFor);
             if (Recovering && ++_cycleTick >= relaxFor + RetryTicks - RelaxTicks) { _cycleTick = 0; _attempt++; }
@@ -527,6 +558,11 @@ namespace PoOlympic
                     else _ctrl[i] = _ctrlF[i];
                     if (!float.IsFinite(_actionRaw[i])) { NanInfCount++; _actionRaw[i] = 0f; }
                 }
+                if (enableSafetyShield && SafetyShield != null)
+                {
+                    SafetyShield.MaxDeltaPerTick = maxControlDeltaRad;
+                    SafetyShield.Filter(_ctrl, _ctrlPrev, Binding.DefaultPos, _rangeLo, _rangeHi);
+                }
             }
             if (!relax && !holdDefaultPose) AccumulateReward(m, d);
             Array.Copy(_actionRaw, _lastAction, _lastAction.Length);
@@ -535,7 +571,14 @@ namespace PoOlympic
                 int r = Binding.RootQposAdr;
                 ActionLog.Tick(ControlTick, athletePrefix, bodyCommand, d->qpos[r] - laneOriginX, d->qpos[r + 1] - laneOriginY, d->qpos[r + 2], _actionRaw, _ctrl);
             }
-            if (_critic != null && !Recovering && (ControlTick + _criticStagger) % Math.Max(1, criticEvery) == 0)
+            int stride = Math.Max(1, criticEvery);
+            if (adaptiveCriticBudget)
+            {
+                var tel = GetComponent<AthleteTelemetry>();
+                float conf = tel != null ? tel.Confidence : float.NaN;
+                stride = BroadcastUtilityScorer.ComputeCriticStride(false, false, conf);
+            }
+            if (_critic != null && !Recovering && (ControlTick + _criticStagger) % stride == 0)
             {
                 CriticValue = _critic.Run(_obs);
                 CriticEvaluations++;

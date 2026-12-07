@@ -272,6 +272,60 @@ namespace PoOlympic.Editor
 
             // showcase: crowd director, stadium screens, medal ceremony, mixer + PA + crowd sectors, perf overlay
             StadiumShowcase.InstallBroadcast(hud, director, root, tension, audio, rig);
+
+            // Plugins & Features suite (Items #1, #2, #4, #5, #6, #8, #10, #12, #13, #20) — 100% PhysX-free, read-only on mjData
+            var lightDir = Child(root, "StadiumLightingDirector").AddComponent<StadiumLightingDirector>();
+            lightDir.board = hud.board;
+            lightDir.director = director;
+            lightDir.tension = tension;
+            lightDir.crowd = root.GetComponentInChildren<CrowdDirector>(true);
+
+            var windVis = Child(root, "WindFieldVisuals").AddComponent<WindFieldVisuals>();
+            windVis.director = director;
+
+            var flexRen = Child(root, "MjFlexRenderer").AddComponent<MjFlexRenderer>();
+
+            var odds = Child(root, "LiveOddsEngine").AddComponent<LiveOddsEngine>();
+            odds.board = hud.board;
+
+            var granularGo = Child(root, "GranularContactSynth");
+            granularGo.AddComponent<AudioSource>();
+            var granular = granularGo.AddComponent<GranularContactSynth>();
+
+            var shaderDir = Child(root, "StadiumShaderDirector").AddComponent<StadiumShaderDirector>();
+            shaderDir.tension = tension;
+
+            var audioMod = Child(root, "ContinuousPhysicsAudioModulator").AddComponent<ContinuousPhysicsAudioModulator>();
+            audioMod.tension = tension;
+            audioMod.granular = granular;
+
+            var acoustics = Child(root, "StadiumAcousticsController").AddComponent<StadiumAcousticsController>();
+            acoustics.director = director;
+
+            var exporter = Child(root, "TelemetryExporter").AddComponent<TelemetryExporter>();
+            exporter.board = hud.board;
+            exporter.tension = tension;
+            exporter.odds = odds;
+
+            Child(root, "AthleteMemoryPodBank").AddComponent<AthleteMemoryPodBank>();
+
+            var race = hud.board as TrackRaceEvent;
+            if (race != null)
+            {
+                var pf = Child(root, "PhotoFinishRecorder").AddComponent<PhotoFinishRecorder>();
+                pf.race = race;
+
+                var tapeGo = Child(root, "FinishLineRibbon");
+                float sign = race.commandSpeed < 0f ? -1f : 1f;
+                float startX = race.runners != null && race.runners.Count > 0 && race.runners[0].runner != null
+                    ? (float)race.runners[0].runner.laneOriginX : 0f;
+                tapeGo.transform.position = new Vector3(startX + sign * race.distance, 1.05f, 0f);
+                var ribbon = tapeGo.AddComponent<VerletClothRibbon>();
+                ribbon.mode = VerletClothRibbon.RibbonMode.FinishTape;
+                ribbon.length = 10.5f;
+                ribbon.height = 0.18f;
+            }
+
             StadiumLook.AthleteFill(scene);           // after InstallBroadcast: it creates the podium statues
             DressProps(scene);
         }

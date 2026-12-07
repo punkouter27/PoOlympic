@@ -174,6 +174,75 @@ def _turntable16_origins() -> list[tuple[float, float, float, float]]:
     return [(float(o[0]), float(o[1]), float(o[2]), 0.0) for o in inner] + outer
 
 
+def _rubble_props() -> list[dict]:
+    """Event 15 Cross-Country Rubble: deterministic seeded mounds & slabs from poolympic.course_pcg across x = 3..26 m."""
+    sys.path.insert(0, str(ROOT))
+    from poolympic.course_pcg import generate_rubble_heightfield
+
+    hf = generate_rubble_heightfield(8, 12, seed=42, roughness=0.95)
+    props = []
+    idx = 0
+    for c in range(2, 10):
+        x = 2.0 + c * 2.5
+        for r in range(0, 8, 2):
+            y = -4.2 + r * 1.2 + (0.45 if c % 2 else -0.25)
+            h = float(0.035 + 0.065 * hf[r, c])
+            props.append({
+                "name": f"rubble_{idx:02d}",
+                "pos": [round(x, 3), round(y, 3), round(h * 0.5, 4)],
+                "size": [round(0.45 + 0.25 * float(hf[r, c]), 3), round(0.55 + 0.20 * float(hf[r, c]), 3), round(h * 0.5, 4)],
+            })
+            idx += 1
+    return props
+
+
+def _drop_props() -> list[dict]:
+    """Event 16 The Platform Drop: stepped descent down 8 wide steps from an elevated launch deck + landing pad."""
+    sys.path.insert(0, str(ROOT))
+    from poolympic.course_pcg import generate_obstacles
+
+    specs = generate_obstacles("drop", count=8, start_x=1.8, spacing=1.6, width_y=11.0, step_height=0.08)
+    props = [{"name": "drop_start_deck", "pos": [-0.2, 0.0, 0.32], "size": [1.4, 5.5, 0.32]}]
+    for s in specs:
+        props.append({"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]})
+    props.append({"name": "drop_foam_pad", "pos": [16.8, 0.0, 0.04], "size": [2.8, 5.5, 0.04]})
+    return props
+
+
+def _drop_origins() -> list[tuple[float, float, float, float]]:
+    """Event 16 start spots elevated onto the top platform deck (z = +0.64 m)."""
+    raw = B.venue_lane_origins(16, 3)
+    return [(float(o[0]), float(o[1]), 0.64, 0.0) for o in raw]
+
+
+def _stairs_props() -> list[dict]:
+    """Event 17 Stadium Stair Climb: 12 ascending steps (0.075 m risers) + summit platform."""
+    sys.path.insert(0, str(ROOT))
+    from poolympic.course_pcg import generate_obstacles
+
+    specs = generate_obstacles("stairs", count=12, start_x=2.5, spacing=1.25, width_y=11.0, step_height=0.075)
+    props = [{"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]} for s in specs]
+    props.append({"name": "stair_summit", "pos": [19.2, 0.0, 0.45], "size": [2.0, 5.5, 0.45]})
+    return props
+
+
+def _hurdles_props() -> list[dict]:
+    """Event 20 Low Hurdle Dash: 6 rows of 0.24 m hurdles across a 30 m sprint lane."""
+    sys.path.insert(0, str(ROOT))
+    from poolympic.course_pcg import generate_obstacles
+
+    specs = generate_obstacles("hurdles", count=6, start_x=5.0, spacing=3.8, width_y=11.0, step_height=0.24)
+    return [{"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]} for s in specs]
+
+
+def _sandpit_props() -> list[dict]:
+    """Event 21 The Sandpit Long Jump: flush takeoff board at x = 14 m + cushioned landing sandpit (x = 14.5..24.5 m)."""
+    return [
+        {"name": "takeoff_board", "pos": [14.0, 0.0, 0.015], "size": [0.22, 5.5, 0.015]},
+        {"name": "sandpit_pad", "pos": [19.5, 0.0, 0.03], "size": [5.0, 5.5, 0.03]},
+    ]
+
+
 SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene (callables: read from the venues)
     "meet8": dict(),  # G6 testbed (Testbed_Rung1): 1.22 m lanes, no venue, lane isolation
     "pedestal8": dict(event=1, pedestal_h=B.PEDESTAL_H, beam=lambda: B.venue_box(1, "beam"), crowd=True),
@@ -239,6 +308,12 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
         event=11, lanes=16, row_offset=(-2.0, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), props=B.slalom_poles, crowd=True
     ),
     "turntable16": dict(lanes=16, origins=_turntable16_origins, crowd=True),
+    # The 5 newly built retained catalog events (15, 16, 17, 20, 21 — powered by course_pcg & landing pads)
+    "rubble8": dict(event=15, park_offset=(0.0, -30.0, 0.0), props=_rubble_props, crowd=True),
+    "drop8": dict(origins=_drop_origins, park_offset=(0.0, -30.0, 0.0), props=_drop_props, crowd=True),
+    "stairs8": dict(event=17, park_offset=(0.0, -30.0, 0.0), props=_stairs_props, crowd=True),
+    "hurdles8": dict(event=20, park_offset=(0.0, -30.0, 0.0), props=_hurdles_props, crowd=True),
+    "sandpit8": dict(event=21, park_offset=(0.0, -30.0, 0.0), props=_sandpit_props, crowd=True),
 }
 
 

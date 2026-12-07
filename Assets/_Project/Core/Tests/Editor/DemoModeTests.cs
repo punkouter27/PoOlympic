@@ -10,13 +10,13 @@ namespace PoOlympic.Tests
         const string SeasonKey = "PoOlympic.DemoSeason";
         string _saved;
 
-        string _savedElo;
+        System.IDisposable _elo;
 
         [SetUp]
         public void SaveSeason()
         {
             _saved = PlayerPrefs.GetString(SeasonKey, null);
-            _savedElo = PlayerPrefs.GetString(AgentElo.Key, null);
+            _elo = AgentElo.UseMemoryStore();                       // never the real save
         }
 
         [TearDown]
@@ -24,9 +24,8 @@ namespace PoOlympic.Tests
         {
             if (_saved == null) PlayerPrefs.DeleteKey(SeasonKey);
             else PlayerPrefs.SetString(SeasonKey, _saved);
-            if (_savedElo == null) PlayerPrefs.DeleteKey(AgentElo.Key);
-            else PlayerPrefs.SetString(AgentElo.Key, _savedElo);
             PlayerPrefs.Save();
+            _elo.Dispose();
         }
 
         static (string, int)[] Heat(params (string athlete, int place)[] lanes) => lanes;

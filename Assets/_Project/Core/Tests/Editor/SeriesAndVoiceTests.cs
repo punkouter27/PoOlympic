@@ -9,26 +9,19 @@ using UnityEngine;
 namespace PoOlympic.Tests
 {
     /// <summary>
-    /// Verifies character voice sound coverage (5 emotions x 5 variants x 5 expressiveness levels = 125/character),
-    /// the voices.json manifest, the advanced procedural imitation and its fallback, persistent ELO ratings (head-to-head and from the
+    /// Verifies character voice coverage (the 5 x 5 emotion-by-intensity matrix, one VOX + one SFX file name per cell;
+    /// the procedural synth keeps 5 takes per cell), the voices.json manifest, the advanced procedural imitation and its fallback, persistent ELO ratings (head-to-head and from the
     /// placings of an event), the 8-athlete event field and the 8-lane scenes every playable event is built from.
     /// </summary>
     public class SeriesAndVoiceTests
     {
-        string _savedElo;
+        IDisposable _store;
 
         [SetUp]
-        public void SetUp() => _savedElo = PlayerPrefs.GetString(AgentElo.Key, null);
+        public void SetUp() => _store = AgentElo.UseMemoryStore();     // never the real save
 
         [TearDown]
-        public void TearDown() => RestorePref(AgentElo.Key, _savedElo);
-
-        static void RestorePref(string key, string value)
-        {
-            if (value == null) PlayerPrefs.DeleteKey(key);
-            else PlayerPrefs.SetString(key, value);
-            PlayerPrefs.Save();
-        }
+        public void TearDown() => _store.Dispose();
 
         static float Rms(float[] samples)
         {
@@ -38,46 +31,46 @@ namespace PoOlympic.Tests
         }
 
         [Test]
-        public void VoiceManifest_CoversEveryAthleteEmotionLevelAndTake()
+        public void VoiceManifest_CoversEveryAthleteAndMatrixCell()
         {
             Assert.AreEqual(5, CharacterVoiceSynth.EmotionCount);
-            Assert.AreEqual(5, CharacterVoiceSynth.VariantsPerEmotion);
             Assert.AreEqual(5, CharacterVoiceSynth.ExpressivenessLevels);
-            Assert.AreEqual(125, CharacterVoiceSynth.SoundsPerCharacter);
+            Assert.AreEqual(25, VoiceMatrix.CellCount);
 
             Assert.IsTrue(File.Exists(CharacterVoiceAssets.ManifestPath), "voices.json missing");
             var m = CharacterVoiceManifest.Parse(File.ReadAllText(CharacterVoiceAssets.ManifestPath));
-            Assert.NotNull(m, "voices.json does not parse as po-voice-manifest/1");
-            CollectionAssert.AreEqual(new[] { "angry", "happy", "hurt", "insult", "celebrate" }, m.emotions);
-            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5 }, m.levels);
+            Assert.NotNull(m, "voices.json does not parse as " + CharacterVoiceManifest.Schema);
+            CollectionAssert.AreEqual(new[] { "Angry", "Happy", "Hurt", "Insult", "Celebrate" }, m.emotions);
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5 }, m.tiers);
             Assert.AreEqual("procedural", m.fallback);
             Assert.AreEqual(CharacterVoiceManifest.Root, m.root);
+            Assert.AreEqual("[Prefix]_[EntityID]_[Emotion]_[01-05]", m.naming);
             CollectionAssert.AreEquivalent(MeetLineup.Roster, m.characters.Select(c => c.name), "one entry per roster athlete, no BYE");
 
-            var naming = new System.Text.RegularExpressions.Regex(@"^[A-Z0-9_]+/(ANGRY|HAPPY|HURT|INSULT|CELEBRATE)/(angry|happy|hurt|insult|celebrate)_0[1-5]_L[1-5]\.wav$");
             foreach (var c in m.characters)
             {
                 Assert.AreEqual(c.name.ToLowerInvariant(), c.id);
+                Assert.AreEqual(VoiceMatrix.EntityId(c.name), c.entity);
+                Assert.IsTrue(VoiceMatrix.IsUpperCamel(c.entity), c.entity);
                 Assert.IsTrue(c.voice != null && c.voice.Valid && !string.IsNullOrEmpty(c.voice.timbre), $"{c.name}: voice profile");
-                foreach (var emotion in CharacterVoiceManifest.EmotionOrder)
+                Assert.AreEqual(VoiceMatrix.CellCount, c.cells.Length, $"{c.name}: cells");
+                for (int i = 0; i < VoiceMatrix.CellCount; i++)
                 {
-                    var cells = c.clips.Of(emotion);
-                    CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5 }, cells.Select(x => x.level), $"{c.name} {emotion}: levels");
-                    foreach (var cell in cells)
+                    var (emotion, tier) = VoiceMatrix.CellOf(i);
+                    var cell = c.cells[i];
+                    Assert.AreEqual(emotion.ToString(), cell.emotion);
+                    Assert.AreEqual(tier, cell.tier);
+                    foreach (var prefix in new[] { VoiceMatrix.Prefix.VOX, VoiceMatrix.Prefix.SFX })
                     {
-                        Assert.AreEqual(5, cell.takes.Length, $"{c.name} {emotion} L{cell.level}: takes");
-                        Assert.AreEqual(cell.takes[0].file, cell.file);
-                        Assert.AreEqual(cell.takes.Any(t => t.exists), cell.exists);
-                        for (int t = 0; t < 5; t++)
-                        {
-                            var take = cell.takes[t];
-                            Assert.AreEqual(t + 1, take.take);
-                            Assert.AreEqual(CharacterVoiceManifest.FileOf(c.name, emotion, t, cell.level), take.file);
-                            StringAssert.IsMatch(naming.ToString(), take.file);
-                            // exists is the generator's: true only for a real recording (not a synth-baked placeholder)
-                            Assert.AreEqual(CharacterVoiceAssets.IsRecorded($"{m.root}/{take.file}"), take.exists,
-                                $"{take.file}: stale exists flag — run PoOlympic › Audio › Rebuild Voice Manifest");
-                        }
+                        string file = cell.File(prefix);
+                        string name = Path.GetFileNameWithoutExtension(file);
+                        Assert.IsTrue(VoiceMatrix.TryParse(name, out var parsed, out var err), $"{file}: {err}");
+                        Assert.AreEqual((prefix, c.entity, emotion, tier), (parsed.Prefix, parsed.Entity, parsed.Emotion, parsed.Tier), file);
+                        Assert.AreEqual(c.entity, Path.GetDirectoryName(file), $"{file}: folder");
+                        // exists is the generator's: true only for a real, rule-compliant recording
+                        string asset = $"{m.root}/{file}";
+                        bool usable = File.Exists(asset) && AudioIngestion.Check(asset).Ok;
+                        Assert.AreEqual(usable, cell.Exists(prefix), $"{file}: stale exists flag — run PoOlympic › Audio › Rebuild Voice Manifest");
                     }
                 }
             }
@@ -86,12 +79,12 @@ namespace PoOlympic.Tests
             Assert.AreEqual(AssetDatabase.LoadAssetAtPath<TextAsset>(CharacterVoiceAssets.ManifestPath), bank.manifest, "the bank loads voices.json");
             foreach (var c in m.characters)
                 foreach (var emotion in CharacterVoiceManifest.EmotionOrder)
-                    for (int t = 0; t < 5; t++)
-                        for (int lvl = 1; lvl <= 5; lvl++)
-                        {
-                            Assert.AreEqual(m.Exists(c.name, emotion, t, lvl), bank.HasWavClip(c.name, emotion, t, lvl), $"{c.name} {emotion} {t} L{lvl}");
-                            Assert.NotNull(bank.GetClip(c.name, emotion, t, lvl));
-                        }
+                    for (int tier = 1; tier <= 5; tier++)
+                    {
+                        Assert.AreEqual(m.Exists(c.name, emotion, tier), bank.HasRecording(c.name, emotion, tier), $"{c.name} {emotion} {tier}");
+                        Assert.AreEqual(m.Exists(c.name, emotion, tier, VoiceMatrix.Prefix.SFX), bank.GetSfxClip(c.name, emotion, tier) != null);
+                        Assert.NotNull(bank.GetClip(c.name, emotion, 0, tier));
+                    }
         }
 
         [Test]
@@ -103,7 +96,8 @@ namespace PoOlympic.Tests
                 CharacterVoiceSynth.WriteWavFile(path, CharacterVoiceSynth.GenerateSamples("MATT", CharacterEmotion.Happy, 0, 3));
                 var bytes = File.ReadAllBytes(path);
                 Assert.IsTrue(CharacterVoiceSynth.IsPlaceholderWav(bytes));
-                Assert.IsFalse(CharacterVoiceAssets.IsRecorded(path));
+                var check = AudioIngestion.Check(CharacterVoiceManifest.Root + "/Matt/VOX_Matt_Happy_03.wav", bytes);
+                Assert.IsTrue(check.Errors.Any(e => e.StartsWith("synth-baked")), "a placeholder is never ingested as a recording");
                 // the same audio without the marker is what a recording looks like
                 var marker = System.Text.Encoding.ASCII.GetBytes(CharacterVoiceSynth.PlaceholderMarker);
                 int at = Enumerable.Range(0, bytes.Length - marker.Length).First(i => bytes.Skip(i).Take(marker.Length).SequenceEqual(marker));
@@ -149,7 +143,8 @@ namespace PoOlympic.Tests
                     {
                         for (int lvl = 1; lvl <= 5; lvl++)
                         {
-                            Assert.IsFalse(bank.HasWavClip("CYBORG", emotion, v, lvl));
+                            Assert.IsFalse(bank.HasRecording("CYBORG", emotion, lvl));
+                            Assert.IsNull(bank.GetSfxClip("CYBORG", emotion, lvl), "SFX are never synthesized");
                             var clip = bank.GetClip("CYBORG", emotion, v, lvl);
                             Assert.NotNull(clip, $"Procedural fallback failed for CYBORG {emotion} v{v} L{lvl}");
                             Assert.Greater(clip.samples, 100);
@@ -164,14 +159,14 @@ namespace PoOlympic.Tests
         }
 
         [Test]
-        public void CharacterVoices_CelebrateIsAppendedAndDistinctFromHappy()
+        public void CharacterVoices_MatrixSlotsAndCelebrateIsDistinctFromHappy()
         {
-            // the first four emotions keep their slots in saved banks; CELEBRATE takes 100..124
-            Assert.AreEqual(99, CharacterVoiceBank.SlotIndex(CharacterEmotion.Insult, 4, 5));
-            Assert.AreEqual(100, CharacterVoiceBank.SlotIndex(CharacterEmotion.Celebrate, 0, 1));
-            Assert.AreEqual(124, CharacterVoiceBank.SlotIndex(CharacterEmotion.Celebrate, 4, 5));
-            Assert.AreEqual("Characters/KIM/CELEBRATE/celebrate_03_L5.wav",
-                CharacterVoiceBank.RelativeWavPath("kim", CharacterEmotion.Celebrate, 2, 5));
+            // matrix order: Angry 0-4, Happy 5-9, Hurt 10-14, Insult 15-19, Celebrate 20-24
+            Assert.AreEqual(0, CharacterVoiceBank.SlotIndex(CharacterEmotion.Angry, 1));
+            Assert.AreEqual(19, CharacterVoiceBank.SlotIndex(CharacterEmotion.Insult, 5));
+            Assert.AreEqual(20, CharacterVoiceBank.SlotIndex(CharacterEmotion.Celebrate, 1));
+            Assert.AreEqual(24, CharacterVoiceBank.SlotIndex(CharacterEmotion.Celebrate, 5));
+            Assert.AreEqual("Kim/VOX_Kim_Celebrate_05.wav", VoiceMatrix.RelativePath(VoiceMatrix.Prefix.VOX, "kim", CharacterEmotion.Celebrate, 5));
 
             foreach (var characterId in MeetLineup.Roster)
                 for (int v = 0; v < CharacterVoiceSynth.VariantsPerEmotion; v++)

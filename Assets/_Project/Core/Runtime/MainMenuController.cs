@@ -14,7 +14,10 @@ namespace PoOlympic
     ///                     lineup presets, demo · Settings) · BL debug (Tab overlay); bottom centre: the last gauntlet result
     ///                     (the game name and version are drawn by the web page around the canvas)
     ///   landscape         wider than tall: the column widens and the event grid gets twice the columns
-    ///   roster            one card per athlete (MeetLineup.Roster): tap = that athlete in all 8 entrant slots
+    ///   roster            the roster grid (RosterGridView) from Data/Resources/RosterManifest.json, validated against
+    ///                     MeetLineup.Roster: one fixed-size slot per manifest slot (name, lanes held, Elo badge,
+    ///                     archetype, validation dot; empty slots read Unassigned / Locked / Loading…);
+    ///                     tap an athlete = that athlete in all 8 entrant slots
     ///   entrants          one row of 8: the field every event is run with, one athlete per lane (the roster's
     ///                     characters, repeated as needed — a repeat keeps its lane label, e.g. L2 and L6 for two
     ///                     MATTs); tap a slot = the next athlete in it.
@@ -60,8 +63,15 @@ namespace PoOlympic
         /// <summary>The field picked in the menu, kept across the event scenes (the menu scene is reloaded).</summary>
         static string[] _savedEntrants;
 
+        /// <summary>The roster manifest once loaded (parsed + validated), kept across menu visits; the slot count of the
+        /// last load sizes the Loading placeholders so the grid does not change shape when it arrives.</summary>
+        static RosterManifest.Report _roster;
+        static int _rosterSlots;
+        RosterGridView _grid;
+        ResourceRequest _rosterLoad;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => _savedEntrants = null;
+        static void ResetStatics() { _savedEntrants = null; _roster = null; _rosterSlots = 0; }
 
         readonly List<(Button tile, Label name)> _slots = new();
         readonly List<Button> _eventButtons = new();
@@ -183,22 +193,8 @@ namespace PoOlympic
             _last.AddToClassList("menu-last");
             _anchors.BottomCentre.Add(_last);
 
-            foreach (var athlete in MeetLineup.Roster)
-            {
-                int elo = AgentElo.GetRoundedElo(athlete);
-                var card = new Button(() => FillAll(athlete)) { tooltip = $"{MeetLineup.Stats(athlete).Replace("\n", " · ")} · ELO {elo} · tap: all {EventCompetition.EntrantCount} entrants" };
-                card.AddToClassList("athlete-card");
-                card.EnableInClassList("athlete-card--gap", athlete != MeetLineup.Roster[^1]);
-                // three cards share the row: chip + name + ×8 on one line, the stats + ELO on their own line below
-                var head = new VisualElement();
-                head.AddToClassList("athlete-head");
-                head.Add(Chip(athlete));
-                head.Add(MakeLabel(athlete, "athlete-name"));
-                head.Add(MakeLabel($"×{EventCompetition.EntrantCount}", "athlete-fill"));
-                card.Add(head);
-                card.Add(MakeLabel($"{MeetLineup.Stats(athlete).Split('\n')[0]} · ELO {elo}", "athlete-stats"));
-                roster.Add(card);
-            }
+            _grid = new RosterGridView(roster, FillAll);
+            ShowRoster();
 
             for (int k = 0; k < _entrants.Length; k++)
             {
@@ -268,6 +264,50 @@ namespace PoOlympic
                 ?? events.FirstOrDefault(IsPlayable));
         }
 
+        /// <summary>Fill the roster grid: from the cached manifest, or (play mode) Loading… slots while it loads
+        /// asynchronously; edit mode loads it at once (the layout shows in the Game view without Play).</summary>
+        void ShowRoster()
+        {
+            if (_roster != null) { _grid.Show(_roster, _wide, AgentElo.GetRoundedElo, LanesHeld, Form); return; }
+            if (!Application.isPlaying) { _roster = ValidateRoster(RosterManifest.LoadDefault()); ShowRoster(); return; }
+            _grid.ShowLoading(_rosterSlots > 0 ? _rosterSlots : MeetLineup.Roster.Length, _wide);
+            if (_rosterLoad != null) return;
+            _rosterLoad = Resources.LoadAsync<TextAsset>(RosterManifest.ResourceName);
+            _rosterLoad.completed += op =>
+            {
+                _rosterLoad = null;
+                _roster = ValidateRoster(RosterManifest.Parse(((op as ResourceRequest)?.asset as TextAsset)?.text));
+                if (this != null && _grid != null) ShowRoster();
+            };
+        }
+
+        /// <summary>Validate a manifest; a missing one falls back to the build roster (every card says so).</summary>
+        static RosterManifest.Report ValidateRoster(RosterManifest m)
+        {
+            bool missing = m == null;
+            m ??= new RosterManifest
+            {
+                schema = RosterManifest.Schema, slots = MeetLineup.Roster.Length,
+                agents = MeetLineup.Roster.Select(id => new RosterManifest.Agent { id = id, displayName = id, archetype = "Athlete", heightM = 1f, massKg = 50f }).ToArray(),
+            };
+            var report = RosterManifest.Validate(m);
+            if (missing) report.Errors.Insert(0, "RosterManifest.json missing: built from the roster");
+            foreach (var e in report.Errors) Debug.LogWarning($"[RosterManifest] {e}");
+            foreach (var a in report.Agents.Where(a => a.Issues.Count > 0))
+                Debug.LogWarning($"[RosterManifest] {a.Agent.id}: {a.State} — {string.Join("; ", a.Issues)}");
+            _rosterSlots = report.Slots;
+            return report;
+        }
+
+        int LanesHeld(string athlete) => _entrants.Count(a => a == athlete);
+
+        /// <summary>"W3" (3 match wins in a row), "L2", or "" before any streak.</summary>
+        static string Form(string athlete)
+        {
+            int k = AgentElo.GetStats(athlete)?.streak ?? 0;
+            return k > 0 ? $"W{k}" : k < 0 ? $"L{-k}" : "";
+        }
+
         IEnumerable<(string, Action)> MenuItems()
         {
             foreach (var a in MeetLineup.Roster) yield return ($"All {a}", () => FillAll(a));
@@ -287,13 +327,6 @@ namespace PoOlympic
             yield return ($"Run all events ({EventCompetition.EntrantCount} athletes, plays by itself)", RunAll);
             yield return ($"Demo mode (starts by itself after {IdleDemoSeconds:0} s idle)", StartDemo);
             if (DemoSeason.SeriesPlayed > 0) yield return ("Demo season: reset", () => { DemoSeason.Reset(); UpdateStatus(); });
-        }
-
-        static Label Chip(string athlete)
-        {
-            var chip = MakeLabel(athlete.Substring(0, 1), "menu-chip");
-            chip.AddToClassList("menu-chip--" + athlete.ToLowerInvariant());
-            return chip;
         }
 
         /// <summary>The selected event's scene holds this athlete (roster scenes: every body with a brain for the event).</summary>
@@ -329,6 +362,7 @@ namespace PoOlympic
         void RefreshSlots()
         {
             _savedEntrants = _entrants.ToArray();
+            _grid?.UpdateLive(null, LanesHeld);
             for (int k = 0; k < _slots.Count; k++)
             {
                 var (tile, name) = _slots[k];

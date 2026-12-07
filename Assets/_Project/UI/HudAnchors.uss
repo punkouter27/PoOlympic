@@ -52,6 +52,9 @@
     color: var(--po-green);
     background-color: var(--po-shade-45);
     border-radius: var(--po-radius-pill);
+    transition-property: opacity, scale;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out-cubic;
 }
 .ha-fps-mid { color: var(--po-gold); }
 .ha-fps-low { color: var(--po-red); }
@@ -69,8 +72,12 @@
     background-color: var(--po-card);
     border-width: 0;
     border-radius: var(--po-radius);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
 }
-.ha-icon-btn:hover { background-color: var(--po-card-hover); }
+.ha-icon-btn:hover { background-color: var(--po-card-hover); scale: 1.03 1.03; }
+.ha-icon-btn:active { scale: 0.95 0.95; }
 .ha-icon-btn--on { background-color: var(--po-gold); }
 .ha-burger-bar { width: 44px; height: 6px; margin: var(--po-s4) 0; border-radius: var(--po-radius-s); background-color: var(--po-fg); }
 .ha-icon-btn--on > .ha-burger-bar { background-color: var(--po-ink); }
@@ -95,8 +102,16 @@
 }
 
 /* the one modal: a sheet docked above the bottom bar (thumb reach), tabs Actions | Settings | Close */
-.ha-scrim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: var(--po-shade-45); display: none; }
-.ha-scrim--on { display: flex; }
+.ha-scrim {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    background-color: var(--po-shade-45);
+    display: none;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+.ha-scrim--on { display: flex; opacity: 1; }
 .ha-sheet {
     position: absolute;
     left: var(--po-gap);
@@ -108,8 +123,13 @@
     border-color: var(--po-gold);
     border-radius: var(--po-radius-l);
     display: none;
+    opacity: 0;
+    translate: 0 18px;
+    transition-property: opacity, translate;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
 }
-.ha-sheet--open { display: flex; }
+.ha-sheet--open { display: flex; opacity: 1; translate: 0 0; }
 .ha-sheet-head { flex-direction: row; margin-bottom: var(--po-pad-s); }
 .ha-tab {
     flex-grow: 1;
@@ -124,8 +144,12 @@
     background-color: var(--po-card);
     border-width: 0;
     border-radius: var(--po-radius);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
 }
-.ha-tab:hover { background-color: var(--po-card-hover); }
+.ha-tab:hover { background-color: var(--po-card-hover); scale: 1.015 1.015; }
+.ha-tab:active { scale: 0.97 0.97; }
 .ha-tab--on { color: var(--po-ink); background-color: var(--po-gold); }
 .ha-tab-done { color: var(--po-ink); background-color: var(--po-green); }
 .ha-tab:disabled { opacity: 0.4; }
@@ -143,8 +167,12 @@
     border-radius: var(--po-radius);
     overflow: hidden;
     text-overflow: ellipsis;
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
 }
-.ha-sheet-item:hover { background-color: var(--po-card-hover); }
+.ha-sheet-item:hover { background-color: var(--po-card-hover); scale: 1.01 1.01; }
+.ha-sheet-item:active { scale: 0.98 0.98; }
 /* Settings tab: 4 chips a row — caption over the value, tap = next value */
 .ha-set-row { flex-direction: row; }
 .ha-set {
@@ -160,7 +188,12 @@
     border-width: 0;
     border-radius: var(--po-radius);
     overflow: hidden;
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
 }
+.ha-set:hover { scale: 1.02 1.02; }
+.ha-set:active { scale: 0.96 0.96; }
 .ha-set--off { background-color: var(--po-card); }
 .ha-set-cap { font-size: var(--po-text); color: var(--po-ink); white-space: nowrap; }
 .ha-set-value { font-size: var(--po-text-m); color: var(--po-ink); white-space: nowrap; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
@@ -204,5 +237,10 @@
     background-color: var(--po-cyan);
     border-width: 0;
     border-radius: var(--po-radius);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
 }
+.ha-bench:hover { scale: 1.02 1.02; }
+.ha-bench:active { scale: 0.96 0.96; }
 .ha-bench--on { display: flex; }

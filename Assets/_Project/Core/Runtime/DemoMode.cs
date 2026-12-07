@@ -118,7 +118,7 @@ namespace PoOlympic
             _lastKey = key;
             var athletes = lanes.Select(l => l.athlete).ToArray();
             var points = lanes.Select(l => l.place >= 1 && l.place <= Gauntlet.PointsTable.Length ? Gauntlet.PointsTable[l.place - 1] : 0).ToArray();
-            var deltas = AgentElo.RecordEvent(athletes, points);
+            var deltas = AgentElo.RecordEvent(athletes, points, MeetLineup.EventNumber, "demo");
             LastSummary = string.Join(" · ", deltas.OrderByDescending(d => d.Value).Select(d =>
                 $"{d.Key} {AgentElo.GetRoundedElo(d.Key)} ({(d.Value >= 0f ? "+" : "−")}{Mathf.Abs(Mathf.RoundToInt(d.Value))})"));
             return deltas;

@@ -92,7 +92,7 @@ namespace PoOlympic
         void OnDisable()
         {
             AthleteTelemetry.Impact -= OnImpact;
-            if (_stopping) { Time.timeScale = GameSettings.SimSpeed; _stopping = false; }
+            if (_stopping) { Time.timeScale = SimSpeedController.EffectiveScale; _stopping = false; }
         }
 
         void OnImpact(ImpactEvent e)
@@ -266,7 +266,7 @@ namespace PoOlympic
             _pulse = Mathf.Max(0f, _pulse - Time.unscaledDeltaTime / Mathf.Max(0.02f, pulseSeconds));
             if (pulseVolume != null) pulseVolume.weight = GameSettings.FocusBlur ? Mathf.Clamp01(_pulse) : 0f;
             if (!_stopping || Time.realtimeSinceStartup < _stopUntil) return;
-            Time.timeScale = GameSettings.SimSpeed;       // the viewing speed chosen meanwhile, not the one before the stop
+            Time.timeScale = SimSpeedController.EffectiveScale;       // the viewing speed chosen meanwhile, not the one before the stop
             _stopping = false;
         }
     }

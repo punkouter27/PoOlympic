@@ -212,6 +212,7 @@ namespace PoOlympic
                 : _expandPage == 1 && _lastRowCount > 8 ? "Standings: 9-16" : "Standings: top 4", ToggleStandings);
             if (!DemoMode.Active) yield return ($"Speed: {GameSettings.SpeedLabel}  (tap to change)", GameSettings.NextSpeed);
             if (CanReplay) yield return ("Replay the finish", StartReplay);
+            if (B != null && B.BoardState == BoardPhase.Result) yield return ("Save highlight clip", SaveHighlightFromSheet);
         }
 
         // ---------------------------------------------------------------- spectator: focus lock, replay
@@ -243,6 +244,25 @@ namespace PoOlympic
             _replay.Play();
         }
 
+        void SaveHighlightFromSheet()
+        {
+            var rows = _frozen ?? B?.Rows.ToList();
+            SaveHighlightClip(rows, null);
+        }
+
+        void SaveHighlightClip(List<(int place, string name, string result, bool bad, PolicyRunner runner)> rows, Button btn)
+        {
+            var winner = rows != null ? rows.FirstOrDefault(r => r.place == 1) : default;
+            var pf = FindAnyObjectByType<PhotoFinishRecorder>();
+            var exp = FindAnyObjectByType<TelemetryExporter>();
+            var res = HighlightClipExporter.ExportHighlight(
+                title, subtitle, (B?.Heat ?? 0) + 1,
+                winner.name ?? "", winner.result ?? "",
+                pf, exp, _replay);
+            if (btn != null) btn.text = res.SummaryLabel;
+            _pbp.Add(res.SavedToDisk ? "Highlight clip & photo-finish saved!" : res.SummaryLabel);
+        }
+
         void StopReplay()
         {
             _replay.Stop();
@@ -267,7 +287,7 @@ namespace PoOlympic
         public static bool TogglePause()
         {
             Paused = !Paused;
-            Time.timeScale = Paused ? 0f : GameSettings.SimSpeed;
+            Time.timeScale = Paused ? 0f : SimSpeedController.EffectiveScale;
             return Paused;
         }
 
@@ -748,6 +768,18 @@ namespace PoOlympic
             if (eventNumber > 0 && Records.TryGet(eventNumber, out _, out var record))
                 AddLabel(places, _recordHolder != null ? "bh-card-good" : "bh-card-line",
                          (_recordHolder != null ? "NEW WORLD RECORD · " : "World record · ") + record);
+            // Follow-Up #2: Post-Race Photo-Finish Strip Card (shown when PhotoFinishRecorder captured a finish strip)
+            var pfRec = FindAnyObjectByType<PhotoFinishRecorder>();
+            if (pfRec != null && pfRec.HasCapture && pfRec.StripTexture != null)
+            {
+                var pfCard = Add(places, "bh-photofinish");
+                string marginTxt = !float.IsNaN(pfRec.ClosestMarginSeconds)
+                    ? $"PHOTO FINISH · MARGIN {pfRec.ClosestMarginSeconds:0.000} s"
+                    : "PHOTO FINISH STRIP";
+                AddLabel(pfCard, "bh-photofinish-cap", marginTxt);
+                var pfImg = Add(pfCard, "bh-photofinish-img");
+                pfImg.style.backgroundImage = new StyleBackground(pfRec.StripTexture);
+            }
             if (EventCompetition.Active)
             {
                 AddLabel(places, "bh-card-line", EventCompetition.IsFinalHeat
@@ -757,6 +789,8 @@ namespace PoOlympic
             HeatBests(rows, telemetry);
             Show(0);
             var bar = Add(_match, "bh-match-bar");
+            Button saveBtn = null;
+            saveBtn = Button(bar, "Save Clip", () => SaveHighlightClip(rows, saveBtn), "bh-btn-small");
             Button(bar, "OK", LeaveMatch, "bh-btn-small").AddToClassList("bh-btn-primary");
         }
 

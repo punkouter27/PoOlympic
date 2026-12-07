@@ -15,11 +15,21 @@ namespace PoOlympic
     {
         public const float Seconds = 5f, Speed = 0.5f;
 
-        float[] _ring;
+        // Item #13: IEEE-754 fp16 (2 B/value) cuts replay RAM in half (~0.3 MB for 8 athletes at 50 Hz)
+        ushort[] _ring;
         double[] _saved;
         int _nq, _frames, _head, _count, _substep, _decimation = 4;
         float _tickS = 0.02f, _t;
         bool _hooked;
+
+        public int RingBytes => _ring != null ? _ring.Length * sizeof(ushort) : 0;
+        public int FrameCount => _count;
+        public static ushort EncodeHalf(double v) => Mathf.FloatToHalf((float)v);
+        public static float DecodeHalf(ushort h) => Mathf.HalfToFloat(h);
+
+        /// <summary>Compact JSON metadata summary for HighlightClipExporter.</summary>
+        public string ExportMetadataJson() =>
+            $"{{\"frames\":{_count},\"nq\":{_nq},\"tickSeconds\":{_tickS.ToString(System.Globalization.CultureInfo.InvariantCulture)},\"ringBytes\":{RingBytes},\"encoding\":\"fp16\"}}";
 
         public bool Playing { get; private set; }
         public bool HasFootage => _count > 25 && !Playing;
@@ -55,12 +65,12 @@ namespace PoOlympic
             {
                 _nq = nq;
                 _frames = Mathf.CeilToInt(Seconds / _tickS);
-                _ring = new float[_frames * nq];
+                _ring = new ushort[_frames * nq];
                 _saved = new double[nq];
                 Clear();
             }
             int at = _head * nq;
-            for (int i = 0; i < nq; i++) _ring[at + i] = (float)e.data->qpos[i];
+            for (int i = 0; i < nq; i++) _ring[at + i] = EncodeHalf(e.data->qpos[i]);
             _head = (_head + 1) % _frames;
             _count = Math.Min(_count + 1, _frames);
         }
@@ -90,8 +100,13 @@ namespace PoOlympic
             int a = (first + k) % _frames * _nq, b = (first + k + 1) % _frames * _nq;
             var m = MjScene.Instance.Model;
             var d = MjScene.Instance.Data;
-            // linear blend of neighbouring ticks (20 ms apart: quaternions barely move), then renormalise them
-            for (int i = 0; i < _nq; i++) d->qpos[i] = _ring[a + i] + (_ring[b + i] - _ring[a + i]) * u;
+            // linear blend of neighbouring fp16 ticks (20 ms apart: quaternions barely move), then renormalise them
+            for (int i = 0; i < _nq; i++)
+            {
+                float va = DecodeHalf(_ring[a + i]);
+                float vb = DecodeHalf(_ring[b + i]);
+                d->qpos[i] = va + (vb - va) * u;
+            }
             MujocoLib.mj_normalizeQuat(m, d->qpos);
             MujocoLib.mj_kinematics(m, d);
             MjScene.Instance.SyncUnityToMjState();
@@ -110,7 +125,7 @@ namespace PoOlympic
                 MujocoLib.mj_forward(m, d);
                 MjScene.Instance.SyncUnityToMjState();
             }
-            Time.timeScale = GameSettings.SimSpeed;
+            Time.timeScale = SimSpeedController.EffectiveScale;
         }
     }
 }

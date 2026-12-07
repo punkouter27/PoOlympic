@@ -90,8 +90,10 @@ namespace PoOlympic
         public bool SupportsSkills => skill_block != null && skill_block.version > contract_version && skill_block.size == ObservationBuilder.SkillDim
                                       && skill_block.offset == obs_dim;
 
-        /// <summary>Policy input size for a brain of `brainVersion`: the v3 obs, or v3 + skill block for v4 brains.</summary>
-        public int ObsDimFor(int brainVersion) => brainVersion >= 4 && SupportsSkills ? skill_block.obs_dim : obs_dim;
+        /// <summary>Policy input size for a brain of `brainVersion`: v3 obs (84), v4 (+ skill block = 95), or v5 (+ fatigue block = 90).</summary>
+        public int ObsDimFor(int brainVersion) =>
+            brainVersion == 5 ? obs_dim + BioLimitsRunner.GroupCount :
+            brainVersion >= 4 && SupportsSkills ? skill_block.obs_dim : obs_dim;
 
         public string BodyName => string.IsNullOrEmpty(body) ? "matt" : body;
 

@@ -505,5 +505,78 @@ namespace PoOlympic
             }
             return false;
         }
+
+        // ------------------------------------------------------------------------------------------ crowd chants (Item #14)
+        static readonly Dictionary<string, AudioClip> ChantCache = new();
+
+        /// <summary>
+        /// Item #14 (Procedural Stadium Crowd Chant Synthesizer):
+        /// Generates a rhythmic multi-voice stadium crowd chant (chorus of detuned formant voices + clap pulse)
+        /// for any athlete ID ("MATT!", "GRAND-MA!", "ZOM-BIE!", "KIM!") without external WAVs.
+        /// </summary>
+        public static float[] SynthesizeCrowdChantSamples(string characterId, int repeats = 3, int sampleRate = SampleRate)
+        {
+            string id = NormalizeId(characterId);
+            repeats = Mathf.Clamp(repeats, 1, 5);
+            float beatSec = 0.56f;
+            int total = Mathf.Max(1, Mathf.RoundToInt(repeats * beatSec * sampleRate));
+            var buf = new float[total];
+            var prof = ProfileOf(id);
+            float baseF0 = Mathf.Clamp(prof.BaseF0 * 0.92f, 110f, 220f);
+            float f1 = id == "KIM" ? 420f : (id == "GRANDMA" ? 680f : 600f);
+            float f2 = id == "KIM" ? 2100f : (id == "ZOMBIE" ? 1050f : 1350f);
+            var rng = new System.Random(id.GetHashCode() ^ 0x43484E54);
+
+            // 6 layered detuned voices for a realistic stadium crowd section
+            const int voices = 6;
+            var detune = new float[voices];
+            var offsetSec = new float[voices];
+            for (int v = 0; v < voices; v++)
+            {
+                detune[v] = 0.93f + (float)rng.NextDouble() * 0.14f;
+                offsetSec[v] = (float)rng.NextDouble() * 0.035f;
+            }
+
+            float twoPi = 6.2831853f;
+            for (int i = 0; i < total; i++)
+            {
+                float t = i / (float)sampleRate;
+                float beatPos = (t % beatSec) / beatSec;
+                // Chant envelope: strong syllable for first 52% of beat, breath/clap rest after
+                float env = beatPos < 0.52f ? Mathf.Sin(beatPos / 0.52f * Mathf.PI) : 0f;
+                float clap = (beatPos > 0.68f && beatPos < 0.74f)
+                    ? ((float)rng.NextDouble() * 2f - 1f) * (1f - (beatPos - 0.68f) / 0.06f) * 0.25f
+                    : 0f;
+
+                float sum = 0f;
+                if (env > 0.001f)
+                {
+                    for (int v = 0; v < voices; v++)
+                    {
+                        float tv = Math.Max(0f, t - offsetSec[v]);
+                        float f0 = baseF0 * detune[v] * (1f + 0.06f * (1f - beatPos));
+                        // Harmonic glottal approximation modulated by two vowel formants
+                        float carrier = Mathf.Sin(twoPi * f0 * tv) * 0.5f +
+                                        Mathf.Sin(twoPi * f1 * detune[v] * tv) * 0.35f +
+                                        Mathf.Sin(twoPi * f2 * detune[v] * tv) * 0.15f;
+                        sum += carrier;
+                    }
+                    sum = (sum / voices) * env * 0.65f;
+                }
+                buf[i] = Mathf.Clamp(sum + clap, -0.95f, 0.95f);
+            }
+            return buf;
+        }
+
+        public static AudioClip GetCrowdChant(string characterId, int repeats = 3)
+        {
+            string key = $"{NormalizeId(characterId)}_{repeats}";
+            if (ChantCache.TryGetValue(key, out var cached) && cached != null) return cached;
+            var samples = SynthesizeCrowdChantSamples(characterId, repeats, SampleRate);
+            var clip = AudioClip.Create($"CrowdChant_{key}", samples.Length, 1, SampleRate, false);
+            clip.SetData(samples, 0);
+            ChantCache[key] = clip;
+            return clip;
+        }
     }
 }

@@ -187,7 +187,10 @@ namespace PoOlympic
         static string[] _entrants = Array.Empty<string>();
         static readonly int[] _points = new int[EntrantCount];
         static bool _skipped;
+        static int _matchSerial;
         public static bool Active { get; private set; }
+        /// <summary>Id of the running event in the lifecycle hooks (<see cref="MatchLifecycle.Global"/>).</summary>
+        public static string MatchId { get; private set; } = "";
         public static bool CurrentHeatScored { get; private set; }
         /// <summary>"GRANDMA +8 · KIM +3 · MATT -5 …": the rating changes of the event just finished ("" if unrated).</summary>
         public static string LastEloSummary { get; private set; } = "";
@@ -238,8 +241,24 @@ namespace PoOlympic
             CurrentHeatScored = false;
             Array.Clear(_points, 0, _points.Length);
             Active = true;
+            MatchId = $"event{eventNumber:00}#{++_matchSerial}";
+            MatchLifecycle.Global.RaiseMatchStart(new MatchStartInfo(MatchId, eventNumber, _entrants.ToArray()));
             return LoadHeat();
         }
+
+        static IReadOnlyList<(string agent, int score)> Scores(IEnumerable<int> entrants) =>
+            entrants.Select(i => (_entrants[i], _points[i])).ToList();
+
+        static void AnnounceHeat(bool skipped)
+        {
+            var heat = Enumerable.Range(_heat * HeatSize, HeatSize);
+            MatchLifecycle.Global.RaiseRoundEnd(new RoundEndInfo(MatchId, _heat + 1, skipped, skipped ? null : Scores(heat)));
+            if (!IsFinalHeat) return;
+            var standings = Scores(Enumerable.Range(0, EntrantCount).OrderByDescending(i => _points[i]).ThenBy(i => i));
+            MatchLifecycle.Global.RaiseMatchComplete(new MatchCompleteInfo(MatchId, _eventNumber, !_skipped, standings, _lastDeltas));
+        }
+
+        static Dictionary<string, float> _lastDeltas = new();
 
         public static bool ScoreHeat(IEnumerable<(string name, int place)> results)
         {
@@ -253,12 +272,15 @@ namespace PoOlympic
             CurrentHeatScored = true;
             // the event is complete: every character is rated against every other on its best placing. An event
             // with a heat that never produced a result (SkipHeat) is not rated.
+            _lastDeltas = new Dictionary<string, float>();
             if (IsFinalHeat && !_skipped)
             {
-                var deltas = AgentElo.RecordEvent(_entrants, _points);
+                var deltas = AgentElo.RecordEvent(_entrants, _points, _eventNumber, _scene);
+                _lastDeltas = deltas;
                 LastEloSummary = string.Join(" · ", deltas.OrderByDescending(d => d.Value)
                     .Select(d => $"{d.Key} {(d.Value >= 0f ? "+" : "")}{Mathf.RoundToInt(d.Value)}"));
             }
+            AnnounceHeat(skipped: false);
             return true;
         }
 
@@ -268,6 +290,8 @@ namespace PoOlympic
             if (!Active || CurrentHeatScored) return;
             _skipped = true;
             CurrentHeatScored = true;
+            _lastDeltas = new Dictionary<string, float>();
+            AnnounceHeat(skipped: true);
         }
 
         public static bool NextHeat()
@@ -297,6 +321,7 @@ namespace PoOlympic
             _scene = "";
             _entrants = Array.Empty<string>();
             _heat = 0;
+            MatchId = "";
             Array.Clear(_points, 0, _points.Length);
         }
 
@@ -310,6 +335,6 @@ namespace PoOlympic
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Abandon(); LastEloSummary = ""; }
+        static void ResetStatics() { Abandon(); LastEloSummary = ""; _matchSerial = 0; _lastDeltas = new Dictionary<string, float>(); }
     }
 }
