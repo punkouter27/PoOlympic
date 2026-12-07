@@ -92,6 +92,13 @@ namespace PoOlympic.Editor
             return BuildScenes(scenes, ApkPath);
         }
 
+        public static void BuildCli()
+        {
+            string msg = Build();
+            if (!msg.StartsWith("Succeeded:", StringComparison.Ordinal))
+                EditorApplication.Exit(1);
+        }
+
         static string BuildScenes(string[] scenes, string apkPath)
         {
             // A build started from another platform (the editor on Windows) ships without URP's post-processing shaders
