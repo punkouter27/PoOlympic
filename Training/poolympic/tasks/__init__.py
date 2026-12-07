@@ -1451,6 +1451,35 @@ if bodies.current().name == "zombie":
     _zombie_rung2_warm()
 
 
+if bodies.current().name == "tong":
+    # TONG (2026-12-06, toddler): KIM's one-night chain on his body (tasks/tong_env.py) — Rung 0 (KIM's tightened recipe),
+    # Rung 1, Rung 2 base -> bands -> bands2, and the body-generic get-up ladder (supine, then face down)
+    from .getup_env import body_getup_ladder_env_cfg, body_getup_prone_env_cfg
+    from .matt_env import matt_ppo_cfg
+    from .symmetry import SymmetricRunner
+    from .tong_env import (
+        tong_rung0_env_cfg,
+        tong_rung1_env_cfg,
+        tong_rung2_bands2_env_cfg,
+        tong_rung2_bands_env_cfg,
+        tong_rung2_base_env_cfg,
+    )
+
+    for _tid, _fn, _exp, _its, _runner, _ent in (
+        ("PoOlympic-Tong-Rung0-Stand", tong_rung0_env_cfg, "tong_rung0", 1500, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Tong-Rung1-Run", tong_rung1_env_cfg, "tong_rung1", 2000, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Tong-Rung2-Omni-Base", tong_rung2_base_env_cfg, "tong_rung2", 2000, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Tong-Rung2-Omni-Bands", tong_rung2_bands_env_cfg, "tong_rung2", 1200, SymmetricRunner, 0.001),
+        ("PoOlympic-Tong-Rung2-Omni-Bands2", tong_rung2_bands2_env_cfg, "tong_rung2", 1000, SymmetricRunner, 0.001),
+        ("PoOlympic-Tong-Getup", body_getup_ladder_env_cfg, "tong_getup", 2000, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Tong-Getup-Prone", body_getup_prone_env_cfg, "tong_getup", 600, MjlabOnPolicyRunner, None),
+    ):
+        _rl = matt_ppo_cfg(_exp, max_iterations=_its)
+        if _ent is not None:
+            _rl.algorithm.entropy_coef = _ent  # GRANDMA's Rung 2 finding (g2_v2b): 0.005 out-pulls the task
+        register_mjlab_task(task_id=_tid, env_cfg=_fn(), play_env_cfg=_fn(play=True), rl_cfg=_rl, runner_cls=_runner)
+
+
 # ---- registry hygiene -------------------------------------------------------------------------------------------------
 # Task IDs whose recipe a later ID of the same body and skill replaced, or that were tried and dropped. They stay
 # registered (old runs, the queue and the log refer to them) and build exactly what they always built; do not start new

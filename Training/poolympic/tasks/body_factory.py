@@ -31,6 +31,7 @@ BODY_STYLES: dict[str, BodyStyle] = {
     "mattbio": BodyStyle(name="mattbio"),
     "grandma": BodyStyle(name="grandma", stoop_deg=10.0, stance_width=0.26, foot_max_h=0.09),
     "kim": BodyStyle(name="kim", quick_step_max_air=0.45),
+    "tong": BodyStyle(name="tong", quick_step_max_air=0.40),  # toddler steps (tasks/tong_env.py)
     "zombie": BodyStyle(name="zombie", stoop_deg=20.0, stance_width=0.22, foot_max_h=0.05, arms_forward=True),
 }
 

@@ -21,8 +21,8 @@ from . import mdp
 
 # KIM (2026-10-10) reuses this module's recipes on her own body: tasks/kim_env.py (one process = one body); so does the
 # zombie's Rung2-Omni-Bands (2026-10-12, zombie_env.zombie_rung2_bands_env_cfg — nothing else in a zombie process
-# imports this module)
-G = C.BODY if C.BODY.name in ("kim", "zombie") else bodies.BODIES["grandma"]
+# imports this module) and TONG (2026-12-06, tasks/tong_env.py: KIM's chain on his body)
+G = C.BODY if C.BODY.name in ("kim", "zombie", "tong") else bodies.BODIES["grandma"]
 LAM, SS, TS = G.length_scale, G.speed_scale, G.time_scale
 WS = 1.0 / TS  # angular-rate scale
 
@@ -211,6 +211,8 @@ def grandma_rung2_cap_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
 
 GRANDMA_VX_TOP = 3.0 if G.name == "grandma" else 4.0  # KIM: the full envelope (cap28 == cap, bands reach 4.0 x SS)
+if G.name == "tong":  # TONG's own top speed (bodies.py vx_max 2.5 m/s, below his Froude 3.0): MATT units
+    GRANDMA_VX_TOP = G.top_speed / SS
 #                            GRANDMA: MATT units (× SS = 2.80 m/s): the Rung 1 top speed, which she tracked (2.8 -> 2.66 m/s)
 
 

@@ -336,9 +336,38 @@ def fit_geoms(skin: Skin) -> dict[str, list[dict]]:
             0.035 * L,
         )
     ]
+    if BODY.family == "tong":
+        _slim_toddler_limbs(g, J)
     for b in ("upper_arm", "forearm", "thigh", "shin", "foot", "toe"):
         g[f"{b}_r"] = [mirror_geom(x) for x in g[f"{b}_l"]]
     return g
+
+
+# TONG (2026-12-06): the toddler's skin is chubby (median thigh radius 8 cm, shin 6.4 cm; baggy trousers) and his shoes
+# meet at the midline, while his hip joints are only 6.5 cm off it. Skin-fitted capsules / boxes overlapped left against
+# right at rest, which would exclude foot-foot, shin-shin and shin-thigh contacts (legs passing through each other). His
+# collision limbs are slimmer than the mesh instead (a cosmetic overlap in Unity only): leg radii and foot half-widths
+# stop 1 cm short of the midline at the zero pose, forearms are capped like the legs.
+TONG_LIMB_R = {"thigh_l": 0.055, "shin_l": 0.050, "forearm_l": 0.045}
+TONG_FOOT_HALF_W = 0.046
+
+
+def _slim_toddler_limbs(g: dict, J: dict) -> None:
+    for name, cap in TONG_LIMB_R.items():
+        geom = g[name][0]
+        r_old = geom["size"][0]
+        r = min(r_old, cap)
+        a, b = geom["fromto"][:3], geom["fromto"][3:]
+        u = (b - a) / np.linalg.norm(b - a)
+        # fit_limb_capsule pulled both ends in by shrink * r (0.5 r): give back the difference so the length is kept
+        geom["fromto"] = np.concatenate([a - u * 0.5 * (r_old - r), b + u * 0.5 * (r_old - r)])
+        geom["size"] = [r]
+    y_joint = J["LeftFoot"][1]
+    for name in ("foot_l", "toe_l"):
+        box = g[name][0]
+        box["pos"] = np.array(box["pos"], dtype=float)
+        box["pos"][1] = y_joint
+        box["size"] = [box["size"][0], min(box["size"][1], TONG_FOOT_HALF_W), box["size"][2]]
 
 
 def mirror_geom(geom: dict) -> dict:

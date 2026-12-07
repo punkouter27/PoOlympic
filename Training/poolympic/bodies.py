@@ -120,6 +120,7 @@ MATT_HEIGHT = 1.837  # body mesh height (skeleton_matt.json height_body_mesh_m)
 ZOMBIE_HEIGHT = 1.135  # SourceArt/Zombie/convert_report.json
 GRANDMA_HEIGHT = 1.600  # SourceArt/Grandma/rig_report.json
 KIM_HEIGHT = 1.550  # SourceArt/Kim/convert_report.json
+TONG_HEIGHT = 1.131  # SourceArt/Tong/convert_report.json
 
 BODIES = {
     "matt": Body("matt", ROOT.parent / "SourceArt" / "test_MATT_Avaturn.glb", 52, (1.80, 1.90), MATT_MASS, 1.0),
@@ -184,6 +185,27 @@ BODIES = {
         stiffness=1.0,
         self_collision=True,
         yaw_per_stride=True,
+    ),
+    # TONG (user 2026-12-06: "train RIGGEDUNREAL_Tong.fbx as a new agent"; traits = Claude's pick, "wobbly but
+    # determined toddler"): the file's own size, 1.13 m (= the zombie's, a size the 5 ms step already handles), 20 kg,
+    # big head and forward-leaning trunk from the sculpt (a high, forward centre of mass); 85 % of the size-scaled
+    # torque, servos at full size-scaled stiffness (GRANDMA's lesson: soft servos fold the trunk), full self-collision.
+    # Stance: wide toddler base, soft knees (pelvis level: hip - knee + ankle = 0), arms out in a toddler's "high guard"
+    # (shoulder_elev -45 instead of MATT's -80: his round belly would swallow arms hanging at his sides). Top speed
+    # 2.5 m/s (Froude would give 3.0: a toddler's envelope is lower, and a smaller envelope is easier to learn).
+    "tong": Body(
+        "tong",
+        ROOT.parent / "SourceArt" / "Tong" / "tong.glb",
+        22,
+        (1.10, 1.16),
+        20.0,
+        TONG_HEIGHT / MATT_HEIGHT,
+        strength=0.85,
+        stiffness=1.0,
+        self_collision=True,
+        vx_max=2.5,
+        yaw_per_stride=True,
+        joint_defaults={"hip_flex": 10.0, "hip_abd": 6.0, "knee": 18.0, "ankle_dorsi": 8.0, "shoulder_elev": -45.0},
     ),
 }
 
