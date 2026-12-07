@@ -86,6 +86,13 @@ namespace PoOlympic.Editor
         public const string KimAsset = "Assets/_Project/Agents/Characters/Kim.glb";
         public const string DefaultKimRung0Brain = "kim_rung0.onnx";
         public const string DefaultKimRung2Brain = "kim_rung2.onnx";
+        // TONG (2026-12-07): SourceArt/Tong/tong.glb (convert_tong.py), a 1.13 m toddler; Rung 0 = t0c_v1 it 299 (G1 7/10,
+        // 0 falls), Rung 2 = t2_v5 it 200 (G1 8/10), get-up = tgetup_v1 it 800 (supine 10/10). No crawl / slope / flight
+        // brain: TONG is left out of the all-fours scenes (compose_mixed.py NO_CRAWL) and runs its Rung 2 brain elsewhere.
+        public const string TongAsset = "Assets/_Project/Agents/Characters/Tong.glb";
+        public const string DefaultTongRung0Brain = "tong_rung0.onnx";
+        public const string DefaultTongRung2Brain = "tong_rung2.onnx";
+        public const string RampTongBrain = "slope_tong.onnx";
 
         /// <summary>Per-body assets: contract (Models/contract[_body].json), visual (glTF) and lane label letter.</summary>
         public static (string contract, string visual, string letter) BodyAssets(string body) => body switch
@@ -95,6 +102,7 @@ namespace PoOlympic.Editor
             "mattbio" => ("Assets/_Project/RL_Models/contract_mattbio.json", VisualBinding.MattAsset, "M"),   // MATT's skeleton
             "grandma" => ("Assets/_Project/RL_Models/contract_grandma.json", GrandmaAsset, "G"),
             "kim" => ("Assets/_Project/RL_Models/contract_kim.json", KimAsset, "K"),
+            "tong" => ("Assets/_Project/RL_Models/contract_tong.json", TongAsset, "T"),
             _ => throw new ArgumentException($"unknown athlete body '{body}'"),
         };
 
@@ -143,7 +151,7 @@ namespace PoOlympic.Editor
             }
 
             var brains = new System.Collections.Generic.Dictionary<string, string> { { "matt", brainFile }, { "zombie", zombieBrain }, { "grandma", grandmaBrain },
-                                                                                     { "kim", DefaultKimRung0Brain } };
+                                                                                     { "kim", DefaultKimRung0Brain }, { "tong", DefaultTongRung0Brain } };
             var pool = new GameObject("CubePool").AddComponent<MjCubePool>();
             pool.poolSize = (int)layout["n_cubes"];
             var heat = new GameObject("IronPedestalHeat").AddComponent<IronPedestalHeat>();
@@ -294,17 +302,21 @@ namespace PoOlympic.Editor
             var brains = crawl ? new System.Collections.Generic.Dictionary<string, string> { { "matt", CrawlMattBrain }, { "zombie", CrawlZombieBrain },
                                                                                              { "grandma", CrawlGrandmaBrain }, { "kim", CrawlKimBrain } }
                        : steeple ? new System.Collections.Generic.Dictionary<string, string> { { "matt", FlightMattBrain }, { "zombie", DefaultZombieRung2Brain },
-                                                                                               { "grandma", DefaultGrandmaRung2Brain }, { "kim", DefaultKimRung2Brain } }
+                                                                                               { "grandma", DefaultGrandmaRung2Brain }, { "kim", DefaultKimRung2Brain },
+                                                                                               { "tong", DefaultTongRung2Brain } }
                        : mode == TrackRaceEvent.Mode.Ramp ? new System.Collections.Generic.Dictionary<string, string> { { "matt", RampOr(RampMattBrain, DefaultRung2Brain) },
                                                                                                { "zombie", RampOr(RampZombieBrain, DefaultZombieRung2Brain) },
-                                                                                               { "grandma", RampOr(RampGrandmaBrain, DefaultGrandmaRung2Brain) }, { "kim", RampOr(RampKimBrain, DefaultKimRung2Brain) } }
+                                                                                               { "grandma", RampOr(RampGrandmaBrain, DefaultGrandmaRung2Brain) }, { "kim", RampOr(RampKimBrain, DefaultKimRung2Brain) },
+                                                                                               { "tong", RampOr(RampTongBrain, DefaultTongRung2Brain) } }
                        : null;
             if (crawl) brainFile = CrawlMattBrain;
             if (steeple) brainFile = FlightMattBrain;
             // Event 27 / 4 / 18 run on the Terminal Velocity back straightaway; Event 6 (Crossroad) uses infield open turf
             int venue = mode is TrackRaceEvent.Mode.Resurrection or TrackRaceEvent.Mode.Funnel or TrackRaceEvent.Mode.PackMile ? 19
                       : mode == TrackRaceEvent.Mode.Crossroad ? 5 : eventNum;
-            var meet = BuildMeetScene(source, layout, venue, reversed ? 7 - AthleteLane : AthleteLane, reversed ? 180f : 0f, brainFile, brains);
+            // TONG has no slope brain yet: its Rung 2 brain slides back down the 15 deg ramp (2026-12-07), so it sits Event 14 out
+            var parkedBodies = mode == TrackRaceEvent.Mode.Ramp && RampOr(RampTongBrain, null) == null ? new[] { "tong" } : null;
+            var meet = BuildMeetScene(source, layout, venue, reversed ? 7 - AthleteLane : AthleteLane, reversed ? 180f : 0f, brainFile, brains, parkedBodies);
             if (mode == TrackRaceEvent.Mode.Crossroad) HideStadiumProps(meet.Scene, "E05_Shaker");
             var race = new GameObject("TrackRaceEvent").AddComponent<TrackRaceEvent>();
             race.mode = mode;
@@ -746,7 +758,7 @@ namespace PoOlympic.Editor
         /// <summary>HUD lane label: the zombie's lanes read Z&lt;n&gt;, GRANDMA's G&lt;n&gt; (roster prefixes Z&lt;k&gt;_ / G&lt;k&gt;_),
         /// MATT keeps the event's own label.</summary>
         static string LaneLabel(string label, PolicyRunner r) =>
-            r.athletePrefix.StartsWith("Z") || r.athletePrefix.StartsWith("G") || r.athletePrefix.StartsWith("K") ? r.athletePrefix.Substring(0, 1) + label.Substring(1) : label;
+            r.athletePrefix.StartsWith("Z") || r.athletePrefix.StartsWith("G") || r.athletePrefix.StartsWith("K") || r.athletePrefix.StartsWith("T") ? r.athletePrefix.Substring(0, 1) + label.Substring(1) : label;
 
         static string BrainsLabel(string brainFile) =>
             $"v0 · {Path.GetFileNameWithoutExtension(brainFile)} + " +
@@ -769,7 +781,8 @@ namespace PoOlympic.Editor
         /// stadium draws the props). Focus pelvis = lane AthleteLane (the MuJoCo origin).
         /// </summary>
         public static MeetScene BuildMeetScene(string source, string layoutPath, int eventNum, int anchorLane, float extraYawDeg, string brainFile,
-                                               System.Collections.Generic.Dictionary<string, string> bodyBrains = null)
+                                               System.Collections.Generic.Dictionary<string, string> bodyBrains = null,
+                                               System.Collections.Generic.ICollection<string> parkedBodies = null)
         {
             if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
             ParityHarness.SyncArtifacts();
@@ -801,7 +814,8 @@ namespace PoOlympic.Editor
             }
             // per-lane body (layout "body", tools/compose_mixed.py; default matt): its contract, brain and visual
             bodyBrains ??= new System.Collections.Generic.Dictionary<string, string> { { "matt", brainFile }, { "zombie", DefaultZombieRung2Brain },
-                                                                                       { "grandma", DefaultGrandmaRung2Brain }, { "kim", DefaultKimRung2Brain } };
+                                                                                       { "grandma", DefaultGrandmaRung2Brain }, { "kim", DefaultKimRung2Brain },
+                                                                                       { "tong", DefaultTongRung2Brain } };
             string BrainOf(string body) => bodyBrains.TryGetValue(body, out var b) ? b : brainFile;
             meet.Pool = new GameObject("CubePool").AddComponent<MjCubePool>();
             meet.Pool.poolSize = (int)layout["n_cubes"];
@@ -815,6 +829,14 @@ namespace PoOlympic.Editor
                 int k = (int)l["lane"];
                 string prefix = (string)l["prefix"];
                 string body = (string)l["body"] ?? "matt";
+                if (parkedBodies != null && parkedBodies.Contains(body))
+                {
+                    // no brain for this event (TONG on the ramp): its physics stays switched off and it gets no lane
+                    // entry, so LaneLineup falls back to MATT and the menu does not offer the body for this event
+                    var parked = Array.Find(physics.GetComponentsInChildren<MjBody>(true), bd => bd.name == prefix + "pelvis");
+                    if (parked != null) parked.gameObject.SetActive(false);
+                    continue;
+                }
                 var (contractPath, visualPath, _) = BodyAssets(body);
                 var o = l["origin"];
                 var go = new GameObject($"Athlete_Lane{k + 1}_{body.ToUpperInvariant()}");

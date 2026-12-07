@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PARITY = ROOT.parent / "parity"
 BRAINS = PARITY / "brains"
 MANIFEST = BRAINS / "manifest.json"
-BODIES = ("matt", "mattbio", "zombie", "grandma", "kim")
+BODIES = ("matt", "mattbio", "zombie", "grandma", "kim", "tong")
 LOCO = [5, 9, 10, 11, 12, 19, 22]  # Gust Gauntlet, Inverted Sprint, Crab, Slalom, Turntable, Terminal Velocity, Brake
 # brain file stem -> (role, events it drives, body when the fingerprint cannot tell). Roles are what tools/fit_odds.py and
 # the event scenes ask for: one brain per (role, body).
@@ -32,10 +32,12 @@ ROLES = {
     "zombie_rung2": ("rung2", LOCO, "zombie"),
     "grandma_rung2": ("rung2", LOCO, "grandma"),
     "kim_rung2": ("rung2", LOCO, "kim"),
+    "tong_rung2": ("rung2", LOCO, "tong"),  # = t2_v5_it200 (2026-12-07), G1 8/10, running-turn yaw error 0.49-0.57
     "r0_v2_it1000": ("pedestal", [1], "matt"),
     "zombie_rung0": ("pedestal", [1], "zombie"),
     "grandma_rung0": ("pedestal", [1], "grandma"),
     "kim_rung0": ("pedestal", [1], "kim"),
+    "tong_rung0": ("pedestal", [1], "tong"),  # = t0c_v1_it299 (2026-12-07), G1 7/10, 0 falls
     "crawl_matt": ("crawl", [8, 23], "matt"),
     "crawl_zombie": ("crawl", [8, 23], "zombie"),
     "crawl_grandma": ("crawl", [8, 23], "grandma"),
@@ -49,6 +51,7 @@ ROLES = {
     "rs_v6_it2550": ("stance", [6], "matt"),
     "rs_v6_it3299": ("stance", [], "matt"),
     "rsq_v2_it500": ("stance", [3], "matt"),  # Deep Squat specialist (2026-10-13): 80 of 80 finish the 12 reps
+    "getup_tong": ("getup", [27], "tong"),  # = tgetup_v1_it800 (2026-12-07), supine 10/10
     "getup_kim": ("getup", [27], "kim"),  # + fall recovery in the track races and the slalom
     "getup_matt": ("getup", [27], "matt"),  # = mgetup_prone_v1 it 600 (2026-10-11), supine + face down 30/30
     "getup_zombie": ("getup", [27], "zombie"),  # = zgetup_prone_v1 it 600 (2026-10-11), supine + face down 30/30

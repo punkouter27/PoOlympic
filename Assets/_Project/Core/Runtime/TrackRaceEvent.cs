@@ -368,11 +368,16 @@ namespace PoOlympic
         {
             r.runner.command = new Vector3(commandSpeed, 0f, 0f);
             r.runner.laneKeeping = true;
-            if (mode is Mode.Terminal or Mode.PackMile && laneBreak) r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, c);
-            else if (mode == Mode.Funnel) r.runner.steer = (x, y, yaw, c) => FunnelSteer(r, x, yaw, c);
-            else if (mode == Mode.Crossroad) r.runner.steer = (x, y, yaw, c) => CrossroadSteer(r, yaw, c);
+            // PolicyRunner writes the steer result back into `command` every control tick, so each steer must start from
+            // the race speed, not from its own last output: the brawl surge (×brawlSurge) otherwise compounds tick after
+            // tick up to the 4 m/s cap. That sent the Alpine Ramp field (0.6 m/s event) up a 15° slope at 4 m/s, where every
+            // slope brain slid backwards and DNF'd (2026-12-07). Lane keeping's yaw (c.z) is kept.
+            float vx0 = commandSpeed;
+            if (mode is Mode.Terminal or Mode.PackMile && laneBreak) r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
+            else if (mode == Mode.Funnel) r.runner.steer = (x, y, yaw, c) => FunnelSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
+            else if (mode == Mode.Crossroad) r.runner.steer = (x, y, yaw, c) => CrossroadSteer(r, yaw, new Vector3(vx0, c.y, c.z));
             else if (aggressivePack && mode is Mode.Dash or Mode.Steeplechase or Mode.Resurrection or Mode.Ramp)
-                r.runner.steer = (x, y, yaw, c) => BrawlSteer(r, x, yaw, c);
+                r.runner.steer = (x, y, yaw, c) => BrawlSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
         }
         void Stand(Runner r) { r.runner.command = Vector3.zero; r.runner.laneKeeping = false; r.runner.steer = null; }
 

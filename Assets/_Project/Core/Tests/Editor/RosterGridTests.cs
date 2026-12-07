@@ -146,24 +146,24 @@ namespace PoOlympic.Tests
 
                 var m = new RosterManifest
                 {
-                    schema = RosterManifest.Schema, slots = 4,
+                    schema = RosterManifest.Schema, slots = MeetLineup.Roster.Length,
                     agents = new[] { Agent("GRANDMA"), Agent("CYBORG", locked: true), new RosterManifest.Agent { id = "?" } },
                 };
-                grid.ShowLoading(4, wide);
+                grid.ShowLoading(MeetLineup.Roster.Length, wide);   // = the shipped manifest's slots: same columns
                 var loading = Rects();
                 grid.Show(RosterManifest.Validate(m), wide, _ => 1234, _ => 8, _ => "W12");
                 var mixed = Rects();
                 grid.Show(RosterManifest.Validate(RosterManifest.LoadDefault()), wide, _ => 999, _ => 2);
                 var full = Rects();
 
-                Assert.AreEqual(4, loading.Count);
+                Assert.AreEqual(MeetLineup.Roster.Length, loading.Count);
                 for (int i = 0; i < loading.Count; i++)
                 {
                     Assert.AreEqual(loading[i], mixed[i], $"slot {i}: moved between Loading and Occupied/Locked/Invalid/Unassigned");
                     Assert.AreEqual(loading[i], full[i], $"slot {i}: moved when the roster filled in");
                     Assert.GreaterOrEqual(loading[i].height, 103f, $"slot {i}: under the 104 tap target");
                 }
-                Assert.AreEqual(loading[0].width, loading[3].width, 1f, "equal columns");
+                Assert.AreEqual(loading[0].width, loading[loading.Count - 1].width, 1f, "equal columns");
             }
             finally
             {

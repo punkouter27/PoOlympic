@@ -28,6 +28,9 @@ namespace PoOlympic.Editor
         [MenuItem("PoOlympic/Build Testbed_Kim (solo kim)")]
         public static string BuildKim() => Build("kim");
 
+        [MenuItem("PoOlympic/Build Testbed_Tong (solo tong)")]
+        public static string BuildTong() => Build("tong");
+
         public static string Build(string body)
         {
             if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");

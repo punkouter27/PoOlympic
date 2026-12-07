@@ -1,6 +1,6 @@
 # PoOlympics
 
-Physics-driven humanoids (MATT, ZOMBIE, GRANDMA, KIM) compete in stadium events. Every body is simulated in MuJoCo
+Physics-driven humanoids (MATT, ZOMBIE, GRANDMA, KIM, TONG) compete in stadium events. Every body is simulated in MuJoCo
 and driven by its own reinforcement-learning brain (PPO on MuJoCo Warp via mjlab, run in Unity through the Inference
 Engine). No animation and no PhysX.
 
@@ -52,7 +52,7 @@ roster (`MeetLineup.Roster`).
 - 5 emotions (Angry, Happy, Hurt, Insult, Celebrate) × 5 intensity tiers 01–05 per athlete (`Audio/VoiceMatrix.cs`).
   A normalized event magnitude in [0, 1] picks the tier by equal fifths (ArenaAudio's hit reactions use it).
 - Files: `Assets/_Project/Environments/Audio/Characters/<EntityID>/<Prefix>_<EntityID>_<Emotion>_<01-05>.wav|.ogg`,
-  Prefix `VOX` (voice line) or `SFX` (non-vocal effect), EntityID UpperCamelCase (`Matt`, `Zombie`, `Grandma`, `Kim`),
+  Prefix `VOX` (voice line) or `SFX` (non-vocal effect), EntityID UpperCamelCase (`Matt`, `Zombie`, `Grandma`, `Kim`, `Tong`),
   e.g. `Matt/VOX_Matt_Angry_03.wav`. One recording per cell (the old 5-take layout was dropped on 2026-12-06).
 - Ingestion rules (`Core/Editor/Audio/AudioIngestion.cs`, checked on import and by the manifest generator): `.wav`
   integer PCM or `.ogg` Vorbis, 48 kHz, −16 LUFS integrated (±1 LU), true peak ≤ −1.0 dBTP (BS.1770-4 meter,
@@ -69,7 +69,7 @@ roster (`MeetLineup.Roster`).
 ## Eight athletes per event
 Every event runs exactly 8 athletes, one per lane, in one heat (`EventCompetition.EntrantCount` = 8; it was 16 in
 two rows of 8 from 2026-11-12). The menu's 8 entrant slots are filled from the roster; with only 4 roster athletes
-the lanes repeat athletes, and each keeps its lane label (MATT `L<n>`, ZOMBIE `Z<n>`, GRANDMA `G<n>`, KIM `K<n>`), so
+the lanes repeat athletes, and each keeps its lane label (MATT `L<n>`, ZOMBIE `Z<n>`, GRANDMA `G<n>`, KIM `K<n>`, TONG `T<n>`), so
 two MATTs read e.g. `L2` and `L6`. All 16 catalogue events are playable, built from the 8-lane roster scenes
 (`Training/assets/*8_roster*`); the `*16_roster` assets stay in the repo, unused by Unity.
 **Rebuild the scenes:** PoOlympic › Events › Build All 16 Playable 8-Athlete Events + Menu, then

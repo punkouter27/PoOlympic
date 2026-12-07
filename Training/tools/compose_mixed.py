@@ -30,7 +30,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_mjcf as B  # noqa: E402  (MATT profile: only the scene helpers / constants are used here)
 
 ASSETS = ROOT / "assets"
-ROSTER = ["matt", "zombie", "grandma", "kim"]  # = Unity MeetLineup.Roster (lower case)
+ROSTER = ["matt", "zombie", "grandma", "kim", "tong"]  # = Unity MeetLineup.Roster (lower case)
+NO_CRAWL = ["matt", "zombie", "grandma", "kim"]  # TONG (2026-12-07) has no crawl brain: kept out of the all-fours scenes
 
 
 def march_props() -> list[dict]:
@@ -248,7 +249,7 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
     "pedestal8": dict(event=1, pedestal_h=B.PEDESTAL_H, beam=lambda: B.venue_box(1, "beam"), crowd=True),
     "track8": dict(event=22, park_offset=(0.0, -30.0, 0.0), crowd=True),
     "crawl8": dict(
-        event=8, park_offset=(0.0, -30.0, 0.0), crowd=True
+        event=8, park_offset=(0.0, -30.0, 0.0), crowd=True, roster=NO_CRAWL
     ),  # GRANDMA crawls too since 2026-10-02 (crawl_grandma.onnx)
     "turntable8": dict(event=12, crowd=True),
     "squat8": dict(event=3, park_offset=(0.0, -30.0, 0.0), crowd=True, roster=[]),  # legacy stance test scene
@@ -259,7 +260,7 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
     "crab8": dict(event=10, yaw=90.0, park_offset=(0.0, -30.0, 0.0), props=B.crab_rails, crowd=True),
     "shaker8": dict(event=5, park_offset=(0.0, -30.0, 0.0), shaker=B.shaker_floor, crowd=True),
     "slalom8": dict(event=11, park_offset=(0.0, -30.0, 0.0), props=B.slalom_poles, crowd=True),
-    "trench8": dict(event=23, park_offset=(0.0, -30.0, 0.0), props=B.trench_props, crowd=True),
+    "trench8": dict(event=23, park_offset=(0.0, -30.0, 0.0), props=B.trench_props, crowd=True, roster=NO_CRAWL),
     # 8-athlete high-collision event scenes (2026-11-11)
     "sumo8": dict(
         origins=lambda: _ring_origins(1.02),
@@ -292,7 +293,7 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
         shaker=_shaker_floor16,
         crowd=True,
     ),
-    "crawl16": dict(event=8, lanes=16, row_offset=(-2.2, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),
+    "crawl16": dict(event=8, lanes=16, row_offset=(-2.2, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True, roster=NO_CRAWL),
     "track16": dict(event=22, lanes=16, row_offset=(-2.4, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),
     "inverted16": dict(event=22, lanes=16, row_offset=(2.4, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),
     "crab16": dict(

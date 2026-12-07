@@ -79,7 +79,8 @@ namespace PoOlympic
                 if (i >= slotCount)
                 {
                     var pad = new VisualElement();                 // keeps the last row's slots the same width
-                    pad.AddToClassList(SlotClass);
+                    pad.AddToClassList(CardClass);                 // the card's padding + border too: flex-basis 0 shares only
+                    pad.AddToClassList(SlotClass);                 // the space left after them (TONG alone on row 2 was 9 px wider)
                     pad.AddToClassList("roster-slot--pad");
                     pad.EnableInClassList("athlete-card--gap", i % cols < cols - 1);
                     row.Add(pad);

@@ -273,7 +273,7 @@ namespace PoOlympic.Editor
 
         static void BakeAnimalVoiceWavs()
         {
-            string[] agents = { "MATT", "ZOMBIE", "GRANDMA", "KIM" };
+            string[] agents = { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG" };
             foreach (var a in agents)
             {
                 var state = new AnimalVoiceSynth.SimAudioState(intensity: 0.92f, fatigue: 0.25f, speedMps: 4.0f, danger: 0.35f);

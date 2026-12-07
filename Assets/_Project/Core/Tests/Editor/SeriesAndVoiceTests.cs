@@ -290,7 +290,8 @@ namespace PoOlympic.Tests
                 var lanes = System.Text.RegularExpressions.Regex.Matches(json, "\"lane\":\\s*(\\d+)")
                     .Cast<System.Text.RegularExpressions.Match>().Select(m => int.Parse(m.Groups[1].Value)).ToList();
                 CollectionAssert.AreEquivalent(Enumerable.Range(0, EventCompetition.HeatSize), lanes.Distinct(), layout);
-                foreach (var body in MeetLineup.Roster)
+                // TONG (2026-12-07) has no crawl brain: the all-fours scene leaves it out (compose_mixed.py NO_CRAWL)
+                foreach (var body in MeetLineup.Roster.Where(b => layout != EventScenes.CrawlLayout || b != "TONG"))
                     Assert.AreEqual(EventCompetition.HeatSize,
                         System.Text.RegularExpressions.Regex.Matches(json, $"\"body\":\\s*\"{body.ToLowerInvariant()}\"").Count,
                         $"{layout}: {body} in every lane");

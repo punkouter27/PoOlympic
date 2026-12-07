@@ -1,7 +1,7 @@
 {
   "schema": "po-voice-manifest/2",
   "game": "PoOlympic",
-  "generated": "2026-12-06T00:00:00Z",
+  "generated": "2026-12-07T15:12:22Z",
   "root": "Assets/_Project/Environments/Audio/Characters",
   "naming": "[Prefix]_[EntityID]_[Emotion]_[01-05]",
   "emotions": ["Angry", "Happy", "Hurt", "Insult", "Celebrate"],
@@ -138,6 +138,39 @@
         { "emotion": "Celebrate", "tier": 3, "vox": "Kim/VOX_Kim_Celebrate_03.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Celebrate_03.wav", "sfxExists": false },
         { "emotion": "Celebrate", "tier": 4, "vox": "Kim/VOX_Kim_Celebrate_04.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Celebrate_04.wav", "sfxExists": false },
         { "emotion": "Celebrate", "tier": 5, "vox": "Kim/VOX_Kim_Celebrate_05.wav", "voxExists": false, "sfx": "Kim/SFX_Kim_Celebrate_05.wav", "sfxExists": false }
+      ]
+    },
+    {
+      "id": "tong",
+      "name": "TONG",
+      "entity": "Tong",
+      "voice": { "pitchHz": 340, "formantScale": 1.36, "breath": 0.12, "rasp": 0.05, "vibratoHz": 6.6, "vibratoDepth": 0.03, "tempo": 0.84, "nasal": 0.2, "timbre": "toddler" },
+      "cells": [
+        { "emotion": "Angry", "tier": 1, "vox": "Tong/VOX_Tong_Angry_01.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Angry_01.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 2, "vox": "Tong/VOX_Tong_Angry_02.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Angry_02.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 3, "vox": "Tong/VOX_Tong_Angry_03.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Angry_03.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 4, "vox": "Tong/VOX_Tong_Angry_04.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Angry_04.wav", "sfxExists": false },
+        { "emotion": "Angry", "tier": 5, "vox": "Tong/VOX_Tong_Angry_05.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Angry_05.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 1, "vox": "Tong/VOX_Tong_Happy_01.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Happy_01.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 2, "vox": "Tong/VOX_Tong_Happy_02.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Happy_02.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 3, "vox": "Tong/VOX_Tong_Happy_03.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Happy_03.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 4, "vox": "Tong/VOX_Tong_Happy_04.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Happy_04.wav", "sfxExists": false },
+        { "emotion": "Happy", "tier": 5, "vox": "Tong/VOX_Tong_Happy_05.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Happy_05.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 1, "vox": "Tong/VOX_Tong_Hurt_01.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Hurt_01.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 2, "vox": "Tong/VOX_Tong_Hurt_02.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Hurt_02.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 3, "vox": "Tong/VOX_Tong_Hurt_03.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Hurt_03.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 4, "vox": "Tong/VOX_Tong_Hurt_04.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Hurt_04.wav", "sfxExists": false },
+        { "emotion": "Hurt", "tier": 5, "vox": "Tong/VOX_Tong_Hurt_05.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Hurt_05.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 1, "vox": "Tong/VOX_Tong_Insult_01.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Insult_01.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 2, "vox": "Tong/VOX_Tong_Insult_02.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Insult_02.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 3, "vox": "Tong/VOX_Tong_Insult_03.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Insult_03.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 4, "vox": "Tong/VOX_Tong_Insult_04.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Insult_04.wav", "sfxExists": false },
+        { "emotion": "Insult", "tier": 5, "vox": "Tong/VOX_Tong_Insult_05.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Insult_05.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 1, "vox": "Tong/VOX_Tong_Celebrate_01.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Celebrate_01.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 2, "vox": "Tong/VOX_Tong_Celebrate_02.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Celebrate_02.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 3, "vox": "Tong/VOX_Tong_Celebrate_03.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Celebrate_03.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 4, "vox": "Tong/VOX_Tong_Celebrate_04.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Celebrate_04.wav", "sfxExists": false },
+        { "emotion": "Celebrate", "tier": 5, "vox": "Tong/VOX_Tong_Celebrate_05.wav", "voxExists": false, "sfx": "Tong/SFX_Tong_Celebrate_05.wav", "sfxExists": false }
       ]
     }
   ]

@@ -77,7 +77,7 @@ namespace PoOlympic.Editor
         /// rewritten with its images capped at WEB_TEXTURE px, and the original is put back after.
         /// Originals wait in Library/webgl-glb-originals; a build killed halfway is undone by the
         /// next one (RestoreGlbs runs first), or by `git checkout` on the .glb.
-        static readonly string[] WEB_GLBS = { "Assets/_Project/Agents/Characters/Kim.glb", "Assets/_Project/Agents/Characters/Grandma.glb",
+        static readonly string[] WEB_GLBS = { "Assets/_Project/Agents/Characters/Kim.glb", "Assets/_Project/Agents/Characters/Tong.glb", "Assets/_Project/Agents/Characters/Grandma.glb",
                                               "Assets/_Project/Agents/Characters/Zombie.glb", "Assets/_Project/Agents/Characters/MATT.glb" };
         const int WEB_TEXTURE = 1024;
         const string GLB_BACKUP = "Library/webgl-glb-originals";

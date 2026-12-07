@@ -13,7 +13,7 @@ namespace PoOlympic
     public static class MeetLineup
     {
         public const string MenuScene = "MainMenu";
-        public static readonly string[] Roster = { "MATT", "ZOMBIE", "GRANDMA", "KIM" };
+        public static readonly string[] Roster = { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG" };
 
         /// <summary>One-line card stats per roster athlete (body + brains).</summary>
         public static string Stats(string athlete) => athlete switch
@@ -22,6 +22,7 @@ namespace PoOlympic
             "ZOMBIE" => "1.10 m · 22 kg\nRung 0/2 · Crawl",
             "GRANDMA" => "1.60 m · 65 kg\nRung 0/2",
             "KIM" => "1.55 m · 54 kg\nRung 0/2 · Crawl",
+            "TONG" => "1.13 m · 20 kg\nRung 0/2",
             _ => "",
         };
         public static string[] Athletes { get; private set; } = Enumerable.Repeat(Roster[0], 8).ToArray();

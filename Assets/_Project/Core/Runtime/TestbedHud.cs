@@ -27,7 +27,7 @@ namespace PoOlympic
             var d = MjScene.Instance.Data;
             double h = r.PelvisHeight(d);
             double x = d->qpos[r.Binding.RootQposAdr] - r.laneOriginX;
-            return $"{r.command.x:F2} m/s  x {x,5:F1} m  z {h:F2}  {(h < 0.55 ? "FALLEN" : "UP")}";
+            return $"{r.command.x:F2} m/s  x {x,5:F1} m  z {h:F2}  {(h < r.Contract.FallPelvisZ ? "FALLEN" : "UP")}";   // per body, as AthleteJudge (MATT 0.55 m)
         }
 
         // C8: behaviour switching from the HUD — command presets for every lane (MuJoCo frame: vx, vy, wz)

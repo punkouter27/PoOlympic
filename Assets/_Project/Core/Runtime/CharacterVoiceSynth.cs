@@ -111,6 +111,7 @@ namespace PoOlympic
                 case "ZOMBIE":  return new VoiceProfile(84f,  0.84f, 3.8f, 0.036f, 0.58f, 0.34f, 0.22f, 1.18f, "undead-growl");
                 case "GRANDMA": return new VoiceProfile(214f, 1.14f, 7.1f, 0.052f, 0.24f, 0.22f, 0.30f, 1.08f, "elderly-female");
                 case "KIM":     return new VoiceProfile(258f, 1.22f, 5.8f, 0.022f, 0.08f, 0.10f, 0.14f, 0.90f, "young-female");
+                case "TONG":    return new VoiceProfile(340f, 1.36f, 6.6f, 0.030f, 0.05f, 0.12f, 0.20f, 0.84f, "toddler");
                 default:
                     uint h = 2166136261u;
                     for (int i = 0; i < id.Length; i++) h = (h ^ id[i]) * 16777619u;
