@@ -17,9 +17,9 @@ namespace PoOlympic
         [Tooltip("Linear fog start/end (m): the skyline ring sits 420-700 m out, the park 95-355 m.")]
         public float fogStart = 180f;
         public float fogEnd = 950f;
-        [Header("Indoor arena (closed roof, SourceArt/Stadium/build_indoor.py)")]
-        [Tooltip("Closed roof: ambient from the trilight colours below instead of the (hidden) sky.")]
-        public bool indoor = true;
+        [Header("Indoor arena (closed roof, SourceArt/Stadium/build_indoor.py); off = outdoor daylight (2026-12-06)")]
+        [Tooltip("Closed roof: ambient from the trilight colours below instead of the sky. Off: ambient from the skybox.")]
+        public bool indoor = false;
         public Color indoorSky = new Color(0.34f, 0.34f, 0.36f);        // light bounced off the ceiling / rig
         public Color indoorEquator = new Color(0.30f, 0.29f, 0.28f);    // stands
         public Color indoorGround = new Color(0.20f, 0.19f, 0.17f);     // track + infield bounce

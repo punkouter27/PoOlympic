@@ -118,11 +118,20 @@ namespace PoOlympic.Tests
                         Assert.IsTrue(look != null && look.skins.Length > 0, $"{path}: {r.name} fatigue look");
                         Assert.IsNotNull(r.critic, $"{path}: {r.name} critic");
                     }
-                    // athlete fill lights: on the athletes' rendering layer only, and every athlete mesh carries it
+                    // athlete light rig: any light in it is on the athletes' rendering layer only (the daylight look of
+                    // 2026-12-06 removed the old Fill_* / Arena_* fills: the sky fills), and every athlete mesh carries it
                     var fill = GameObject.Find("AthleteFill");
                     Assert.IsNotNull(fill, $"{path}: AthleteFill rig");
-                    // (Arena_* in the same rig light the whole arena on purpose: StadiumLook.AthleteFill, 2026-10-13)
-                    foreach (var l in fill.GetComponentsInChildren<Light>().Where(l => !l.name.StartsWith("Arena_")))
+                    // outdoor daylight (StadiumLook.StadiumLighting): one shadow-casting sun, sky ambient, roof hidden
+                    var suns = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude)
+                        .Where(l => l.type == LightType.Directional && l.enabled).ToArray();
+                    Assert.AreEqual(1, suns.Length, $"{path}: exactly one directional light (the sun)");
+                    Assert.IsTrue(suns[0].shadows != LightShadows.None && suns[0].shadowStrength >= 0.99f, $"{path}: sun casts full shadows");
+                    Assert.AreEqual(UnityEngine.Rendering.AmbientMode.Skybox, RenderSettings.ambientMode, $"{path}: sky ambient");
+                    var canopy = GameObject.Find("Roof_Canopy");
+                    Assert.IsTrue(canopy == null || !canopy.GetComponent<Renderer>().enabled, $"{path}: roof hidden");
+                    Assert.AreEqual(CameraClearFlags.Skybox, Camera.main.clearFlags, $"{path}: broadcast camera shows the sky");
+                    foreach (var l in fill.GetComponentsInChildren<Light>())
                         Assert.AreEqual((int)Editor.StadiumLook.AthleteLayer, l.renderingLayerMask, $"{path}: {l.name} must not light the stadium");
                     foreach (var r in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include))
                         Assert.AreNotEqual(0u, r.renderingLayerMask & Editor.StadiumLook.AthleteLayer, $"{path}: {r.name} not on the athlete light layer");

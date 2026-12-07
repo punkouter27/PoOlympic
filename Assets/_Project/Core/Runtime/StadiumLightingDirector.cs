@@ -179,9 +179,12 @@ namespace PoOlympic
                 atmosphere.indoorEquator = _curEq;
                 atmosphere.indoorGround = _curGround;
                 atmosphere.ambientIntensity = _curAmbient;
-                RenderSettings.ambientSkyColor = _curSky * _curAmbient;
-                RenderSettings.ambientEquatorColor = _curEq * _curAmbient;
-                RenderSettings.ambientGroundColor = _curGround * _curAmbient;
+                if (atmosphere.indoor)   // outdoors the ambient comes from the skybox: only its intensity follows the mood
+                {
+                    RenderSettings.ambientSkyColor = _curSky * _curAmbient;
+                    RenderSettings.ambientEquatorColor = _curEq * _curAmbient;
+                    RenderSettings.ambientGroundColor = _curGround * _curAmbient;
+                }
                 RenderSettings.ambientIntensity = _curAmbient;
             }
 

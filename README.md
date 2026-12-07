@@ -70,11 +70,17 @@ roster (`MeetLineup.Roster`).
 Every event runs exactly 8 athletes, one per lane, in one heat (`EventCompetition.EntrantCount` = 8; it was 16 in
 two rows of 8 from 2026-11-12). The menu's 8 entrant slots are filled from the roster; with only 4 roster athletes
 the lanes repeat athletes, and each keeps its lane label (MATT `L<n>`, ZOMBIE `Z<n>`, GRANDMA `G<n>`, KIM `K<n>`), so
-two MATTs read e.g. `L2` and `L6`. The 11 playable events are built from the 8-lane roster scenes
+two MATTs read e.g. `L2` and `L6`. All 16 catalogue events are playable, built from the 8-lane roster scenes
 (`Training/assets/*8_roster*`); the `*16_roster` assets stay in the repo, unused by Unity.
-**Rebuild the scenes** after pulling this: PoOlympic › Events › Build All 11 Playable 8-Athlete Events + Menu
-(the committed `Event_*` scenes of events 1, 5, 8, 9, 10, 11, 12, 13, 14, 19, 27 still hold 16 lanes; until they are
-rebuilt `LaneLineup` switches lanes 9–16 off, so they already run 8 athletes but framed for two rows).
+**Rebuild the scenes:** PoOlympic › Events › Build All 16 Playable 8-Athlete Events + Menu, then
+PoOlympic › Events › Bake Missing Lightmaps (a rebuilt scene has no bake; ~1 min per scene, blocks the editor).
+
+## Stadium lighting: outdoor daylight
+Open-air look since 2026-12-06 (the closed-roof arena of 2026-09-28 is gone): the roof, ceiling, rigging, spot
+fixtures, beam cones and video cube are hidden; one sun (45° up, soft shadows at full strength, Mixed) is the only
+direct light, and the sky does the fill (skybox ambient, baked into lightmaps and probes with the sun's bounce). No
+fill lights, no post-exposure lift. Code: `StadiumLook.StadiumLighting`; relight built scenes without a rebuild with
+PoOlympic › Stadium › Apply outdoor daylight to all scenes, then bake.
 Solo scenes stay solo: `Event_IronPedestal.unity` (practice, not in the menu) and the `Testbed_*` dev scenes.
 
 ## Deploy

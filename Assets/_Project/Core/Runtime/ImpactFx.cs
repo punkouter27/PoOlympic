@@ -162,9 +162,11 @@ namespace PoOlympic
             if (!GameSettings.ImpactMarks) return;
             if (normal.sqrMagnitude > 0.01f && normal.y < 0.5f) return;      // a hit against a pole or a wall: nothing to mark
             if (decals == null || decals.Length == 0) { Burst(marks, ref _mark, at + Vector3.up * 0.012f, strength); return; }
+            // sized to the pool on every use: a pool re-filled while playing (editor script reload) must not index past it
+            if (_decalBorn == null || _decalBorn.Length != decals.Length) _decalBorn = new float[decals.Length];
+            _decal %= decals.Length;
             var d = decals[_decal];
             if (d == null) return;
-            _decalBorn ??= new float[decals.Length];
             _decalBorn[_decal] = Time.time;
             _decal = (_decal + 1) % decals.Length;
             if (normal.sqrMagnitude < 0.01f) normal = Vector3.up;
@@ -180,8 +182,8 @@ namespace PoOlympic
         /// <summary>Decals fade over the last 30 % of their life and switch off (a disabled projector costs nothing).</summary>
         void FadeDecals()
         {
-            if (_decalBorn == null) return;
-            for (int i = 0; i < decals.Length; i++)
+            if (_decalBorn == null || decals == null) return;
+            for (int i = 0; i < Mathf.Min(decals.Length, _decalBorn.Length); i++)
             {
                 var d = decals[i];
                 if (d == null || !d.enabled) continue;

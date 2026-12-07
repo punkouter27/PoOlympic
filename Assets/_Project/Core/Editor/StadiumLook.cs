@@ -87,72 +87,73 @@ namespace PoOlympic.Editor
                     data.renderPostProcessing = true;
                     data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
                 }
-            ArenaLighting(stadium);
+            StadiumLighting(stadium);
             StadiumShowcase.Dress(stadium, false);        // screens go live when the broadcast layer is installed
         }
 
-        // ---------------------------------------------------------------- indoor arena (SourceArt/Stadium/build_indoor.py)
-        public const float SpotIntensity = 450f, WashIntensity = 420f;   // wash baked since the showcase pass (free at runtime)
-        public const int FieldSpots = 24;                       // Spot_00-23 field rig, Spot_24+ crowd wash
+        // ---------------------------------------------------------------- outdoor daylight (open-air bowl)
+        /// <summary>Sun of the open-air look: 45 deg up, rays travelling away from the broadcast camera (it looks down +z),
+        /// so the athletes' camera-facing sides are lit and their shadows fall behind them, as long as they are tall.</summary>
+        public static readonly Vector3 SunEuler = new(45f, 35f, 0f);
+        public const float SunIntensity = 2.2f;
+        public static readonly Color SunColor = new(1f, 0.95f, 0.88f);
+
+        /// <summary>The closed-roof parts of the stadium glTF (SourceArt/Stadium/build_indoor.py) hidden by the daylight
+        /// look: roof, ceiling, trusses, rigging, columns, the spot fixtures and their beam cones, the floodlight ring and
+        /// the video cube that hangs from the rigging.</summary>
+        static readonly System.Text.RegularExpressions.Regex RoofParts =
+            new(@"^(Roof_|Ceiling_|Spot_Fixtures|Spot_Lenses|Light_Beams|Floodlight_Ring|VideoCube)");
 
         /// <summary>
-        /// Indoor arena lighting on a placed stadium (user decision 2026-09-28: closed roof + spotlights; the open bowl put
-        /// the home straight in the canopy's shadow): nothing above 25 m casts shadows (ceiling, trusses, fixtures, roof), the
-        /// scene's directional light becomes a near-vertical shadow-casting key light, one spot light per Spot_## fixture
-        /// aimed at its SpotAim_## (no shadows; created as scene objects under Stadium/ArenaLights so they can be tuned in
-        /// the scene), the roof-ring floodlights of the open-air look are switched off, the atmosphere goes indoor
-        /// (trilight ambient), and the static stadium is marked for static batching (flags + flame stay dynamic).
+        /// Outdoor daylight on a placed stadium (user 2026-12-06: "make the outdoor lighting more realistic"; reverses
+        /// the closed-roof arena of 2026-09-28). One real sun is the only direct light: soft shadows at full strength,
+        /// 45 deg up; the sky (skybox ambient, baked into the lightmaps and probes with the sun's bounce) does the fill.
+        /// The roof parts are hidden (renderers off, objects kept), the indoor arena spots (Stadium/ArenaLights) and the
+        /// roof-ring floodlights are removed or switched off, and the atmosphere goes outdoor. The static stadium is
+        /// marked for static batching (flags + flame stay dynamic). Rebake each scene afterwards (BakeAllScenes).
         /// </summary>
-        public static int ArenaLighting(GameObject stadium)
+        public static int StadiumLighting(GameObject stadium)
         {
-            float ground = stadium.transform.position.y;
+            int hidden = 0;
             foreach (var r in stadium.GetComponentsInChildren<Renderer>(true))
-                if (r.bounds.min.y - ground > 25f) r.shadowCastingMode = ShadowCastingMode.Off;
+                if (RoofParts.IsMatch(r.name))
+                {
+                    r.enabled = false;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    hidden++;
+                }
 
             foreach (var root in stadium.scene.GetRootGameObjects())
                 foreach (var l in root.GetComponentsInChildren<Light>(true))
-                    if (l.type == LightType.Directional)
+                    if (l.type == LightType.Directional && l.transform.parent == null)   // the scene's Sun (not a fill rig)
                     {
-                        l.transform.rotation = Quaternion.Euler(80f, 30f, 0f);   // near-vertical: stands cast no shade on the track
-                        l.intensity = 1.1f;
-                        l.color = new Color(1f, 0.97f, 0.93f);
+                        l.transform.rotation = Quaternion.Euler(SunEuler);
+                        l.intensity = SunIntensity;
+                        l.color = SunColor;
                         l.shadows = LightShadows.Soft;
-                        l.shadowStrength = 0.7f;
+                        l.shadowStrength = 1f;
+                        RenderSettings.sun = l;
                         EditorUtility.SetDirty(l);
                     }
 
             var old = stadium.transform.Find("ArenaLights");
             if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
-            var rig = new GameObject("ArenaLights").transform;
-            rig.SetParent(stadium.transform, false);
-            var all = stadium.GetComponentsInChildren<Transform>(true);
-            int n = 0;
-            foreach (var t in all.Where(x => System.Text.RegularExpressions.Regex.IsMatch(x.name, @"^Spot_\d\d$")).OrderBy(x => x.name))
-            {
-                var aim = all.FirstOrDefault(x => x.name == "SpotAim_" + t.name.Substring(5));
-                if (aim == null) continue;
-                int k = int.Parse(t.name.Substring(5));
-                bool wash = k >= FieldSpots;
-                var l = new GameObject($"ArenaSpot_{k:00}").AddComponent<Light>();
-                l.transform.SetParent(rig, false);
-                l.transform.SetPositionAndRotation(t.position, Quaternion.LookRotation(aim.position - t.position));
-                l.type = LightType.Spot;
-                // crowd wash: wide + very soft (showcase pass: the 80/50 cones left 12 hard ovals on the stands)
-                l.spotAngle = wash ? 115f : 70f;
-                l.innerSpotAngle = wash ? 30f : 40f;
-                l.range = Vector3.Distance(t.position, aim.position) * 1.8f;
-                l.intensity = wash ? WashIntensity : SpotIntensity;
-                l.color = new Color(1f, 0.97f, 0.92f);
-                l.shadows = LightShadows.None;
-                n++;
-            }
+
+            // the broadcast camera cleared to a solid navy under the roof; open-air, the sky is in frame above the stands
+            foreach (var root in stadium.scene.GetRootGameObjects())
+                foreach (var cam in root.GetComponentsInChildren<Camera>(true))
+                    if (cam.CompareTag("MainCamera") && cam.clearFlags == CameraClearFlags.SolidColor)
+                    {
+                        cam.clearFlags = CameraClearFlags.Skybox;
+                        EditorUtility.SetDirty(cam);
+                    }
 
             var atmo = stadium.GetComponentInChildren<StadiumAtmosphere>(true);
             if (atmo != null)
             {
                 var flood = atmo.transform.Find("Floodlights");
                 if (flood != null) flood.gameObject.SetActive(false);
-                atmo.indoor = true;
+                atmo.indoor = false;
                 atmo.Apply();
                 EditorUtility.SetDirty(atmo);
             }
@@ -160,21 +161,24 @@ namespace PoOlympic.Editor
             foreach (var t in stadium.GetComponentsInChildren<Transform>(true))
             {
                 bool animated = t.name.StartsWith("Flag_") || t.name == "Cauldron_Flame" || t.GetComponentInParent<Light>() != null
-                                || t.GetComponent<StadiumAtmosphere>() != null || t.name == "ArenaLights";
-                GameObjectUtility.SetStaticEditorFlags(t.gameObject, animated ? 0 :
+                                || t.GetComponent<StadiumAtmosphere>() != null;
+                // OR-ed in: the GI flags StadiumShowcase.Dress set for the bake must survive a relight on its own
+                GameObjectUtility.SetStaticEditorFlags(t.gameObject, animated ? 0 : GameObjectUtility.GetStaticEditorFlags(t.gameObject) |
                     StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
             }
-            return n;
+            return hidden;
         }
 
-        public const uint AthleteLayer = 1u << 1;               // URP rendering layer 1: the athlete fill lights
+        public const uint AthleteLayer = 1u << 1;               // URP rendering layer 1: athlete-only lights
 
         /// <summary>
-        /// Athlete fill (user 2026-10-02: "creatures too dark"): the key light is near-vertical and the baked probes on
-        /// the track are dim (mean 0.13, a third under 0.05), so faces and fronts came out black. Two shadow-free
-        /// directional lights from opposite sides, on rendering layer 1, which only the athletes (skinned meshes + the
-        /// podium statues) carry: the stadium is not lit by them, nothing to rebake. The rig (scene root AthleteFill) is
-        /// created once and kept, so it can be tuned in the scene.
+        /// Athlete light rig (scene root AthleteFill) and the athlete rendering layer. History: under the closed-roof arena
+        /// (near-vertical key, dim probes) six shadow-free fills were added here (2026-10-02 / 10-12 / 10-13: Fill_120,
+        /// Fill_300, Fill_Up, Fill_30 on the athlete layer, Arena_45 / Arena_225 on the default layer). Together they
+        /// were about 3x the key light and lit the athletes from every side, so nothing was ever in shade (user
+        /// 2026-12-06: "why is it so bright, where are the shadows?"). In the outdoor daylight look the sky does that
+        /// fill (skybox ambient, baked into the probes), so those lights are removed; the rig stays, empty, for any
+        /// athlete-only light tuned by hand in a scene, and every athlete mesh still carries the athlete layer.
         /// </summary>
         public static int AthleteFill(UnityEngine.SceneManagement.Scene scene)
         {
@@ -184,37 +188,10 @@ namespace PoOlympic.Editor
                 rig = new GameObject("AthleteFill");
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(rig, scene);
             }
-            // Fill_Up (user 2026-10-12, on the phone: "shadows are very dark, under the chin for example"): the two side
-            // fills point 30 deg down, so everything that faces down or sits in a fold got only the dim probes. A third,
-            // weaker one shines UP from the front. Added to a rig that lacks it; lights already there are left as tuned.
-            // 2026-10-13 ("fix more"): the far side of the faces and the stands were still near black on the phone. A
-            // fourth athlete fill closes the last quadrant (Fill_30), the weaker ones come up, and two soft shadow-free
-            // lights on the default layer (Arena_*) lift the whole arena — realtime, so nothing to rebake. `was` = the
-            // intensity this code gave before: a light still at that value is raised, one tuned by hand in a scene is kept.
-            foreach (var (name, pitch, yaw, intensity, was, layer) in new[]
-                     {
-                         ("Fill_120", 30f, 120f, 0.9f, 0.9f, AthleteLayer), ("Fill_300", 30f, 300f, 0.9f, 0.6f, AthleteLayer),
-                         ("Fill_Up", -50f, 210f, 0.7f, 0.5f, AthleteLayer), ("Fill_30", 20f, 30f, 0.7f, 0.7f, AthleteLayer),
-                         ("Arena_45", 55f, 45f, 0.35f, 0.35f, 1u), ("Arena_225", 55f, 225f, 0.35f, 0.35f, 1u),
-                     })
+            foreach (var name in new[] { "Fill_120", "Fill_300", "Fill_Up", "Fill_30", "Arena_45", "Arena_225" })
             {
                 var have = rig.transform.Find(name);
-                if (have != null)
-                {
-                    var hl = have.GetComponent<Light>();
-                    if (Mathf.Approximately(hl.intensity, was)) { hl.intensity = intensity; EditorUtility.SetDirty(hl); }
-                    continue;
-                }
-                var l = new GameObject(name).AddComponent<Light>();
-                l.transform.SetParent(rig.transform, false);
-                l.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
-                l.type = LightType.Directional;
-                l.intensity = intensity;
-                l.color = new Color(1f, 0.97f, 0.93f);
-                l.shadows = LightShadows.None;
-                l.lightmapBakeType = LightmapBakeType.Realtime;
-                l.renderingLayerMask = (int)layer;
-                l.GetUniversalAdditionalLightData().renderingLayers = layer;
+                if (have != null) UnityEngine.Object.DestroyImmediate(have.gameObject);
             }
             var athletes = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<SkinnedMeshRenderer>(true)).Cast<Renderer>()
                 .Concat(scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<PodiumCeremony>(true))
@@ -223,7 +200,7 @@ namespace PoOlympic.Editor
             return athletes.Length;
         }
 
-        /// <summary>Athlete fill rig of every built scene brought up to date (adds missing lights; baked lighting untouched).</summary>
+        /// <summary>Athlete light rig of every built scene brought up to date (removes the old fills; baked lighting untouched).</summary>
         [MenuItem("PoOlympic/Stadium/Update athlete fill lights (all scenes)")]
         public static string AthleteFillAllScenes()
         {
@@ -242,8 +219,9 @@ namespace PoOlympic.Editor
             return report.ToString();
         }
 
-        /// <summary>Re-light every built scene that holds a placed stadium (indoor arena), without rebuilding it.</summary>
-        [MenuItem("PoOlympic/Stadium/Apply indoor arena lighting to all scenes")]
+        /// <summary>Re-light every built scene that holds a placed stadium (outdoor daylight: StadiumLighting + athlete rig +
+        /// lighting settings), without rebuilding it. Baked lighting is then stale: run BakeAllScenes.</summary>
+        [MenuItem("PoOlympic/Stadium/Apply outdoor daylight to all scenes")]
         public static string RelightAllScenes()
         {
             var report = new System.Text.StringBuilder();
@@ -253,9 +231,11 @@ namespace PoOlympic.Editor
                 var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Single);
                 var stadium = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Stadium");
                 if (stadium == null) continue;
-                int n = ArenaLighting(stadium);
+                int n = StadiumLighting(stadium);
+                AthleteFill(scene);
+                StadiumShowcase.ApplyLightingSettings(scene);
                 UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
-                report.Append($"{Path.GetFileNameWithoutExtension(path)}: {n} spots; ");
+                report.Append($"{Path.GetFileNameWithoutExtension(path)}: {n} roof parts hidden; ");
             }
             return report.ToString();
         }
@@ -347,7 +327,7 @@ namespace PoOlympic.Editor
             bloom.scatter.value = 0.55f;
             bloom.clamp.value = 8f;                     // no single hot pixel can flood the frame
             var ca = Add<ColorAdjustments>(p);
-            ca.postExposure.value = 0.35f;
+            ca.postExposure.value = 0f;                 // was +0.35 EV under the indoor rig: daylight needs no lift
             ca.contrast.value = 12f;
             ca.saturation.value = 8f;
             var vig = Add<Vignette>(p);

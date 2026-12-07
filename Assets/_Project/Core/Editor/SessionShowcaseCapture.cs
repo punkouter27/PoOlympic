@@ -21,6 +21,15 @@ namespace PoOlympic.Editor
     {
         static string OutDir => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Builds", "SessionShowcase", "raw"));
 
+        public static void PlayMainMenu()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                EditorSceneManager.OpenScene("Assets/_Project/Scenes/MainMenu.unity", OpenSceneMode.Single);
+                EditorApplication.isPlaying = true;
+            };
+        }
+
         public static void CaptureAll()
         {
             Directory.CreateDirectory(OutDir);

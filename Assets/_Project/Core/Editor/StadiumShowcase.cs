@@ -20,8 +20,8 @@ namespace PoOlympic.Editor
     ///   stadium (Dress)   crowd strips → PoOlympic/Crowd (living crowd), beam cones → PoOlympic/LightBeam, Screen_Live
     ///                     → the live board render texture (cube: centre crop), no shadows from the rigging / cube /
     ///                     beams, GI flags for the bake, light probe grid over the event area
-    ///   bake              LightingSettings (Settings/ArenaLighting.lighting): baked indirect + the 36 arena spots
-    ///                     baked (athletes get them from the probes); the key light stays realtime (shadows)
+    ///   bake              LightingSettings (Settings/ArenaLighting.lighting): baked indirect (sky + the sun's bounce;
+    ///                     athletes get it from the probes); the sun is Mixed, its direct light and shadows realtime
     ///   broadcast         CrowdDirector, StadiumScreens (ScreenFeed + feed camera), PodiumCeremony (+ CM_Podium,
     ///                     confetti), audio mixer (Audio/PoOlympicMix.mixer, groups + snapshots), crowd sectors, PA
     ///                     announcer with echo, event SFX, arena reverb zone, hit-stop low-pass, PerfOverlay
@@ -66,8 +66,8 @@ namespace PoOlympic.Editor
             var stadium = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Stadium");
             if (stadium == null) return null;
             bool broadcast = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>(FindObjectsInactive.Include) != null;
-            StadiumLook.ArenaLighting(stadium);
-            ApplyLightingSettings(scene);             // ArenaLighting recreates the spots as realtime: keep them baked
+            StadiumLook.StadiumLighting(stadium);
+            ApplyLightingSettings(scene);             // the sun Mixed: its bounce + the sky baked, its direct light realtime
             var dressed = Dress(stadium, broadcast);
             string fx = broadcast ? BroadcastFx.InstallInOpenScene() : "no broadcast";
             EditorSceneManager.MarkSceneDirty(scene);
@@ -266,12 +266,12 @@ namespace PoOlympic.Editor
                 AssetDatabase.CreateAsset(ls, LightingPath);
             }
             Lightmapping.SetLightingSettingsForScene(scene, ls);
-            // the arena spots are baked (athletes: light probes); the key light stays realtime for the shadows
+            // outdoor daylight: the scene's sun is Mixed (IndirectOnly: its bounce is baked, its direct light and shadows
+            // stay realtime); any other light keeps its own mode
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var l in root.GetComponentsInChildren<Light>(true))
-                {
-                    if (HasParent(l.transform, "ArenaLights")) { l.lightmapBakeType = LightmapBakeType.Baked; EditorUtility.SetDirty(l); }
-                }
+                    if (l.type == LightType.Directional && l.transform.parent == null)
+                    { l.lightmapBakeType = LightmapBakeType.Mixed; EditorUtility.SetDirty(l); }
             EditorSceneManager.MarkSceneDirty(scene);
         }
 
