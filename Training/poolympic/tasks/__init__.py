@@ -1458,17 +1458,17 @@ if bodies.current().name == "tong":
     from .matt_env import matt_ppo_cfg
     from .symmetry import SymmetricRunner
     from .tong_env import (
-        tong_rung0_anchor_env_cfg,
         tong_rung0_anchor2_env_cfg,
+        tong_rung0_anchor3_env_cfg,
+        tong_rung0_anchor_env_cfg,
         tong_rung0_env_cfg,
         tong_rung1_env_cfg,
         tong_rung2_bands2_env_cfg,
         tong_rung2_bands2_spin_env_cfg,
-        tong_rung2_spinturn_env_cfg,
-        tong_rung2_turn2_env_cfg,
-        tong_rung0_anchor3_env_cfg,
         tong_rung2_bands_env_cfg,
         tong_rung2_base_env_cfg,
+        tong_rung2_spinturn_env_cfg,
+        tong_rung2_turn2_env_cfg,
     )
 
     for _tid, _fn, _exp, _its, _runner, _ent in (
@@ -1477,7 +1477,14 @@ if bodies.current().name == "tong":
         ("PoOlympic-Tong-Rung2-Omni-Base", tong_rung2_base_env_cfg, "tong_rung2", 2000, MjlabOnPolicyRunner, None),
         ("PoOlympic-Tong-Rung2-Omni-Bands", tong_rung2_bands_env_cfg, "tong_rung2", 1200, SymmetricRunner, 0.001),
         ("PoOlympic-Tong-Rung2-Omni-Bands2", tong_rung2_bands2_env_cfg, "tong_rung2", 1000, SymmetricRunner, 0.001),
-        ("PoOlympic-Tong-Rung2-Omni-Bands2-Spin", tong_rung2_bands2_spin_env_cfg, "tong_rung2", 1000, SymmetricRunner, 0.001),
+        (
+            "PoOlympic-Tong-Rung2-Omni-Bands2-Spin",
+            tong_rung2_bands2_spin_env_cfg,
+            "tong_rung2",
+            1000,
+            SymmetricRunner,
+            0.001,
+        ),
         ("PoOlympic-Tong-Rung2-Omni-SpinTurn", tong_rung2_spinturn_env_cfg, "tong_rung2", 400, SymmetricRunner, 0.001),
         ("PoOlympic-Tong-Rung2-Omni-Turn2", tong_rung2_turn2_env_cfg, "tong_rung2", 600, SymmetricRunner, 0.001),
         ("PoOlympic-Tong-Rung0-Anchor3", tong_rung0_anchor3_env_cfg, "tong_rung0", 300, MjlabOnPolicyRunner, 0.001),

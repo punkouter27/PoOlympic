@@ -31,7 +31,12 @@ import build_mjcf as B  # noqa: E402  (MATT profile: only the scene helpers / co
 
 ASSETS = ROOT / "assets"
 ROSTER = ["matt", "zombie", "grandma", "kim", "tong"]  # = Unity MeetLineup.Roster (lower case)
-NO_CRAWL = ["matt", "zombie", "grandma", "kim"]  # TONG (2026-12-07) has no crawl brain: kept out of the all-fours scenes
+NO_CRAWL = [
+    "matt",
+    "zombie",
+    "grandma",
+    "kim",
+]  # TONG (2026-12-07) has no crawl brain: kept out of the all-fours scenes
 
 
 def march_props() -> list[dict]:
@@ -188,11 +193,17 @@ def _rubble_props() -> list[dict]:
         for r in range(0, 8, 2):
             y = -4.2 + r * 1.2 + (0.45 if c % 2 else -0.25)
             h = float(0.035 + 0.065 * hf[r, c])
-            props.append({
-                "name": f"rubble_{idx:02d}",
-                "pos": [round(x, 3), round(y, 3), round(h * 0.5, 4)],
-                "size": [round(0.45 + 0.25 * float(hf[r, c]), 3), round(0.55 + 0.20 * float(hf[r, c]), 3), round(h * 0.5, 4)],
-            })
+            props.append(
+                {
+                    "name": f"rubble_{idx:02d}",
+                    "pos": [round(x, 3), round(y, 3), round(h * 0.5, 4)],
+                    "size": [
+                        round(0.45 + 0.25 * float(hf[r, c]), 3),
+                        round(0.55 + 0.20 * float(hf[r, c]), 3),
+                        round(h * 0.5, 4),
+                    ],
+                }
+            )
             idx += 1
     return props
 
@@ -205,7 +216,9 @@ def _drop_props() -> list[dict]:
     specs = generate_obstacles("drop", count=8, start_x=1.8, spacing=1.6, width_y=11.0, step_height=0.08)
     props = [{"name": "drop_start_deck", "pos": [-0.2, 0.0, 0.32], "size": [1.4, 5.5, 0.32]}]
     for s in specs:
-        props.append({"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]})
+        props.append(
+            {"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]}
+        )
     props.append({"name": "drop_foam_pad", "pos": [16.8, 0.0, 0.04], "size": [2.8, 5.5, 0.04]})
     return props
 
@@ -222,7 +235,10 @@ def _stairs_props() -> list[dict]:
     from poolympic.course_pcg import generate_obstacles
 
     specs = generate_obstacles("stairs", count=12, start_x=2.5, spacing=1.25, width_y=11.0, step_height=0.075)
-    props = [{"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]} for s in specs]
+    props = [
+        {"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]}
+        for s in specs
+    ]
     props.append({"name": "stair_summit", "pos": [19.2, 0.0, 0.45], "size": [2.0, 5.5, 0.45]})
     return props
 
@@ -233,7 +249,10 @@ def _hurdles_props() -> list[dict]:
     from poolympic.course_pcg import generate_obstacles
 
     specs = generate_obstacles("hurdles", count=6, start_x=5.0, spacing=3.8, width_y=11.0, step_height=0.24)
-    return [{"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]} for s in specs]
+    return [
+        {"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]}
+        for s in specs
+    ]
 
 
 def _sandpit_props() -> list[dict]:
@@ -293,7 +312,9 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
         shaker=_shaker_floor16,
         crowd=True,
     ),
-    "crawl16": dict(event=8, lanes=16, row_offset=(-2.2, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True, roster=NO_CRAWL),
+    "crawl16": dict(
+        event=8, lanes=16, row_offset=(-2.2, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True, roster=NO_CRAWL
+    ),
     "track16": dict(event=22, lanes=16, row_offset=(-2.4, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),
     "inverted16": dict(event=22, lanes=16, row_offset=(2.4, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),
     "crab16": dict(

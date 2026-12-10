@@ -62,7 +62,9 @@ def test_distill_student_shrinks_model_and_matches_teacher():
 
 
 def test_watch_gate_stability_and_early_stop(tmp_path):
-    spec = importlib.util.spec_from_file_location("watch_gate", Path(__file__).resolve().parents[1] / "tools" / "watch_gate.py")
+    spec = importlib.util.spec_from_file_location(
+        "watch_gate", Path(__file__).resolve().parents[1] / "tools" / "watch_gate.py"
+    )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
 

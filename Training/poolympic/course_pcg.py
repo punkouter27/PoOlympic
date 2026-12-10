@@ -73,11 +73,19 @@ def generate_obstacles(
     if kind == "stairs":
         for i in range(count):
             h = (i + 1) * step_height
-            specs.append(ObstacleSpec(f"step_{i:02d}", (start_x + i * spacing, 0.0, h * 0.5), (spacing * 0.5, width_y * 0.5, h * 0.5)))
+            specs.append(
+                ObstacleSpec(
+                    f"step_{i:02d}", (start_x + i * spacing, 0.0, h * 0.5), (spacing * 0.5, width_y * 0.5, h * 0.5)
+                )
+            )
     elif kind == "drop":
         for i in range(count):
             h = max(step_height, (count - i) * step_height)
-            specs.append(ObstacleSpec(f"drop_{i:02d}", (start_x + i * spacing, 0.0, h * 0.5), (spacing * 0.5, width_y * 0.5, h * 0.5)))
+            specs.append(
+                ObstacleSpec(
+                    f"drop_{i:02d}", (start_x + i * spacing, 0.0, h * 0.5), (spacing * 0.5, width_y * 0.5, h * 0.5)
+                )
+            )
     elif kind == "hurdles":
         hz = max(0.15, step_height * 0.5)
         for i in range(count):

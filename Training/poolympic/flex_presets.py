@@ -27,7 +27,7 @@ def foam_landing_mat_xml(
         f'dim="3" mass="18" rgba="0.22 0.62 0.88 1">\n'
         f'  <contact selfcollide="none" internal="false" contype="1" conaffinity="1"/>\n'
         f'  <elasticity young="{young:.1f}" poisson="{poisson:.3f}" damping="{damping:.3f}"/>\n'
-        f'</flexcomp>'
+        f"</flexcomp>"
     )
 
 
@@ -45,7 +45,7 @@ def soft_bumper_cube_xml(
         f'dim="3" mass="2.5" rgba="0.92 0.45 0.18 1">\n'
         f'  <contact selfcollide="none" internal="false" contype="1" conaffinity="1"/>\n'
         f'  <elasticity young="{young:.1f}" poisson="0.28" damping="0.06"/>\n'
-        f'</flexcomp>'
+        f"</flexcomp>"
     )
 
 
@@ -66,5 +66,5 @@ def elastic_banner_cloth_xml(
         f'  <contact selfcollide="none" contype="1" conaffinity="1"/>\n'
         f'  <edge equality="true" damping="0.04"/>\n'
         f'  <pin id="0 {cy - 1}"/>\n'
-        f'</flexcomp>'
+        f"</flexcomp>"
     )
