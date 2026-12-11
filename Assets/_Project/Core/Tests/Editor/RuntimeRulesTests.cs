@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace PoOlympic.Tests
 {
-    /// <summary>Static rules for runtime code (DESIGN.md §1): no runtime object churn, no PhysX API use.</summary>
+    /// <summary>Static rules for runtime code: no runtime object churn, no PhysX API use.</summary>
     public class RuntimeRulesTests
     {
         static string[] RuntimeSources() =>

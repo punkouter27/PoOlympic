@@ -11,7 +11,7 @@ using UnityEngine.SceneManagement;
 namespace PoOlympic.Editor
 {
     /// <summary>
-    /// Physics-engine isolation mandate (DESIGN.md §1): athlete scenes must contain no PhysX components.
+    /// Physics-engine isolation mandate: athlete scenes must contain no PhysX components.
     /// All physical interaction goes through MuJoCo (MjBody/MjGeom/MjFreeJoint).
     /// Enforced on menu, before entering Play mode and before every Player build.
     /// </summary>

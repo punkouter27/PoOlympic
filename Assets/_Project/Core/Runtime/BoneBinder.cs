@@ -6,7 +6,7 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Drives a skinned visual rig from MuJoCo bodies (DESIGN.md §2/§4). Only the pivot bone of each physics body is
+    /// Drives a skinned visual rig from MuJoCo bodies. Only the pivot bone of each physics body is
     /// driven; bones merged into a body (Spine1, Head, fingers, …) keep their bind-local transforms and follow rigidly.
     /// Offsets are captured once at qpos = 0 (the bind/T-pose), where every MjBody frame is world-aligned:
     ///   bone.world = body.world · offset

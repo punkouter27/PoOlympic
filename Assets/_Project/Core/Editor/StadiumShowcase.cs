@@ -20,7 +20,7 @@ namespace PoOlympic.Editor
     ///   stadium (Dress)   crowd strips → PoOlympic/Crowd (living crowd), beam cones → PoOlympic/LightBeam, Screen_Live
     ///                     → the live board render texture (cube: centre crop), no shadows from the rigging / cube /
     ///                     beams, GI flags for the bake, light probe grid over the event area
-    ///   bake              LightingSettings (Settings/ArenaLighting.lighting): baked indirect (sky + the sun's bounce;
+    ///   bake              LightingSettings (Data/Settings/StadiumLighting.lighting): baked indirect (sky + the sun's bounce;
     ///                     athletes get it from the probes); the sun is Mixed, its direct light and shadows realtime
     ///   broadcast         CrowdDirector, StadiumScreens (ScreenFeed + feed camera), PodiumCeremony (+ CM_Podium,
     ///                     confetti), audio mixer (Audio/PoOlympicMix.mixer, groups + snapshots), crowd sectors, PA
@@ -36,7 +36,7 @@ namespace PoOlympic.Editor
         const string BoardStyle = "Assets/_Project/UI/ScreenBoard.uss", PerfStyle = "Assets/_Project/UI/PerfOverlay.uss";
         const string Theme = "Assets/_Project/UI/PoOlympicTheme.tss";
         const string MixerPath = "Assets/_Project/Environments/Audio/PoOlympicMix.mixer";
-        const string LightingPath = "Assets/_Project/Environments/Settings/ArenaLighting.lighting";
+        const string LightingPath = "Assets/_Project/Data/Settings/StadiumLighting.lighting";
         const string ConfettiPrefab = BroadcastFx.FxPrefabs + "/Confetti.prefab";
         public const float CubeCropU = 840f / 1280f;          // the video cube shows the centre 840 px of the board
 
@@ -243,7 +243,7 @@ namespace PoOlympic.Editor
             var ls = AssetDatabase.LoadAssetAtPath<LightingSettings>(LightingPath);
             if (ls == null)
             {
-                ls = new LightingSettings { name = "ArenaLighting" };
+                ls = new LightingSettings { name = "StadiumLighting" };
                 ls.bakedGI = true;
                 ls.realtimeGI = false;
                 ls.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;

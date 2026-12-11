@@ -11,24 +11,21 @@ using UnityEngine.SceneManagement;
 namespace PoOlympic.Editor
 {
     /// <summary>
-    /// C6 — the 8-lane testbed (DESIGN.md §4, gate G6). Builds Testbed_Rung1.unity from the generated meet MJCF
+    /// C6 — the 8-lane testbed. Builds Testbed_Rung1.unity from the generated meet MJCF
     /// (Training/assets/scene_meet8.xml + meet8_layout.json): one PolicyRunner + bound MATT visual per lane, one shared
-    /// 16-cube pool, and the camera / light / track / HUD look of Testbed_ZeroBrain. ConfigureG6 loads a lane plan written
-    /// by Training/tools/make_g6.py (commands, lane-local disturbance scripts, recording names).
+    /// 16-cube pool, and the camera / light / track / HUD look of Testbed_ZeroBrain. SetBrain puts a brain on every lane.
     /// </summary>
     public static class MeetTestbed
     {
         public const string ScenePath = "Assets/_Project/Scenes/Testbed_Rung1.unity";
         // Phase Z7: the same testbed as a mixed meet — MATT in lanes 0/2/4/6, the zombie in 1/3/5/7
-        // (Training/tools/compose_mixed.py meet8 matt,zombie,…); G6 plans from tools/make_g6.py mixed.
+        // (Training/tools/compose_mixed.py meet8 matt,zombie,…).
         public const string MixedScenePath = "Assets/_Project/Scenes/Testbed_Mixed.unity";
         public const string MixedSourceRelative = "Training/assets/scene_meet8_mzmzmzmz.xml";
         public const string MixedLayoutRelative = "Training/assets/meet8_mzmzmzmz_layout.json";
 
         [Serializable] class LaneLayout { public int lane; public string prefix; public string body; public double[] origin; public int[] cubes; }
         [Serializable] class Layout { public int n_lanes; public double lane_width; public int n_cubes; public LaneLayout[] lanes; }
-        [Serializable] public class PlanLane { public int lane; public string body; public string brain; public double[] command; public Disturbance[] disturbances; public string reference; }
-        [Serializable] public class Plan { public string brain; public double seconds; public PlanLane[] lanes; }
 
         static string ProjectRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
 
@@ -95,7 +92,7 @@ namespace PoOlympic.Editor
                 r.laneOriginX = l.origin[0];
                 r.laneOriginY = l.origin[1];
                 r.cubeSlots = l.cubes;
-                r.holdDefaultPose = true; // until a brain is assigned (ConfigureG6 / SetBrain)
+                r.holdDefaultPose = true; // until a brain is assigned (SetBrain)
                 r.useStandardParityScript = false;
                 runners.Add(r);
 
@@ -139,43 +136,6 @@ namespace PoOlympic.Editor
             r.brainSidecar = AssetDatabase.LoadAssetAtPath<TextAsset>($"{ParityHarness.ModelsFolder}/Brains/{brainFile}.json");
             r.holdDefaultPose = false;
             EditorUtility.SetDirty(r);
-        }
-
-        /// <summary>Open Testbed_Rung1 (Testbed_Mixed for a mixed plan, whose lanes carry "body") and load
-        /// parity/g6_plan_&lt;name&gt;.json into the lanes (records unity_run_g6_&lt;name&gt;_L&lt;k&gt;). Commands are in MATT
-        /// units (PolicyRunner.BodyCommand scales them per body); every lane's brain must be trained on its body's model.</summary>
-        public static string ConfigureG6(string name)
-        {
-            if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
-            ParityHarness.SyncArtifacts();
-            var plan = JsonUtility.FromJson<Plan>(File.ReadAllText(Path.Combine(ProjectRoot, "parity", $"g6_plan_{name}.json")));
-            bool mixed = Array.Exists(plan.lanes, l => !string.IsNullOrEmpty(l.body));
-            EditorSceneManager.OpenScene(mixed ? MixedScenePath : ScenePath, OpenSceneMode.Single);
-            var runners = UnityEngine.Object.FindObjectsByType<PolicyRunner>();
-            int ticks = 0;
-            foreach (var pl in plan.lanes)
-            {
-                var r = Array.Find(runners, x => x.athletePrefix == $"L{pl.lane}_") ?? throw new KeyNotFoundException($"lane {pl.lane}");
-                var body = BodyOf(pl.body);
-                var contract = ParityHarness.LoadContract(body);
-                if (Contract.Parse(r.contractJson.text).BodyName != body)
-                    throw new InvalidOperationException($"lane {pl.lane}: the scene's athlete is not a {body}");
-                var brainFile = string.IsNullOrEmpty(pl.brain) ? plan.brain : pl.brain;
-                var sidecar = JsonUtility.FromJson<BrainSidecar>(File.ReadAllText(Path.Combine(ProjectRoot, ParityHarness.ModelsFolder, "Brains", brainFile + ".json")));
-                if (sidecar.fingerprint_sha256 != contract.fingerprint_sha256)
-                    throw new InvalidOperationException($"lane {pl.lane}: brain {brainFile} was trained on a different model than the {body} contract");
-                SetBrain(r, brainFile);
-                ticks = (int)Math.Round(plan.seconds / (contract.timestep * contract.decimation));
-                r.command = new Vector3((float)pl.command[0], (float)pl.command[1], (float)pl.command[2]);
-                if (r.command.x != pl.command[0] || r.command.z != pl.command[2]) throw new InvalidOperationException($"lane {pl.lane}: command not float32-exact");
-                r.useStandardParityScript = false;
-                r.disturbances = new List<Disturbance>(pl.disturbances);
-                r.recordName = $"g6_{name}_L{pl.lane}";
-                r.recordTicks = ticks;
-                EditorUtility.SetDirty(r);
-            }
-            EditorSceneManager.SaveOpenScenes();
-            return $"G6 plan {name}: {plan.lanes.Length} lanes{(mixed ? " (MATT + zombie)" : "")}, brain {plan.brain}, {ticks} ticks";
         }
     }
 }

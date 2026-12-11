@@ -22,7 +22,6 @@ namespace PoOlympic
     {
         public enum CloudProvider { None, AzureProxy, AzureFoundry, GoogleGemini, LocalEdgeLlm }
 
-        public const string Model = "claude-haiku-5-5"; // kept for legacy Body()/SpectacleTests compatibility
         public const string AzureDefaultModel = "gpt-4.1-nano";
         public const string GeminiDefaultModel = "gemini-2.5-flash-lite";
         public const float MinGapSeconds = 3f;
@@ -35,8 +34,6 @@ namespace PoOlympic
             "at most 90 characters. Plain text only: no quotes, no emoji, no line breaks. Use only the facts given - never invent " +
             "names, results or numbers.";
 
-        [Serializable] class Block { public string type; public string text; }
-        [Serializable] class Reply { public Block[] content; public string stop_reason; }
         [Serializable] class OpenAiMsg { public string content; }
         [Serializable] class OpenAiChoice { public OpenAiMsg message; }
         [Serializable] class OpenAiReply { public OpenAiChoice[] choices; }
@@ -222,12 +219,6 @@ namespace PoOlympic
             "\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"" + Esc("Heat so far:\n" + context + "\n\nPlain call: " + line) + "\"}]}]," +
             "\"generationConfig\":{\"maxOutputTokens\":80,\"temperature\":0.5}}";
 
-        /// <summary>Legacy compact Messages API payload builder (kept for existing unit-test parity).</summary>
-        public static string Body(string line, string context) =>
-            "{\"model\":\"" + Model + "\",\"max_tokens\":120,\"thinking\":{\"type\":\"disabled\"},\"output_config\":{\"effort\":\"low\"}," +
-            "\"system\":\"" + Esc(SystemPrompt) + "\",\"messages\":[{\"role\":\"user\",\"content\":\"" +
-            Esc("Heat so far:\n" + context + "\n\nPlain call: " + line) + "\"}]}";
-
         /// <summary>Parses Azure AI Foundry / OpenAI-compatible JSON reply into a single clamped ticker line.</summary>
         public static string ParseOpenAi(string json)
         {
@@ -245,20 +236,6 @@ namespace PoOlympic
             var parts = r?.candidates != null && r.candidates.Length > 0 ? r.candidates[0]?.content?.parts : null;
             if (parts == null || parts.Length == 0) return "";
             return CleanLine(parts[0].text);
-        }
-
-        /// <summary>Parses legacy Messages API text block reply (kept for existing SpectacleTests).</summary>
-        public static string Parse(string json)
-        {
-            Reply r;
-            try { r = JsonUtility.FromJson<Reply>(json); } catch (ArgumentException) { return ""; }
-            if (r?.content == null || r.stop_reason == "refusal") return "";
-            foreach (var b in r.content)
-            {
-                if (b.type != "text" || string.IsNullOrWhiteSpace(b.text)) continue;
-                return CleanLine(b.text);
-            }
-            return "";
         }
 
         static string CleanLine(string raw)

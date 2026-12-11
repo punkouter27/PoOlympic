@@ -32,7 +32,7 @@ namespace PoOlympic.Editor
         public const string FxPrefabs = "Assets/_Project/Environments/Prefabs/Fx";
         public const string AudioFolder = "Assets/_Project/Environments/Audio";
         public const string ConfidenceModel = "Assets/_Project/RL_Models/confidence_model.json";
-        public const string SparksVfx = "Assets/Samples/Visual Effect Graph/17.6.0/Visual Effect Graph Additions/VFX/Sparks.vfx";
+        public const string SparksVfx = FxFolder + "/Sparks.vfx";   // from the VFX Graph sample "Visual Effect Graph Additions"
         const string NoiseProfile = "Packages/com.unity.cinemachine/Presets/Noise/Handheld_normal_mild.asset";
         const string RootName = "BroadcastFX";
 
@@ -235,9 +235,9 @@ namespace PoOlympic.Editor
             audio.cubeHits = Clips("Sfx/CubeHit", "");
             audio.thuds = Clips("Sfx/Thud", "");
             audio.footsteps = Clips("Sfx/Footsteps", "");
-            audio.recordChime = Clip("Ui/confirmation_002.ogg");
-            audio.goBong = Clip("Ui/bong_001.ogg");
-            audio.countTick = Clip("Ui/click_002.ogg");
+            audio.recordChime = Clip("UI/confirmation_002.ogg");
+            audio.goBong = Clip("UI/bong_001.ogg");
+            audio.countTick = Clip("UI/click_002.ogg");
             audio.characterVoices = AssetDatabase.LoadAssetAtPath<CharacterVoiceBank>(CharacterVoiceAssets.BankAssetPath);
 
             // per athlete: telemetry, critic
@@ -273,7 +273,7 @@ namespace PoOlympic.Editor
             // showcase: crowd director, stadium screens, medal ceremony, mixer + PA + crowd sectors, perf overlay
             StadiumShowcase.InstallBroadcast(hud, director, root, tension, audio, rig);
 
-            // Plugins & Features suite (Items #1, #2, #4, #5, #6, #8, #10, #12, #13, #20) — 100% PhysX-free, read-only on mjData
+            // Plugins & Features suite — 100% PhysX-free, read-only on mjData
             var lightDir = Child(root, "StadiumLightingDirector").AddComponent<StadiumLightingDirector>();
             lightDir.board = hud.board;
             lightDir.director = director;
@@ -283,17 +283,12 @@ namespace PoOlympic.Editor
             var windVis = Child(root, "WindFieldVisuals").AddComponent<WindFieldVisuals>();
             windVis.director = director;
 
-            var flexRen = Child(root, "MjFlexRenderer").AddComponent<MjFlexRenderer>();
-
             var odds = Child(root, "LiveOddsEngine").AddComponent<LiveOddsEngine>();
             odds.board = hud.board;
 
             var granularGo = Child(root, "GranularContactSynth");
             granularGo.AddComponent<AudioSource>();
             var granular = granularGo.AddComponent<GranularContactSynth>();
-
-            var shaderDir = Child(root, "StadiumShaderDirector").AddComponent<StadiumShaderDirector>();
-            shaderDir.tension = tension;
 
             var audioMod = Child(root, "ContinuousPhysicsAudioModulator").AddComponent<ContinuousPhysicsAudioModulator>();
             audioMod.tension = tension;
@@ -306,8 +301,6 @@ namespace PoOlympic.Editor
             exporter.board = hud.board;
             exporter.tension = tension;
             exporter.odds = odds;
-
-            Child(root, "AthleteMemoryPodBank").AddComponent<AthleteMemoryPodBank>();
 
             var race = hud.board as TrackRaceEvent;
             if (race != null)
@@ -559,7 +552,7 @@ namespace PoOlympic.Editor
             }
         }
 
-        public const string PulseProfile = "Assets/_Project/Environments/Settings/ImpactPulse_Volume.asset";
+        public const string PulseProfile = "Assets/_Project/Data/Settings/ImpactPulse_Volume.asset";
 
         /// <summary>What a big slam flashes (ImpactFx.pulseVolume, weight 0 → 1 → 0): colour fringe and darker corners.
         /// No lens distortion: the picture must not move (user, 2026-09-30: "fast movements hurt my eyes").</summary>
@@ -717,7 +710,7 @@ namespace PoOlympic.Editor
             AssetDatabase.ImportAsset(path);
         }
 
-        /// <summary>The generated surface and effort sounds (22 kHz mono, written once; docs/LICENSING.md "generated"):
+        /// <summary>The generated surface and effort sounds (22 kHz mono, written once; generated, no third-party licence):
         ///   Sfx/Metal   steel ring: four bar-mode partials decaying over ~0.4 s, three pitches
         ///   Sfx/Glass   glass knock: the same, higher and much shorter
         ///   Sfx/Whoosh  air past a thrown cube: smooth band noise loop

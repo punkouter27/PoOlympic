@@ -5,7 +5,7 @@ using Mujoco;
 namespace PoOlympic
 {
     /// <summary>
-    /// Elimination rule for one athlete, read from mjData only (DESIGN §1 fall rule + leaving its support):
+    /// Elimination rule for one athlete, read from mjData only (fall rule + leaving its support):
     /// pelvis below 0.55 m, torso tilt over 60°, a foot/toe geom centre below the support top ("stepped off"), or any
     /// non-foot body of this athlete touching its support surfaces. Mirrors Training/poolympic/events/iron_pedestal.py.
     /// </summary>

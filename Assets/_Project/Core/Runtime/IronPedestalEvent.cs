@@ -6,7 +6,7 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Event 1 — Iron Pedestal (DESIGN.md §1, Rung 0): survive 20 s on a 1 m × 1 m block under random-direction gusts
+    /// Event 1 — Iron Pedestal (Rung 0): survive 20 s on a 1 m × 1 m block under random-direction gusts
     /// (0.5 m/s pelvis Δv) and 2 kg cube drops, each every 3–5 s. Everything is native MuJoCo: disturbances go through
     /// PolicyRunner.Request, elimination is read from mjData. The schedule runs on control ticks with a seeded RNG, so an
     /// attempt is reproducible (same seed ⇒ same gusts ⇒ same outcome).
@@ -31,7 +31,7 @@ namespace PoOlympic
         [Tooltip("Attempt k uses seed + k.")]
         public int seed = 1;
 
-        [Header("Elimination (DESIGN §1 fall rule)")]
+        [Header("Elimination (fall rule)")]
         public double fallPelvisZ = 0.55;
         public double fallTiltDeg = 60;
         [Tooltip("A foot/toe geom centre this far below the pedestal top = stepped off.")]

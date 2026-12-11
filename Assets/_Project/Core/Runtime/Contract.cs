@@ -52,7 +52,7 @@ namespace PoOlympic
             public double[] qpos;
         }
 
-        /// <summary>Contract v4 stance-skill command block (docs/CONTRACT_V4_STANCE_PROPOSAL.md): appended after the v3
+        /// <summary>Contract v4 stance-skill command block: appended after the v3
         /// obs for brains whose sidecar says contract_version 4. JsonUtility leaves version 0 when the key is absent.</summary>
         [Serializable]
         public class SkillBlock

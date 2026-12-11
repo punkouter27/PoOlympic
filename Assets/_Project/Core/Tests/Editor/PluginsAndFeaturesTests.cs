@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using PoOlympic.Editor;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace PoOlympic.Tests
 {
@@ -11,10 +10,10 @@ namespace PoOlympic.Tests
     /// Verification suite for the 6-domain Plugins &amp; Features implementation:
     ///   - Rendering: StadiumLightingDirector, PhotoFinishRecorder, instanced Xray shader
     ///   - GPU/Compute: VerletClothRibbon (PhysX-free cloth + finish tape snap), WindFieldVisuals
-    ///   - Physics/Biomechanics: BioLimitsRunner (exact biomech.py parity), LiveOddsEngine, ProceduralCourseKernel
+    ///   - Physics/Biomechanics: BioLimitsRunner (exact biomech.py parity), LiveOddsEngine
     ///   - Audio: GranularContactSynth DSP, StadiumAcousticsController, CharacterVoiceSynth crowd chants
     ///   - AI/ML: LocalRivalryCommentator &amp; AiCommentator OpenAI/local-LLM parser
-    ///   - Data/Asset Pipelines: CoursePcgAsset MJCF export, CoursePcgBuilder (PhysX-free), TelemetryExporter
+    ///   - Data/Asset Pipelines: TelemetryExporter, HighlightClipExporter
     /// </summary>
     public class PluginsAndFeaturesTests
     {
@@ -123,42 +122,6 @@ namespace PoOlympic.Tests
             Assert.AreEqual(1f, probs[0] + probs[1] + probs[2], 1e-5f);
             Assert.Greater(probs[0], probs[1]);
             Assert.AreEqual(0f, probs[2], 1e-6f);
-        }
-
-        [Test]
-        public void ProceduralCourseKernelAndPcgAssetAreDeterministicAndPhysXFree()
-        {
-            var h1 = ProceduralCourseKernel.GenerateRubbleHeightfield(16, 32, seed: 77, roughness: 0.9f);
-            var h2 = ProceduralCourseKernel.GenerateRubbleHeightfield(16, 32, seed: 77, roughness: 0.9f);
-            Assert.AreEqual(h1.Length, h2.Length);
-            for (int i = 0; i < h1.Length; i++)
-            {
-                Assert.AreEqual(h1[i], h2[i], 1e-6f);
-                Assert.GreaterOrEqual(h1[i], 0f);
-                Assert.LessOrEqual(h1[i], 1f);
-            }
-            // Start apron is flat (column 0 == 0)
-            Assert.AreEqual(0f, h1[0], 1e-6f);
-
-            var asset = ScriptableObject.CreateInstance<CoursePcgAsset>();
-            GameObject preview = null;
-            try
-            {
-                asset.courseKind = ProceduralCourseKernel.CourseKind.LowHurdles;
-                asset.obstacleCount = 5;
-                string xml = asset.EmitMjcfObstaclesXml();
-                StringAssert.Contains("hurdle_00", xml);
-                StringAssert.Contains("hurdle_04", xml);
-
-                preview = CoursePcgBuilder.BuildPreviewInActiveScene(asset);
-                Assert.IsNotNull(preview);
-                Assert.AreEqual(0, preview.GetComponentsInChildren<Collider>(true).Length, "PCG preview must remain 100% PhysX-free");
-            }
-            finally
-            {
-                if (preview != null) UnityEngine.Object.DestroyImmediate(preview);
-                UnityEngine.Object.DestroyImmediate(asset);
-            }
         }
 
         [Test]

@@ -68,7 +68,7 @@ namespace PoOlympic.Tests
         }
 
         [Test]
-        public void GeneratedMenuAndHubContainOnlyTheRetainedRoster()
+        public void GeneratedMenuContainsOnlyTheRetainedRoster()
         {
             var menuScene = EditorSceneManager.OpenScene(EventScenes.MainMenuScene, OpenSceneMode.Single);
             var menu = menuScene.GetRootGameObjects()
@@ -107,17 +107,6 @@ namespace PoOlympic.Tests
                     $"Event {menu.events[i].number:00} availability marker");
                 if (!playable) Assert.AreEqual("SOON", mark.text, $"Event {menu.events[i].number:00} tile status");
             }
-
-            var hubScene = EditorSceneManager.OpenScene(EventScenes.HubScene, OpenSceneMode.Single);
-            var venues = hubScene.GetRootGameObjects()
-                .SelectMany(root => root.GetComponentsInChildren<EventVenue>(true))
-                .OrderBy(v => v.number)
-                .ToArray();
-            Assert.AreEqual(EventScenes.CatalogEventCount, venues.Length);
-            CollectionAssert.AreEqual(
-                new[] { 1, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 27 },
-                venues.Select(v => v.number));
-            Assert.AreEqual(EventScenes.CatalogEventCount, venues.Count(v => v.Playable));
         }
 
         [TestCaseSource(nameof(BuildScenes))]

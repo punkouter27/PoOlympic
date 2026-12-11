@@ -9,8 +9,8 @@ namespace PoOlympic.Editor
 {
     /// <summary>
     /// The game in a browser: a WebGL player in Builds/WebGL, served from the Azure Static Web App
-    /// "poolympic" (resource group PoOlympic) by scripts/publish_webgl.ps1 (GitHub release → workflow) or
-    /// scripts/deploy_webgl.ps1. Menu Tools/PoOlympic/Build WebGL (browser), or headless:
+    /// "poolympic" (resource group PoOlympic) by scripts/publish_webgl.ps1 (GitHub release → workflow).
+    /// Menu Tools/PoOlympic/Build WebGL (browser), or headless:
     ///   Unity.exe -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod PoOlympic.Editor.WebGLBuild.Build
     /// The outcome is the "WEBGL BUILD RESULT:" log line (and the exit code in batch mode).
     ///
@@ -78,7 +78,7 @@ namespace PoOlympic.Editor
         /// Originals wait in Library/webgl-glb-originals; a build killed halfway is undone by the
         /// next one (RestoreGlbs runs first), or by `git checkout` on the .glb.
         static readonly string[] WEB_GLBS = { "Assets/_Project/Agents/Characters/Kim.glb", "Assets/_Project/Agents/Characters/Tong.glb", "Assets/_Project/Agents/Characters/Grandma.glb",
-                                              "Assets/_Project/Agents/Characters/Zombie.glb", "Assets/_Project/Agents/Characters/MATT.glb" };
+                                              "Assets/_Project/Agents/Characters/Zombie.glb", "Assets/_Project/Agents/Characters/Matt.glb" };
         const int WEB_TEXTURE = 1024;
         const string GLB_BACKUP = "Library/webgl-glb-originals";
 

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Contract v4 stance-skill command (Training/poolympic/contract.py SkillCommand, docs/CONTRACT_V4_STANCE_PROPOSAL.md)
+    /// Contract v4 stance-skill command (Training/poolympic/contract.py SkillCommand)
     /// in the athlete body's own units. ToArray() is the 11-value obs block appended for v4 brains; all zero = no skill.
     /// </summary>
     [Serializable]

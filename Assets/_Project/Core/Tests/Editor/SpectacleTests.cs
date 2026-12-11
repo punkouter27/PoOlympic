@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PoOlympic.Tests
 {
-    /// <summary>Real weather, the AI commentator's request / reply handling and the slalom tactician's speed command —
+    /// <summary>Real weather and the slalom tactician's speed command —
     /// the parts that need no running scene.</summary>
     public class SpectacleTests
     {
@@ -20,19 +20,6 @@ namespace PoOlympic.Tests
             Assert.AreEqual(0.5 * Weather.AirDensity * Weather.DragArea * 49.0, f.y, 1e-6, "an east wind pushes to +y (left); gusts stop at 1.4 × the mean");
             StringAssert.Contains("crosswind", Weather.Headline);
             StringAssert.Contains("wet track", Weather.Headline);
-        }
-
-        [Test]
-        public void CommentatorRequestIsValidJsonAndRepliesBecomeOneLine()
-        {
-            string body = AiCommentator.Body("L3 \"KIM\" takes the lead\nfrom L1", "Event 8 · 30 m\tDash");
-            StringAssert.Contains("\"model\":\"" + AiCommentator.Model + "\"", body);
-            StringAssert.Contains("L3 \\\"KIM\\\" takes the lead\\nfrom L1", body);
-            StringAssert.Contains("30 m\\tDash", body);
-            Assert.AreEqual("KIM storms past!", AiCommentator.Parse("{\"content\":[{\"type\":\"text\",\"text\":\"\\\"KIM storms\\npast!\\\"\"}],\"stop_reason\":\"end_turn\"}"));
-            Assert.AreEqual("", AiCommentator.Parse("{\"content\":[{\"type\":\"text\",\"text\":\"no\"}],\"stop_reason\":\"refusal\"}"), "a refusal keeps the plain line");
-            Assert.AreEqual("", AiCommentator.Parse("not json"));
-            Assert.LessOrEqual(AiCommentator.Parse("{\"content\":[{\"type\":\"text\",\"text\":\"" + new string('a', 400) + "\"}]}").Length, AiCommentator.MaxChars);
         }
 
         [Test]

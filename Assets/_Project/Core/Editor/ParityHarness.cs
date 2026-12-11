@@ -12,7 +12,7 @@ using UnityEngine;
 namespace PoOlympic.Editor
 {
     /// <summary>
-    /// Parity gates G2–G4 (DESIGN.md §4) against a golden CPU-MuJoCo reference recorded by
+    /// Parity gates G2–G4 against a golden CPU-MuJoCo reference recorded by
     /// Training/tools/record_reference.py. Runs in Edit mode on the Unity-compiled model + native library:
     ///   G2  C# ObservationBuilder vs recorded obs (state injected from the reference)   max |Δ| < 1e-5
     ///   G3  Inference Engine on recorded obs vs recorded action_raw / ctrl               max |Δ| < 1e-4

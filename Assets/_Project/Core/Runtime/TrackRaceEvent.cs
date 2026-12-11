@@ -13,8 +13,6 @@ namespace PoOlympic
     ///                                      Lane break (track.py pack_target): past breakX the field squeezes to the
     ///                                      inside (the runner's left): each runner lines up next to the runners alongside
     ///                                      it (two MATTs 0.61 m apart), at most mergeDeg off straight — shoulder to shoulder
-    ///   Brake     (22 Emergency Brake)     run in at 3 m/s; each runner brakes (command 0) at its seeded "nerve" distance
-    ///                                      before the red line; toe past the line = DQ; rank by the gap left
     ///   Inverted  (9  The Inverted Sprint)  20 m backwards (command vx &lt; 0; runners face away from the finish, the scene
     ///                                      turns the stadium 180°); pelvis more than `laneHalf` off the lane line = DQ
     ///   AllFours  (8  30m All Fours)       crawl brains (events/all_fours.py): start face down, get onto all fours during
@@ -27,15 +25,18 @@ namespace PoOlympic
     ///   Steeplechase (13 Steeplechase Jog) 50 m at 3.5 m/s with the flight brain; scored on ground time = finish time −
     ///                                      hang time (flights: both feet off the ground ≥ minFlight, counted per physics
     ///                                      substep like track.py FootGait); rank by ground time, then finish time
-    /// Runners steer with the contract's lane keeping (PolicyRunner.laneKeeping). Traits + nerve are drawn per heat.
-    /// Fall recovery (recoverFromFalls, = track.py `recover`; not Brake / AllFours): a runner with a get-up brain
+    ///   Ramp      (14 The Alpine Ramp)     the flat track with gravity tilted by slopeDeg (uphill = +x); finishers hold
+    ///                                      the top; rank by finish time
+    /// Runners steer with the contract's lane keeping (PolicyRunner.laneKeeping). Traits are drawn per heat.
+    /// Fall recovery (recoverFromFalls, = track.py `recover`; not AllFours): a runner with a get-up brain
     /// (PolicyRunner.recoverBrain) is not out when it falls — it lies still, gets up and runs on; it cannot finish
     /// while down, and its falls show in its result.
     ///   Ready (countdown) → Live → Result → auto restart (new seed)
     /// </summary>
     public class TrackRaceEvent : MonoBehaviour, IBroadcastBoard, ILaneRoster
     {
-        public enum Mode { Dash, Terminal, Brake, Inverted, AllFours, Steeplechase, Resurrection, Ramp, Funnel, Crossroad, PackMile }
+        // Values are serialized as ints in the scenes: keep them fixed. Gaps (2, 8+) are retired modes.
+        public enum Mode { Dash = 0, Terminal = 1, Inverted = 3, AllFours = 4, Steeplechase = 5, Resurrection = 6, Ramp = 7 }
         public enum Phase { Ready, Live, Result }
 
         [Serializable]
@@ -45,8 +46,7 @@ namespace PoOlympic
             public string name;
             [NonSerialized] public AthleteJudge judge;
             [NonSerialized] public string status = "";
-            [NonSerialized] public float finishS = -1, peakMps, gapM = float.NaN, nerveM, x, prevX, v, y;
-            [NonSerialized] public bool braking;
+            [NonSerialized] public float finishS = -1, peakMps, x, prevX, v, y;
             [NonSerialized] public int place, tumbles, torsoId = -1;
             [NonSerialized] public float standT, lambda = 1f, halfWidth;   // halfWidth: lane break (track.py half_width)
             [NonSerialized] public bool wasOnFours;
@@ -68,8 +68,7 @@ namespace PoOlympic
         public float distance = 30f;
         public float commandSpeed = 3.8f;
         public float maxSeconds = 25f;
-        public Vector2 brakeNerve = new(1.4f, 2.2f);
-        public float toeAhead = 0.25f, stoppedSpeed = 0.1f, laneHalf = 0.61f;
+        public float laneHalf = 0.61f;
         public float countdownSeconds = 3f, resultHoldSeconds = 6f;
         [Header("Terminal lane break (= track.py BREAK_X, MERGE_DEG, PACK, PACK_X)")]
         public bool laneBreak = true;
@@ -84,9 +83,6 @@ namespace PoOlympic
         public Vector2 crawlBand = new(0.25f, 0.8f);   // pelvis height band (m) × λ
         [Header("Ramp (= track.py ramp): the flat track with gravity tilted by the slope, uphill = +x")]
         public float slopeDeg = 15f, holdGain = 1f, holdCap = 0.2f;
-        [Header("Funnel chicane (= track.py funnel)")]
-        public float funnelMergeDeg = 24f;
-        public float funnelGateEnd = 24.6f, funnelSlotStep = 0.20f;
         [Header("Fall recovery (= track.py recover)")]
         public bool recoverFromFalls = true;
         public bool autoRestart = true, randomTraits = true;
@@ -98,7 +94,7 @@ namespace PoOlympic
         public float LiveTime { get; private set; }
         public float LeaderX => runners.Count == 0 ? 0 : runners.Max(r => r.x);
         /// <summary>Feature 6: photo-finish laser plane activates when the leader is within 3.5 m of the line in a live race.</summary>
-        public bool PhotoFinishActive => Current == Phase.Live && mode != Mode.Brake && LeaderX >= distance - 3.5f && LeaderX <= distance + 0.5f;
+        public bool PhotoFinishActive => Current == Phase.Live && LeaderX >= distance - 3.5f && LeaderX <= distance + 0.5f;
         /// <summary>Result: by place. Live: finishers by finish time (they stop past the line), then the rest by distance.</summary>
         public IEnumerable<Runner> Standings => Current == Phase.Result ? runners.OrderBy(r => r.place)
             : runners.OrderBy(r => r.status == "FINISHED" ? 0 : 1).ThenBy(r => r.status == "FINISHED" ? r.finishS : 0f).ThenByDescending(r => r.x);
@@ -116,9 +112,6 @@ namespace PoOlympic
             Mode.Steeplechase => (50f, 3.5f, 30f),
             Mode.Resurrection => (5f, 3.8f, 20f),
             Mode.Ramp => (9f, 0.6f, 45f),
-            Mode.Funnel => (35f, 3.8f, 30f),
-            Mode.Crossroad => (24f, 3.8f, 25f),
-            Mode.PackMile => (84.39f, 4.0f, 45f),
             _ => (30f, 3.0f, 25f),
         };
 
@@ -131,7 +124,7 @@ namespace PoOlympic
             _rng = new System.Random(seed + Attempt);
             foreach (var r in runners)
             {
-                r.status = ""; r.finishS = -1; r.peakMps = 0; r.gapM = float.NaN; r.braking = false; r.place = 0;
+                r.status = ""; r.finishS = -1; r.peakMps = 0; r.place = 0;
                 r.x = r.prevX = r.v = r.y = 0;
                 r.tumbles = 0; r.standT = 0; r.wasOnFours = false;
                 r.down = false; r.falls = 0; r.upT = 0;
@@ -153,11 +146,7 @@ namespace PoOlympic
         {
             var tr = runners[0].runner.Contract.trait_ranges;
             for (int i = 0; i < runners.Count; i++)
-            {
-                var r = runners[i];
-                r.runner.DrawTraits(tr, _rng, randomTraits, seed * 1000 + Attempt * 16 + i);
-                r.nerveM = brakeNerve.x + (float)_rng.NextDouble() * (brakeNerve.y - brakeNerve.x);
-            }
+                runners[i].runner.DrawTraits(tr, _rng, randomTraits, seed * 1000 + Attempt * 16 + i);
         }
 
         unsafe void Update()
@@ -237,12 +226,6 @@ namespace PoOlympic
                         r.speedWindow.Enqueue(r.v);
                         while (r.speedWindow.Count > Mathf.RoundToInt(1f / Mathf.Max(Time.deltaTime, 1e-3f))) r.speedWindow.Dequeue();
                         r.peakMps = Mathf.Max(r.peakMps, r.speedWindow.Average());
-                        if (mode == Mode.Brake && !r.braking && r.x >= distance - r.nerveM)
-                        {
-                            r.braking = true;
-                            r.runner.command = Vector3.zero;
-                            r.runner.laneKeeping = false;
-                        }
                         if (mode == Mode.AllFours)
                         {
                             int ra = r.runner.Binding.RootQposAdr;
@@ -265,7 +248,7 @@ namespace PoOlympic
                         var why = r.judge.Eliminated(m, d);
                         if (why == "FELL")
                         {
-                            if (recoverFromFalls && mode != Mode.Brake && r.runner.CanRecover)
+                            if (recoverFromFalls && r.runner.CanRecover)
                             {
                                 r.down = true; r.upT = 0f; r.falls++;
                                 Stand(r);
@@ -275,13 +258,7 @@ namespace PoOlympic
                             Out(r, "FELL"); continue;
                         }
                         if (mode == Mode.Inverted && Mathf.Abs(r.y) > laneHalf) { Out(r, "DQ"); continue; }
-                        if (mode != Mode.Brake && r.x >= distance) { r.status = "FINISHED"; r.finishS = SubstepFinishTime(r, elapsed, tick); Stand(r); }
-                        if (mode == Mode.Brake)
-                        {
-                            float toe = r.x + toeAhead;
-                            if (toe > distance) { r.status = "DQ"; r.gapM = distance - toe; }
-                            else if (r.braking && Mathf.Abs(r.v) < stoppedSpeed && LiveTime > 1f) { r.status = "STOPPED"; r.gapM = distance - toe; }
-                        }
+                        if (r.x >= distance) { r.status = "FINISHED"; r.finishS = SubstepFinishTime(r, elapsed, tick); Stand(r); }
                     }
                     if (runners.All(r => !r.Racing) || LiveTime >= maxSeconds) Finish();
                     break;
@@ -313,15 +290,11 @@ namespace PoOlympic
         public string SubtitleExtra => mode switch
         {
             Mode.Terminal => $"{distance:0.##} m · peak 1 s speed",
-            Mode.Brake => $"stop before the red line at {distance:0} m",
             Mode.Inverted => $"{distance:0} m backwards",
             Mode.AllFours => $"{distance:0} m on hands and feet",
             Mode.Steeplechase => $"{distance:0} m · ground time = finish − air",
             Mode.Resurrection => $"get up, sprint {distance:0} m",
             Mode.Ramp => $"{distance:0} m up a {slopeDeg:0}° ramp",
-            Mode.Funnel => $"{distance:0} m through 1.8 m gates",
-            Mode.Crossroad => $"{distance:0} m perpendicular crossroad",
-            Mode.PackMile => $"{distance:0.##} m · inside rail pack",
             _ => $"{distance:0} m",
         };
         public string ClockLine => $"{LiveTime:0.00} s";
@@ -347,7 +320,6 @@ namespace PoOlympic
             switch (mode)
             {
                 case Mode.Terminal: if (w.status == "FELL") return false; value = w.peakMps; text = $"{w.peakMps:0.00} m/s"; return true;
-                case Mode.Brake: if (w.status != "STOPPED") return false; value = w.gapM; text = $"{w.gapM * 100f:0} cm short"; return true;
                 case Mode.Steeplechase: if (w.status != "FINISHED") return false; value = w.scoreS; text = $"{w.scoreS:0.00} s ground"; return true;
                 default: if (w.status != "FINISHED") return false; value = w.finishS; text = $"{w.finishS:0.00} s"; return true;
             }
@@ -373,9 +345,7 @@ namespace PoOlympic
             // tick up to the 4 m/s cap. That sent the Alpine Ramp field (0.6 m/s event) up a 15° slope at 4 m/s, where every
             // slope brain slid backwards and DNF'd (2026-12-07). Lane keeping's yaw (c.z) is kept.
             float vx0 = commandSpeed;
-            if (mode is Mode.Terminal or Mode.PackMile && laneBreak) r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
-            else if (mode == Mode.Funnel) r.runner.steer = (x, y, yaw, c) => FunnelSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
-            else if (mode == Mode.Crossroad) r.runner.steer = (x, y, yaw, c) => CrossroadSteer(r, yaw, new Vector3(vx0, c.y, c.z));
+            if (mode == Mode.Terminal && laneBreak) r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
             else if (aggressivePack && mode is Mode.Dash or Mode.Steeplechase or Mode.Resurrection or Mode.Ramp)
                 r.runner.steer = (x, y, yaw, c) => BrawlSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
         }
@@ -429,56 +399,6 @@ namespace PoOlympic
             return cmd;
         }
 
-        /// <summary>Funnel bottleneck chicane: compress all 8 runners into [-0.7, +0.7] through both 1.8 m gates, then brawl to the finish.</summary>
-        unsafe Vector3 FunnelSteer(Runner me, double x, double yaw, Vector3 cmd)
-        {
-            var d = MjScene.Instance.Data;
-            int idx = runners.IndexOf(me);
-            double slotY = (0.5 * (runners.Count - 1) - idx) * funnelSlotStep;
-            double myY = d->qpos[me.runner.Binding.RootQposAdr + 1];
-            if (x < funnelGateEnd)
-            {
-                double cap = Math.Tan(funnelMergeDeg * Math.PI / 180.0) / me.runner.Contract.steering.lane_gain;
-                double off = Math.Clamp(myY - slotY, -cap, cap);
-                cmd.z = (float)me.runner.Contract.SteerYawRateFromYaw(yaw, off, cmd.x);
-                return cmd;
-            }
-            if (!aggressivePack)
-            {
-                cmd.z = (float)me.runner.Contract.SteerYawRateFromYaw(yaw, myY - slotY, cmd.x);
-                return cmd;
-            }
-            double bestDy = double.MaxValue, rivalY = slotY;
-            foreach (var o in runners)
-            {
-                if (o == me || !o.Racing || o.down) continue;
-                int ra = o.runner.Binding.RootQposAdr;
-                double dx = d->qpos[ra] - o.runner.laneOriginX - x;
-                double oy = d->qpos[ra + 1];
-                double dy = Math.Abs(oy - myY);
-                if (Math.Abs(dx) < brawlRangeX && dy < brawlRangeY && dy < bestDy) { bestDy = dy; rivalY = oy; }
-            }
-            if (bestDy == double.MaxValue)
-            {
-                cmd.z = (float)me.runner.Contract.SteerYawRateFromYaw(yaw, myY - slotY, cmd.x);
-                return cmd;
-            }
-            return BrawlCommand(myY, slotY, rivalY, yaw, cmd.x, me.runner.Contract);
-        }
-
-        /// <summary>Crossroad intersection: lanes 0-3 face +X (yaw 0), lanes 4-7 face +Y (yaw 90); steer along each lane's startYawDeg.</summary>
-        unsafe Vector3 CrossroadSteer(Runner me, double yaw, Vector3 cmd)
-        {
-            var d = MjScene.Instance.Data;
-            int ra = me.runner.Binding.RootQposAdr;
-            double theta = me.runner.startYawDeg * Math.PI / 180.0;
-            double dx = d->qpos[ra] - me.runner.laneOriginX;
-            double dy = d->qpos[ra + 1] - me.runner.laneOriginY;
-            double lat = -Math.Sin(theta) * dx + Math.Cos(theta) * dy;
-            cmd.z = (float)me.runner.Contract.SteerYawRateFromYaw(yaw - theta, lat, cmd.x);
-            return cmd;
-        }
-
         /// <summary>Feature 4: Aggressive pack steering — runners seek shoulder-to-shoulder contact with nearby rivals,
         /// leaning toward the closest neighbour's lateral line and surging forward speed to rub shoulders.</summary>
         unsafe Vector3 BrawlSteer(Runner me, double x, double yaw, Vector3 cmd)
@@ -522,13 +442,11 @@ namespace PoOlympic
                 foreach (var r in runners.Where(r => r.status == "FINISHED")) r.scoreS = r.finishS - (float)r.gait.Hang;
             IEnumerable<Runner> order = mode switch
             {
-                Mode.Dash or Mode.Inverted or Mode.Resurrection or Mode.Ramp or Mode.Funnel or Mode.Crossroad or Mode.PackMile =>
-                    runners.OrderBy(r => r.status == "FINISHED" ? 0 : 1).ThenBy(r => r.finishS),
                 Mode.AllFours => runners.OrderBy(r => r.status == "FINISHED" ? 0 : r.status == "DNF" ? 1 : 2).ThenBy(r => r.finishS)
                                         .ThenByDescending(r => r.status == "DNF" ? Mathf.Min(r.x, distance) : 0f),
                 Mode.Steeplechase => runners.OrderBy(r => r.status == "FINISHED" ? 0 : 1).ThenBy(r => r.status == "FINISHED" ? r.scoreS : 0f).ThenBy(r => r.finishS),
                 Mode.Terminal => runners.OrderBy(r => r.status == "FELL" ? 1 : 0).ThenByDescending(r => r.peakMps),
-                _ => runners.OrderBy(r => r.status == "STOPPED" ? 0 : 1).ThenBy(r => r.status == "STOPPED" ? r.gapM : 0f),
+                _ => runners.OrderBy(r => r.status == "FINISHED" ? 0 : 1).ThenBy(r => r.finishS),   // Dash, Inverted, Resurrection, Ramp
             };
             int p = 1;
             foreach (var r in order) r.place = p++;
@@ -542,8 +460,6 @@ namespace PoOlympic
 
         string Mark(Runner r) => mode switch
         {
-            Mode.Dash or Mode.Resurrection or Mode.Ramp or Mode.Funnel or Mode.Crossroad or Mode.PackMile =>
-                r.status == "FINISHED" ? $"{r.finishS:0.00} s" : r.status,
             Mode.Inverted => r.status == "FINISHED" ? $"{r.finishS:0.00} s" : r.status == "DQ" ? "DQ (left lane)" : r.status,
             Mode.AllFours => (r.status == "FINISHED" ? $"{r.finishS:0.00} s" : r.status == "DQ" ? "DQ (stood up)"
                               : r.status == "DNF" ? $"DNF · {Mathf.Min(r.x, distance):0.0} m" : r.status)
@@ -552,7 +468,7 @@ namespace PoOlympic
             Mode.Steeplechase => r.status == "FINISHED"
                 ? (float.IsNaN(r.scoreS) ? $"{r.finishS:0.00} s" : $"{r.scoreS:0.00} s ground") + $" · air {r.gait.Hang:0.0} s"
                 : r.status == "" ? $"air {r.gait?.Hang ?? 0:0.0} s · {r.gait?.Flights ?? 0} flights" : r.status,
-            _ => r.status == "STOPPED" ? $"{r.gapM * 100f:0} cm short" : r.status == "DQ" ? "DQ (crossed)" : r.status,
+            _ => r.status == "FINISHED" ? $"{r.finishS:0.00} s" : r.status,   // Dash, Resurrection, Ramp
         };
     }
 

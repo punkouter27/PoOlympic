@@ -24,7 +24,7 @@ namespace PoOlympic.Tests
                                       "Speaker_00", "Speaker_07", "E01_L3", "E19_L7" })
                 Assert.IsTrue(names.Contains(n), $"{Stadium}: {n} missing");
             var mats = st.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Where(m => m != null).Select(m => m.name).ToList();
-            Assert.IsFalse(mats.Any(m => m.StartsWith("Rings_")), "Olympic ring materials are exported (docs/LICENSING.md)");
+            Assert.IsFalse(mats.Any(m => m.StartsWith("Rings_")), "Olympic ring materials are exported");
             Assert.IsFalse(names.Contains("Cauldron_Flame") || names.Contains("Identity"), "exterior Olympic identity is exported");
             Assert.IsEmpty(st.GetComponentsInChildren<Collider>(true), "stadium must stay render-only");
         }

@@ -10,7 +10,7 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Drives one athlete from an ONNX brain at the contract's control rate (DESIGN.md §3):
+    /// Drives one athlete from an ONNX brain at the contract's control rate:
     ///   every mj_step:  write cached float64 ctrl   (the plug-in's MjActuator.OnSyncState overwrites mjData.ctrl
     ///                                                with its float32 `Control` after each step — so we re-assert)
     ///   every Nth step: read state → advance phase → build obs → infer → cache ctrl → apply disturbances
@@ -64,7 +64,7 @@ namespace PoOlympic
         [Tooltip("Pool cube slots this lane owns: a lane-local script's cube<i> is cube<cubeSlots[i]> in the scene.")]
         public int[] cubeSlots = { 0, 1, 2, 3 };
 
-        [Header("Athlete traits (DESIGN §1: per-lane stats → odds; nominal = parity)")]
+        [Header("Athlete traits (per-lane stats → odds; nominal = parity)")]
         [Tooltip("Scales this athlete's actuator force limits (training DR: effort limits x[0.85, 1.15]).")]
         public float strength = 1f;
         [Tooltip("Physics substeps (0-4) before a new ctrl reaches the actuators (mjlab XmlActuator delay).")]

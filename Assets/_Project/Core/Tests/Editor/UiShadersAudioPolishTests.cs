@@ -11,11 +11,10 @@ using UnityEngine.UIElements;
 namespace PoOlympic.Tests
 {
     /// <summary>
-    /// Verification suite for the 20-item UI/UX, Shaders &amp; Audio Polish pass:
+    /// Verification suite for the UI/UX &amp; Audio Polish pass:
     ///   1. Zero layout-thrashing CSS/USS transitions (GPU-composited properties only: scale, translate, rotate, opacity)
     ///   2. Symmetrical, clean responsive layout in both Mobile Portrait (1080x1920, Pixel9Pro) and Desktop Landscape (1920x1016)
-    ///   3. All 5 URP shaders load cleanly and obey bounded single-pass / zero-raymarch-loop budgets
-    ///   4. Bioacoustic AnimalVoiceSynth (MATT/ZOMBIE/GRANDMA/KIM), ReactiveUiAudio, and ContinuousPhysicsAudioModulator
+    ///   3. Bioacoustic AnimalVoiceSynth (MATT/ZOMBIE/GRANDMA/KIM)
     /// </summary>
     public class UiShadersAudioPolishTests
     {
@@ -128,38 +127,6 @@ namespace PoOlympic.Tests
         }
 
         [Test]
-        public void BoundedUrpShadersExistCompileAndRespectSinglePassBudget()
-        {
-            string[] shaderPaths =
-            {
-                "Assets/_Project/Environments/Shaders/TrenchGlassRefract.shader",
-                "Assets/_Project/Environments/Shaders/TrackFluidAdvect.shader",
-                "Assets/_Project/Environments/Shaders/VolumetricSmokeBillboard.shader",
-                "Assets/_Project/Environments/Shaders/AthleteRimFatigue.shader",
-                "Assets/_Project/Environments/Shaders/FinishLaserBeam.shader",
-            };
-            string[] shaderNames =
-            {
-                "PoOlympic/TrenchGlassRefract",
-                "PoOlympic/TrackFluidAdvect",
-                "PoOlympic/VolumetricSmokeBillboard",
-                "PoOlympic/AthleteRimFatigue",
-                "PoOlympic/FinishLaserBeam",
-            };
-
-            for (int i = 0; i < shaderPaths.Length; i++)
-            {
-                var shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPaths[i]) ?? Shader.Find(shaderNames[i]);
-                Assert.IsNotNull(shader, $"Shader missing: {shaderNames[i]}");
-                Assert.AreEqual(1, shader.passCount, $"{shaderNames[i]} must stay bounded to 1 pass");
-
-                string src = File.ReadAllText(Path.Combine(Application.dataPath, "..", shaderPaths[i]));
-                Assert.IsFalse(Regex.IsMatch(src, @"\b(for|while)\s*\("),
-                    $"{shaderNames[i]} must have bounded instruction count (no unbounded raymarch loops)");
-            }
-        }
-
-        [Test]
         public void AnimalVoiceSynthGeneratesDistinctSpeciesAndReactsToContinuousSimState()
         {
             Assert.AreEqual(AnimalVoiceSynth.Species.LionStag, AnimalVoiceSynth.SpeciesOf("MATT"));
@@ -189,27 +156,6 @@ namespace PoOlympic.Tests
                 }
                 rmsByAgent[a] = Mathf.Sqrt(sumSq / intense.Length);
                 Assert.Greater(rmsByAgent[a], 0.02f, $"{agents[a]} animal voice output should be audible");
-            }
-        }
-
-        [Test]
-        public void ReactiveUiAudioSynthesizesBoundedPitchedCues()
-        {
-            foreach (ReactiveUiAudio.Cue cue in Enum.GetValues(typeof(ReactiveUiAudio.Cue)))
-            {
-                var low = ReactiveUiAudio.SynthesizeCue(cue, 0.1f);
-                var high = ReactiveUiAudio.SynthesizeCue(cue, 0.9f);
-                Assert.AreEqual(low.Length, high.Length);
-                float maxAbs = 0f, diff = 0f;
-                for (int i = 0; i < low.Length; i++)
-                {
-                    Assert.IsTrue(float.IsFinite(low[i]) && float.IsFinite(high[i]));
-                    maxAbs = Mathf.Max(maxAbs, Mathf.Abs(high[i]));
-                    diff += Mathf.Abs(high[i] - low[i]);
-                }
-                Assert.Greater(maxAbs, 0.05f, $"Cue {cue} silent");
-                Assert.LessOrEqual(maxAbs, 1f);
-                Assert.Greater(diff / low.Length, 0.005f, $"Cue {cue} did not scale with continuous pitch parameter");
             }
         }
     }

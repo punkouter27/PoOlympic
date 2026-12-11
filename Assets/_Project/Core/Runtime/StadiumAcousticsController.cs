@@ -5,8 +5,8 @@ namespace PoOlympic
     /// <summary>
     /// Item #13 (Geometry-Aware Camera-Adaptive Stadium Acoustics):
     /// Morphs listener occlusion/low-pass cutoff and stadium reverb depth dynamically as
-    /// <see cref="BroadcastDirector"/> switches between distant wide bowl shots, intimate close-ups, and enclosed
-    /// venues (such as Event_TrenchCrawl's glass ceiling).
+    /// <see cref="BroadcastDirector"/> switches between distant wide bowl shots, intimate close-ups and
+    /// enclosed venues.
     /// Zero PhysX; compatible with Desktop, Android, and WebGL.
     /// </summary>
     [DefaultExecutionOrder(174)]

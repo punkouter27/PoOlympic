@@ -11,7 +11,7 @@ namespace PoOlympic.Editor
     /// </summary>
     public static class VisualBinding
     {
-        public const string MattAsset = "Assets/_Project/Agents/Characters/MATT.glb";
+        public const string MattAsset = "Assets/_Project/Agents/Characters/Matt.glb";
         public static readonly Quaternion GltfToPlugin = Quaternion.Euler(0f, 90f, 0f);
 
         [MenuItem("PoOlympic/Bind MATT Visual To Physics")]

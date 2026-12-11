@@ -17,7 +17,7 @@ namespace PoOlympic
         }
     }
 
-    /// <summary>One round of a match is over: a heat of an event, or a whole round of a bracket.</summary>
+    /// <summary>One round of a match is over: a heat of an event.</summary>
     public readonly struct RoundEndInfo
     {
         public readonly string MatchId;
@@ -56,7 +56,7 @@ namespace PoOlympic
     /// <summary>
     /// Match lifecycle hooks — onMatchStart, onRoundEnd, onMatchComplete — with no dependency on rendering, audio,
     /// scenes or frame timing: plain C# events raised synchronously by the competition logic
-    /// (<see cref="EventCompetition"/>, <see cref="BracketScheduler"/>), so headless runs and tests see exactly the
+    /// (<see cref="EventCompetition"/>), so headless runs and tests see exactly the
     /// same sequence as a watched heat. Presentation (HUD, commentary, audio) subscribes; nothing here calls it.
     ///   - listeners run in subscription order; one that throws is logged and skipped, the rest still run;
     ///   - a hook raised from inside a listener is queued and delivered after the current one (never nested), so every

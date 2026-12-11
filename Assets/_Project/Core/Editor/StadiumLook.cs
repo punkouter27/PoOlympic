@@ -21,7 +21,7 @@ namespace PoOlympic.Editor
     /// </summary>
     public static class StadiumLook
     {
-        const string ProfilePath = "Assets/_Project/Environments/Settings/StadiumLook_Volume.asset";
+        const string ProfilePath = "Assets/_Project/Data/Settings/StadiumLook_Volume.asset";
         const string SkyPath = "Assets/_Project/Environments/Materials/Sky_Stadium.mat";
         const string PrefabPath = "Assets/_Project/Environments/Prefabs/StadiumAtmosphere.prefab";
 

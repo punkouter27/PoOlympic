@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace PoOlympic.Editor
 {
-    /// <summary>Editor entry points for the parity gates (DESIGN.md §4).</summary>
+    /// <summary>Editor entry points for the parity gates.</summary>
     public static class ParityTools
     {
         public static string ParityDir => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "parity"));
