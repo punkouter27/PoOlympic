@@ -9,8 +9,17 @@ namespace PoOlympic.Tests
     /// "inference running" line; the benchmark names the hardware it measured.</summary>
     public class ShowcaseClockTests
     {
+        /// <summary>IdleClock (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void IdleClock_CountsNormalFrames()
+        public void IdleClock_CountsShortFramesOnlyAndStepsLikeADwellTimer()
+        {
+            IdleClock_CountsNormalFrames();
+            IdleClock_SkipsFramesLongerThanAQuarterSecond();
+            IdleClock_ReachesTheAttractTimeOnlyWithShortFrames();
+            IdleClock_StepIsWhatADwellTimerAdds();
+        }
+
+        void IdleClock_CountsNormalFrames()
         {
             var c = new IdleClock();
             for (int i = 0; i < 60; i++) c.Advance(1f / 60f);
@@ -19,8 +28,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(1.25f, c.Seconds, 1e-4f, "a frame of exactly 0.25 s still counts");
         }
 
-        [Test]
-        public void IdleClock_SkipsFramesLongerThanAQuarterSecond()
+        void IdleClock_SkipsFramesLongerThanAQuarterSecond()
         {
             var c = new IdleClock();
             c.Advance(0.1f);
@@ -37,8 +45,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(0f, c.Seconds);
         }
 
-        [Test]
-        public void IdleClock_ReachesTheAttractTimeOnlyWithShortFrames()
+        void IdleClock_ReachesTheAttractTimeOnlyWithShortFrames()
         {
             var c = new IdleClock();
             float idle = ShowcaseSettings.Current.idleDemoSeconds;
@@ -49,8 +56,7 @@ namespace PoOlympic.Tests
             Assert.Greater(frames, (int)(idle / 0.02f));
         }
 
-        [Test]
-        public void IdleClock_StepIsWhatADwellTimerAdds()
+        void IdleClock_StepIsWhatADwellTimerAdds()
         {
             Assert.AreEqual(0.016f, IdleClock.Step(0.016f));
             Assert.AreEqual(0f, IdleClock.Step(0.3f));

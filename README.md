@@ -13,10 +13,13 @@ Engine). No animation and no PhysX.
 - Python: `cd Training; uv sync; uv run pytest tests -q -m "not slow"`.
 - `Tab` / `F3` / a three-finger tap (or the bottom-left debug button, development builds only) opens the debug
   readout: FPS (the top FPS pill shows only then), episode reward, inference latency, curriculum stage, build version,
-  toggles for collision shapes / debug / action log, and a sim-speed benchmark button. After 30 s without input the
-  game runs itself (demo mode).
-- Player controls: the burger (or `Esc` / Android back) opens the sheet: Actions (event: pause/resume, new heat,
-  speed, replay, main menu) and Settings (audio, display, bets, weather, erase). `Space` also pauses.
+  toggles for collision shapes / debug / action log, and a sim-speed benchmark button. After 30 s without input (no
+  tap, key, mouse move or scroll, and the sheet closed) the game runs itself (demo mode).
+- Player controls: the burger (or `Esc` / Android back) opens the sheet: Actions (event: pause/resume, replay, new
+  heat, main menu, speed; new heat and main menu ask first while a heat is running) and Settings (audio, display,
+  bets, weather, erase; the line under the chips says what the last one tapped does). `Space` also pauses.
+- Lineup: tap a lane for a list of athletes to put in it; tap a roster card to put that athlete in all 8 lanes (it
+  asks first); Actions › Undo takes back the last lineup change.
 
 ## Ratings, statistics and match history
 - Elo (`Core/Runtime/AgentElo.cs` on `Competition/EloMath.cs`): K = 32, new athletes start at **1000** (owner rule
@@ -37,7 +40,11 @@ Engine). No animation and no PhysX.
 ## Match hooks, series and speed
 - `Competition/MatchLifecycle.cs`: `OnMatchStart`, `OnRoundEnd`, `OnMatchComplete`, plain C# events raised by
   `EventCompetition`, independent of rendering and audio (listener errors isolated, nested hooks queued).
-- GAUNTLET and RUN ALL end back on the menu with a FINAL STANDINGS block (top 3 and the series champion).
+- GAUNTLET and RUN ALL end back on the menu with a Series results card (`SeriesResult`, shown once: every entrant
+  ranked with series points, event wins and Elo before → after; OK or Escape dismisses it). The bottom line keeps
+  "Last series: <champion> champion". Demo series never show it.
+- Debug readout: when the match card or betting slip is open it moves into the free space beside it (compact, one
+  line per reading) and never covers them.
 - Speed (`SimSpeedController.cs`, event Actions sheet): 0.5×, 1×, 2×, 4×, plus a headless fast-forward (20×, cameras off,
   audio paused; `SetFastForward` or the `-poolympic-fastforward` command-line flag). The 5 ms physics step never
   changes; only timeScale and the per-frame catch-up budget do. Event referees still time phases per rendered frame.
@@ -71,8 +78,10 @@ roster (`MeetLineup.Roster`).
 ## Eight athletes per event
 Every event runs exactly 8 athletes, one per lane, in one heat (`EventCompetition.EntrantCount` = 8; it was 16 in
 two rows of 8 from 2026-11-12). The menu's 8 entrant slots are filled from the roster; with only 4 roster athletes
-the lanes repeat athletes, and each keeps its lane label (MATT `L<n>`, ZOMBIE `Z<n>`, GRANDMA `G<n>`, KIM `K<n>`, TONG `T<n>`), so
-two MATTs read e.g. `L2` and `L6`. All 16 catalogue events are playable, built from the 8-lane roster scenes
+the lanes repeat athletes, and each keeps its lane label, its initial and lane number (MATT `M<n>`, ZOMBIE `Z<n>`, GRANDMA
+`G<n>`, KIM `K<n>`, TONG `T<n>`), so two MATTs read e.g. `M2` and `M6`. Scenes built before 2026-12-11 call MATT `L<n>` or
+`S<n>`; `LaneNames.Relabel` fixes that at load (only the digits carry the lane for scoring). All 16 catalogue events
+are playable, built from the 8-lane roster scenes
 (`Training/assets/*8_roster*`). 16-athlete scenes are not committed: `tests/test_wide_bits.py` composes them in
 memory and `Training/tools/compose_mixed.py` regenerates one when needed.
 **Rebuild the scenes:** PoOlympic › Events › Build All 16 Playable 8-Athlete Events + Menu, then

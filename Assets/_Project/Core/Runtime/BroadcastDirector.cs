@@ -420,6 +420,8 @@ namespace PoOlympic
 
             // who is the story right now
             var hotRunner = tension != null && tension.HotDanger >= hotCutDanger ? tension.Hot : null;
+            // never cut to an athlete already out (fallen off a platform, DQ): the shot showed the platform's edge, not them
+            if (hotRunner != null && !bodies.Any(x => x.r.runner == hotRunner && !x.r.bad)) hotRunner = null;
             var w = bodies.FirstOrDefault(x => x.r.place == 1);
             if (w.t != null) winnerProxy.position = _winnerGlide.Step(w.t.position + Vector3.up * 0.2f, snap, this);
             Shot want;
@@ -506,7 +508,8 @@ namespace PoOlympic
             SetOffset(high, focusProxy, -f * 11f + Vector3.up * 7f - left * 6f);
             bool low = _hotRunner != null && _hotRunner.crawlSteering;
             var hf = _hotRunner != null ? FaceOf(_hotRunner) : f;
-            SetOffset(hot, hotProxy, hf * 3.2f + Vector3.Cross(Vector3.up, hf) * 2.8f + Vector3.up * (low ? 0.6f : 1.0f));   // front three-quarter, full body
+            // front three-quarter, full body; a crawler from 1.1 m (0.6 m skimmed the floor, which filled the frame)
+            SetOffset(hot, hotProxy, hf * 3.2f + Vector3.Cross(Vector3.up, hf) * 2.8f + Vector3.up * (low ? 1.1f : 1.0f));
             if (leaderClose != null && _closeRunner != null)
             {
                 var lf = FaceOf(_closeRunner);

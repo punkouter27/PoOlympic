@@ -41,7 +41,11 @@ namespace PoOlympic
         public List<Athlete> athletes = new();
 
         /// <summary>Roster scenes: drop the athletes LaneLineup switched off (list order stays lane order).</summary>
-        public void DropInactiveLanes() => athletes.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+        public void DropInactiveLanes()
+        {
+            athletes.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+            foreach (var x in athletes) x.name = LaneNames.Relabel(x.runner, x.name);
+        }
         [Header("Rules (= gauntlet.py)")]
         public float startSeconds = 1f, roundSeconds = 4f;
         public int rounds = 10;
@@ -221,9 +225,11 @@ namespace PoOlympic
             Debug.Log($"[GustGauntlet] heat {Attempt} seed {seed + Attempt}: winner {w.name} ({Describe(w)}) after {LiveTime:F1} s");
         }
 
+        /// <summary>"3.5 s recovery · pushed 17 cm" (total time spent recovering from gusts, lowest wins; how far the current
+        /// gust shoved them), "OUT at 25.5 s · fell" once out.</summary>
         public string Describe(Athlete a) => a.In
-            ? $"{a.total:0.0} s" + (Current == Phase.Live && a.burstAt >= 0 ? $"  {a.offset * 100f:0} cm" : "")
-            : $"OUT {a.outAt:0.0} s {(a.reason == "FELL" ? "fell" : "off")}";
+            ? $"{a.total:0.0} s recovery" + (Current == Phase.Live && a.burstAt >= 0 ? $" · pushed {a.offset * 100f:0} cm" : "")
+            : $"OUT at {a.outAt:0.0} s · {(a.reason == "FELL" ? "fell" : "off the mat")}";
 
         // IBroadcastBoard (BroadcastHud: betting window, records)
         public BoardPhase BoardState => (BoardPhase)(int)Current;

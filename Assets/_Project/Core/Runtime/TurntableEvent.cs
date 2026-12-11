@@ -34,7 +34,11 @@ namespace PoOlympic
         public List<Spinner> spinners = new();
 
         /// <summary>Roster scenes: drop the athletes LaneLineup switched off (list order stays lane order).</summary>
-        public void DropInactiveLanes() => spinners.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+        public void DropInactiveLanes()
+        {
+            spinners.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+            foreach (var x in spinners) x.name = LaneNames.Relabel(x.runner, x.name);
+        }
         [Header("Rules (= turntable.py)")]
         public float spinRate = 3.0f;
         public int turns = 3;

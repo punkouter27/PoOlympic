@@ -37,8 +37,15 @@ namespace PoOlympic.Tests
             Assert.AreEqual(1, shield.ClampedCount);
         }
 
+        /// <summary>Commentary firewall and AI provider order (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void CommentaryFirewallCachesAndEnforcesDramaAndTokenBudget()
+        public void Commentary_FirewallBudgetsAndProviderOrder()
+        {
+            CommentaryFirewallCachesAndEnforcesDramaAndTokenBudget();
+            AiCommentatorPrioritizesAzureThenGoogleGemini();
+        }
+
+        void CommentaryFirewallCachesAndEnforcesDramaAndTokenBudget()
         {
             var fw = new CommentaryFirewall(maxCacheEntries: 16, minDramaThreshold: 0.7f, tokenRefillSeconds: 10f, maxBurstTokens: 2);
             string key = CommentaryFirewall.BuildKey("Event_8", "KIM takes the lead");
@@ -77,8 +84,7 @@ namespace PoOlympic.Tests
             }
         }
 
-        [Test]
-        public void AiCommentatorPrioritizesAzureThenGoogleGemini()
+        void AiCommentatorPrioritizesAzureThenGoogleGemini()
         {
             Assert.AreEqual(AiCommentator.CloudProvider.AzureProxy,
                 AiCommentator.ResolveProvider(hasAzureProxy: true, hasAzureFoundry: true, hasGemini: true, hasLocalEdge: true));

@@ -494,8 +494,8 @@ namespace PoOlympic.Editor
 
         /// <summary>HUD lane label: the zombie's lanes read Z&lt;n&gt;, GRANDMA's G&lt;n&gt; (roster prefixes Z&lt;k&gt;_ / G&lt;k&gt;_),
         /// MATT keeps the event's own label.</summary>
-        static string LaneLabel(string label, PolicyRunner r) =>
-            r.athletePrefix.StartsWith("Z") || r.athletePrefix.StartsWith("G") || r.athletePrefix.StartsWith("K") || r.athletePrefix.StartsWith("T") ? r.athletePrefix.Substring(0, 1) + label.Substring(1) : label;
+        /// <summary>The athlete's initial + the lane number ("M3", "Z3"): the letter on its chip (LaneNames).</summary>
+        static string LaneLabel(string label, PolicyRunner r) => LaneNames.Relabel(r, label);
 
         static string BrainsLabel(string brainFile) =>
             $"v0 · {Path.GetFileNameWithoutExtension(brainFile)} + " +

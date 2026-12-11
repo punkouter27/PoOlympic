@@ -215,9 +215,12 @@ namespace PoOlympic
         {
             var t = Load();
             if (t.series == 0) return "";
+            // every roster athlete, also one the demo has not drawn yet (TONG was missing from the line)
+            foreach (var body in MeetLineup.Roster)
+                if (!t.rows.Exists(r => r.body == body)) t.rows.Add(new Row { body = body });
             var rows = t.rows.OrderByDescending(r => r.wins).ToList();
-            return $"Season · {t.series} series · wins " + string.Join(" · ", rows.Select(r => $"{r.body} {r.wins}")) +
-                   " · pts/event " + string.Join(" · ", rows.Select(r => $"{r.body} {(r.laneEvents > 0 ? (float)r.points / r.laneEvents : 0f):0.0}"));
+            return $"Demo season ({t.series} series) · series wins " + string.Join(" · ", rows.Select(r => $"{r.body} {r.wins}")) +
+                   " · average points per event " + string.Join(" · ", rows.Where(r => r.laneEvents > 0).Select(r => $"{r.body} {(float)r.points / r.laneEvents:0.0}"));
         }
 
         public static void Reset() { PlayerPrefs.DeleteKey(Key); PlayerPrefs.Save(); }
@@ -314,6 +317,19 @@ namespace PoOlympic
                 if (dev is Pointer p && (held ? p.press.isPressed : p.press.wasPressedThisFrame)) return true;
                 if (dev is Keyboard k && (held ? k.anyKey.isPressed : k.anyKey.wasPressedThisFrame)) return true;
                 if (dev is Gamepad g && (held ? g.buttonSouth.isPressed : g.buttonSouth.wasPressedThisFrame)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A mouse / pen moving or a scroll wheel turning on any device this frame: someone reading the menu on a
+        /// desktop moves the mouse without clicking, which keeps the idle demo away. Not used to leave a running demo
+        /// (a nudged mouse should not end it): that stays a press.</summary>
+        public static bool PointerActivity()
+        {
+            foreach (var dev in InputSystem.devices)
+            {
+                if (dev is Pointer p && p.delta.ReadValue().sqrMagnitude > 0.01f) return true;
+                if (dev is Mouse m && m.scroll.ReadValue().sqrMagnitude > 0.01f) return true;
             }
             return false;
         }

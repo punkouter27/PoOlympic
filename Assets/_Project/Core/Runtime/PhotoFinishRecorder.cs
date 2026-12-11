@@ -30,13 +30,18 @@ namespace PoOlympic
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         public Texture2D StripTexture { get; private set; }
-        public bool HasCapture => _columnsWritten > 8;
+        /// <summary>A strip worth showing: enough columns, and an athlete drawn near the line in at least one of them
+        /// (the 256 columns can run out before anyone reaches the line when the leader falls there, which left an
+        /// empty strip on the match card).</summary>
+        public bool HasCapture => _columnsWritten > 8 && _drewAthlete;
         public bool Capturing { get; private set; }
         public float WetLevel { get; private set; }
         public float ClosestMarginSeconds { get; private set; } = float.NaN;
 
         Color32[] _pixels;
         int _columnsWritten;
+        bool _drewAthlete;
+        TrackRaceEvent.Phase _lastPhase = TrackRaceEvent.Phase.Ready;
         float _finishX;
         float _sign = 1f;
         MaterialPropertyBlock _mpb;
@@ -80,6 +85,7 @@ namespace PoOlympic
                 for (int x = 0; x < stripWidth; x++) _pixels[y * stripWidth + x] = div;
             }
             _columnsWritten = 0;
+            _drewAthlete = false;
             ClosestMarginSeconds = float.NaN;
             StripTexture.SetPixels32(_pixels);
             StripTexture.Apply(false);
@@ -114,6 +120,7 @@ namespace PoOlympic
                     (byte)(baseC.g * a / 255),
                     (byte)(baseC.b * a / 255),
                     255);
+                _drewAthlete = true;
                 int y0 = lane * band + 1;
                 int y1 = Mathf.Min(stripHeight - 1, (lane + 1) * band - 1);
                 for (int y = y0; y <= y1; y++) _pixels[y * stripWidth + col] = c;
@@ -154,9 +161,13 @@ namespace PoOlympic
         void UpdateCapture()
         {
             if (race == null || race.runners == null || race.runners.Count == 0) return;
-            if (race.Current == TrackRaceEvent.Phase.Ready)
+            // a new heat starts: wipe the last strip. Not on Ready itself: a finished single event (or gauntlet stage)
+            // sits in Ready behind its match card, and the card shows this very texture (it went blank under it)
+            var phase = race.Current;
+            if (phase != TrackRaceEvent.Phase.Ready && _lastPhase == TrackRaceEvent.Phase.Ready && _columnsWritten > 0) ClearStrip();
+            _lastPhase = phase;
+            if (phase == TrackRaceEvent.Phase.Ready)
             {
-                if (_columnsWritten > 0) ClearStrip();
                 Capturing = false;
                 return;
             }

@@ -12,7 +12,7 @@ namespace PoOlympic.Tests
 {
     /// <summary>
     /// The whole loop in Play mode, driven through the buttons a player taps:
-    ///   menu → PLAY → heat → result → match card (Places / Telemetry) → OK → menu
+    ///   menu (a finished series: its results card → OK) → PLAY → heat → result → match card (Places / Telemetry) → OK → menu
     ///   menu → another event → PLAY → result → sheet: New heat → second heat → sheet: Pause (PAUSED) → Resume →
     ///   Pause → sheet: Main menu → menu (not frozen: a pause never survives a scene load)
     /// Fails on a dead end (every wait has a limit), a load that is dropped or hangs, and on any error, exception or
@@ -45,15 +45,26 @@ namespace PoOlympic.Tests
         {
             Application.logMessageReceived -= OnLog;
             GameSettings.SimSpeed = 1f;
+            MeetLineup.LastSeries = null;
             _elo?.Dispose();
         }
 
         [UnityTest, Timeout(900000)]
         public IEnumerator Menu_Heat_Result_AndBack_Twice()
         {
-            // ---- lap 1: the first event, out through the match card
+            // ---- a series just finished: the menu opens on its results card; OK dismisses it for good
+            MeetLineup.LastSeries = SeriesResult.Build(SeriesResult.GauntletMode, 2, MeetLineup.Roster, new[] { 18, 16, 12, 10, 4 },
+                new[] { 1, 1, 0, 0, 0 }, _ => 1000f, _ => 1000f);
             yield return Menu(first: true);
             var menu = Find<MainMenuController>();
+            var menuRoot = menu.GetComponent<UIDocument>().rootVisualElement;
+            Assert.IsTrue(menu.SeriesCardShown && HudLayoutAudit.Shown(menuRoot.Q(className: "sr-card")), "no series results card on the menu");
+            Click(Button(menuRoot, "OK"));
+            yield return null;
+            Assert.IsFalse(menu.SeriesCardShown, "OK did not dismiss the series results card");
+            Assert.IsNull(MeetLineup.LastSeries, "the series result survived OK (it would show again)");
+
+            // ---- lap 1: the first event, out through the match card
             Assert.Greater(menu.events.Count, 1, "the menu needs two playable events for this loop");
             yield return PlayEvent(0);
             var hud = Find<BroadcastHud>();
@@ -91,7 +102,7 @@ namespace PoOlympic.Tests
             Assert.IsFalse(BroadcastHud.Paused, "the sheet's Resume did not resume");
             Assert.Greater(Time.timeScale, 0f, "resumed but still frozen");
             yield return Sheet(hud, "Pause");                       // leave while paused: the menu must not load frozen
-            yield return Sheet(hud, "Main menu");
+            yield return SheetConfirm(hud, "Main menu", "Yes, leave");   // a heat is live: the sheet asks first
             yield return Menu(first: false);
 
             Assert.IsFalse(BroadcastHud.Paused, "the pause survived the load");
@@ -141,6 +152,24 @@ namespace PoOlympic.Tests
             Click(item);
             yield return null;
             Assert.IsFalse(hud.Anchors.SheetOpen, $"the sheet stayed open after '{label}'");
+        }
+
+        /// <summary>An action that asks first while a heat is live: the sheet comes back with the question; `yes`
+        /// answers it.</summary>
+        IEnumerator SheetConfirm(BroadcastHud hud, string label, string yes)
+        {
+            Click(hud.Anchors.MenuButton);
+            yield return null;
+            var item = hud.Frame.Query<Button>(className: "ha-sheet-item").ToList().FirstOrDefault(b => b.text.StartsWith(label));
+            Assert.IsNotNull(item, $"no '{label}' in the sheet");
+            Click(item);
+            yield return null;
+            Assert.IsTrue(hud.Anchors.SheetOpen, $"'{label}' mid-heat did not ask first");
+            var answer = hud.Frame.Query<Button>(className: "ha-sheet-item").ToList().FirstOrDefault(b => b.text.StartsWith(yes));
+            Assert.IsNotNull(answer, $"no '{yes}' after '{label}'");
+            Click(answer);
+            yield return null;
+            Assert.IsFalse(hud.Anchors.SheetOpen, $"the sheet stayed open after '{yes}'");
         }
 
         // ------------------------------------------------------------------------------------------ helpers

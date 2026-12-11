@@ -35,7 +35,11 @@ namespace PoOlympic
         public List<Racer> racers = new();
 
         /// <summary>Roster scenes: drop the athletes LaneLineup switched off (list order stays lane order).</summary>
-        public void DropInactiveLanes() => racers.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+        public void DropInactiveLanes()
+        {
+            racers.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+            foreach (var x in racers) x.name = LaneNames.Relabel(x.runner, x.name);
+        }
         [Header("Rules (= crab.py)")]
         public float distance = 20f;
         public float sideSpeed = 1.2f;

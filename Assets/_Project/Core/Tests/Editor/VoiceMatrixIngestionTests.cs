@@ -12,8 +12,16 @@ namespace PoOlympic.Tests
         const string Root = CharacterVoiceManifest.Root;
 
         // ============================================================================================ matrix
+        /// <summary>The 5 x 5 matrix: tiers, cells, file names (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void Magnitude_MapsToTiersByEqualFifths()
+        public void Matrix_TiersCellsAndNames()
+        {
+            Magnitude_MapsToTiersByEqualFifths();
+            Cells_AreTwentyFiveAndRoundTrip();
+            Names_AreDeterministicAndStrict();
+        }
+
+        void Magnitude_MapsToTiersByEqualFifths()
         {
             Assert.AreEqual(1, VoiceMatrix.Tier(0f));
             Assert.AreEqual(1, VoiceMatrix.Tier(0.199f));
@@ -36,8 +44,7 @@ namespace PoOlympic.Tests
             for (float m = 0f; m <= 1f; m += 0.001f) { int t = VoiceMatrix.Tier(m); Assert.GreaterOrEqual(t, last); last = t; }
         }
 
-        [Test]
-        public void Cells_AreTwentyFiveAndRoundTrip()
+        void Cells_AreTwentyFiveAndRoundTrip()
         {
             Assert.AreEqual(25, VoiceMatrix.CellCount);
             CollectionAssert.AreEqual(new[] { "Angry", "Happy", "Hurt", "Insult", "Celebrate" }, VoiceMatrix.Emotions.Select(e => e.ToString()));
@@ -53,8 +60,7 @@ namespace PoOlympic.Tests
             Assert.IsTrue(seen.All(x => x));
         }
 
-        [Test]
-        public void Names_AreDeterministicAndStrict()
+        void Names_AreDeterministicAndStrict()
         {
             Assert.AreEqual("VOX_Matt_Angry_03", VoiceMatrix.AssetName(VoiceMatrix.Prefix.VOX, "MATT", CharacterEmotion.Angry, 3));
             Assert.AreEqual("SFX_Grandma_Celebrate_05", VoiceMatrix.AssetName(VoiceMatrix.Prefix.SFX, "grandma", CharacterEmotion.Celebrate, 5));
@@ -88,8 +94,15 @@ namespace PoOlympic.Tests
             return x;
         }
 
+        /// <summary>Loudness meter (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void Meter_MatchesTheBs1770ReferenceTone()
+        public void Meter_MatchesBs1770AndFindsTheTruePeak()
+        {
+            Meter_MatchesTheBs1770ReferenceTone();
+            Meter_TruePeakFindsTheInterSamplePeak();
+        }
+
+        void Meter_MatchesTheBs1770ReferenceTone()
         {
             // BS.1770: a 0 dBFS 997 Hz sine in one channel reads −3.01 LKFS; −6 dB reads −9.03
             Assert.AreEqual(-3.01, LoudnessMeter.IntegratedLufs(new[] { Sine(997, 1.0, 3) }, 48000), 0.05);
@@ -106,8 +119,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(-9.03, LoudnessMeter.IntegratedLufs(new[] { Sine(997, 0.5, 0.25) }, 48000), 0.2);
         }
 
-        [Test]
-        public void Meter_TruePeakFindsTheInterSamplePeak()
+        void Meter_TruePeakFindsTheInterSamplePeak()
         {
             // fs/4 sine at 45°: every sample is ±0.707 (−3 dBFS) but the waveform peaks at 1.0 (0 dBTP)
             var x = Sine(12000, 1.0, 0.5, 48000, Math.PI / 4);
@@ -126,8 +138,15 @@ namespace PoOlympic.Tests
 
         static byte[] Wav(float[] mono, int rate = 48000, int bits = 16) => AudioIngestion.WriteWav(new[] { mono }, rate, bits);
 
+        /// <summary>Ingestion rules (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void Rules_AcceptACompliantFile()
+        public void Rules_AcceptACompliantFileAndRejectEachViolation()
+        {
+            Rules_AcceptACompliantFile();
+            Rules_RejectEachViolationWithAReason();
+        }
+
+        void Rules_AcceptACompliantFile()
         {
             var r = AudioIngestion.Check($"{Root}/Matt/VOX_Matt_Angry_03.wav", Wav(AtLufs(-16)));
             Assert.IsTrue(r.Ok, r.ToString());
@@ -137,8 +156,7 @@ namespace PoOlympic.Tests
             Assert.IsTrue(AudioIngestion.Check($"{Root}/Kim/SFX_Kim_Hurt_05.wav", Wav(AtLufs(-15.2), bits: 24)).Ok, "24-bit, within ±1 LU");
         }
 
-        [Test]
-        public void Rules_RejectEachViolationWithAReason()
+        void Rules_RejectEachViolationWithAReason()
         {
             string ok = $"{Root}/Matt/VOX_Matt_Angry_03.wav";
             string Why(string path, byte[] bytes) => string.Join("; ", AudioIngestion.Check(path, bytes).Errors);

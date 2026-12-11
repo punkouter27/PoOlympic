@@ -34,8 +34,16 @@ namespace PoOlympic.Tests
             Assert.Greater(ambDay, ambCer);
         }
 
+        /// <summary>Photo-finish strip, telemetry and highlight-clip exports (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void PhotoFinishRecorderWritesSlicesWithoutError()
+        public void Exporters_PhotoFinishStripTelemetryAndHighlightClip()
+        {
+            PhotoFinishRecorderWritesSlicesWithoutError();
+            TelemetryExporterBookmarksPeakTensionAndEmitsJsonl();
+            HighlightClipExporterWritesPhotoFinishCardTelemetryAndReplayMeta();
+        }
+
+        void PhotoFinishRecorderWritesSlicesWithoutError()
         {
             var go = new GameObject("pf_test");
             try
@@ -48,6 +56,11 @@ namespace PoOlympic.Tests
                 for (int i = 0; i < 12; i++)
                     pf.RecordSlice(new[] { 0.5f - i * 0.08f, 0.7f - i * 0.08f, 1.2f }, markFinishLine: i == 6);
                 Assert.IsTrue(pf.HasCapture);
+
+                // nobody within reach of the line in any column: no strip for the match card
+                pf.ClearStrip();
+                for (int i = 0; i < 12; i++) pf.RecordSlice(new[] { 2f, 2.2f, 1.9f }, markFinishLine: false);
+                Assert.IsFalse(pf.HasCapture, "an empty strip is not a capture");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
@@ -86,8 +99,15 @@ namespace PoOlympic.Tests
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
+        /// <summary>Biomechanics limits and live odds (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void BioLimitsRunnerMatchesPythonBiomechFormulas()
+        public void Biomech_BioLimitsMatchPythonAndLiveOddsNormalize()
+        {
+            BioLimitsRunnerMatchesPythonBiomechFormulas();
+            LiveOddsEngineProbabilitiesNormalizeAndFavorLeader();
+        }
+
+        void BioLimitsRunnerMatchesPythonBiomechFormulas()
         {
             // Python biomech.py: fatigue_step(0.0, 0.25, 1.0) -> (0.25/0.25)^2 / 10.0 = 0.1
             Assert.AreEqual(0.1, BioLimitsRunner.FatigueStep(0.0, 0.25, 1.0), 1e-9);
@@ -107,8 +127,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(5, BioLimitsRunner.GroupOf("ankle_y_l"));
         }
 
-        [Test]
-        public void LiveOddsEngineProbabilitiesNormalizeAndFavorLeader()
+        void LiveOddsEngineProbabilitiesNormalizeAndFavorLeader()
         {
             var signals = new List<LiveOddsEngine.LaneSignal>
             {
@@ -187,8 +206,7 @@ namespace PoOlympic.Tests
             finally { LocalRivalryCommentator.ClearAll(); }
         }
 
-        [Test]
-        public void TelemetryExporterBookmarksPeakTensionAndEmitsJsonl()
+        void TelemetryExporterBookmarksPeakTensionAndEmitsJsonl()
         {
             var go = new GameObject("telemetry_test");
             try
@@ -211,8 +229,7 @@ namespace PoOlympic.Tests
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
-        [Test]
-        public void HighlightClipExporterWritesPhotoFinishCardTelemetryAndReplayMeta()
+        void HighlightClipExporterWritesPhotoFinishCardTelemetryAndReplayMeta()
         {
             var go = new GameObject("highlight_export_test");
             string tmpDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PoOlympicHighlightTest_" + Guid.NewGuid().ToString("N"));

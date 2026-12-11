@@ -199,19 +199,50 @@ namespace PoOlympic
             _match = Add(_frame, "bh-overlay", "bh-match");
             _match.style.display = DisplayStyle.None;
             _matchOver = false;
+            _anchors.DebugAvoid.Add(_slip);                // the debug readout docks beside these, never over them
+            _anchors.DebugAvoid.Add(_match);
 
             if (tension != null) { tension.NearFall -= OnNearFall; tension.NearFall += OnNearFall; tension.Save -= OnSave; tension.Save += OnSave; }
         }
 
+        /// <summary>The sheet's Actions: Pause / Resume first (the safe, common one), Replay, then the ones that throw
+        /// the race away — New heat and Main menu ask first while a heat is running (one stray tap used to end it).</summary>
         IEnumerable<(string, Action)> MenuItems()
         {
-            yield return ("New heat", Restart);
+            var confirm = _confirm;
+            _confirm = null;                                     // shown once: the menu button opens the normal actions
+            if (confirm != null)
+            {
+                yield return (confirm.Value.question, confirm.Value.act);
+                yield return ("No, keep watching", () => { });
+                yield break;
+            }
             if (!DemoMode.Active && !_replay.Playing) yield return (Paused ? "Resume" : "Pause", () => TogglePause());
+            if (CanReplay) yield return ("Replay the finish", StartReplay);
+            yield return ("New heat", () => AskFirst("Yes, restart the heat (this race is lost)", Restart));
             if (MeetLineup.MenuAvailable)
                 yield return (MeetSeries.Active ? "Main menu (stops the series)" : Gauntlet.Active ? "Main menu (ends the gauntlet)" : "Main menu",
-                    () => { if (MeetSeries.Active) MeetSeries.Stop(); else { Gauntlet.Abandon(); MeetLineup.ReturnToMenu(); } });
+                    () => AskFirst("Yes, leave for the main menu (this race is lost)", LeaveToMenu));
             if (!DemoMode.Active) yield return ($"Speed: {GameSettings.SpeedLabel}  (tap to change)", GameSettings.NextSpeed);
-            if (CanReplay) yield return ("Replay the finish", StartReplay);
+        }
+
+        (string question, Action act)? _confirm;
+
+        /// <summary>While a heat is live (paused or not) the sheet asks before `act`; otherwise (ready, result, demo) it runs.</summary>
+        void AskFirst(string question, Action act)
+        {
+            if (B != null && B.BoardState == BoardPhase.Live && !DemoMode.Active)
+            {
+                _confirm = (question, act);
+                _anchors.ShowTab(HudAnchors.ActionsTab);
+            }
+            else act();
+        }
+
+        static void LeaveToMenu()
+        {
+            if (MeetSeries.Active) MeetSeries.Stop();
+            else { Gauntlet.Abandon(); MeetLineup.ReturnToMenu(); }
         }
 
         /// <summary>"Event 5 · …" (the scene's canonical event number) → "Event 03 · …", the number the menu's tile shows
@@ -449,6 +480,7 @@ namespace PoOlympic
             }
             // winner banner only for a moment: the result now lives in the standings, the game stays visible
             _banner.text = Paused ? "PAUSED" : _replay.Playing ? "" : _slipOpen || (result && Time.unscaledTime - _resultSince > winnerBannerSeconds) ? "" : b.Banner;
+            _banner.EnableInClassList("bh-banner--on", !string.IsNullOrEmpty(_banner.text));   // a backdrop behind the words
             if (_replay.Playing) _anchors.Sub.text = $"REPLAY {InstantReplay.Speed:0.#}× · tap the picture to skip";
             // footage: the live phase and the first moments after the line
             var lead = rows.Count > 0 ? rows[0].runner : null;
@@ -467,6 +499,9 @@ namespace PoOlympic
             if (_matchOver && held && (_podium == null || !_podium.Busy)) _match.style.display = DisplayStyle.Flex;
             if (_matchOver && _replay.Playing) _match.style.display = DisplayStyle.None;
             bool card = _match.resolvedStyle.display == DisplayStyle.Flex;
+            // the match card lists every place: the standings above it would repeat them (and, in landscape, the card
+            // overlapped their last row), so they step aside while it is up
+            _frame.EnableInClassList("bh-card-open", card);
 
             _replayButton?.SetEnabled(CanReplay);
             _primary.style.display = result && !card ? DisplayStyle.Flex : DisplayStyle.None;   // the card has its own OK
@@ -679,8 +714,10 @@ namespace PoOlympic
                     won ? $"Bet on {Short(_bet, rows)} @ {Odds.Format(_betOdds)} pays {pay} coins!" : $"Bet on {Short(_bet, rows)} lost ({Wallet.Stake} coins)");
                 _pbp.Add(won ? $"Bet won: +{pay} coins" : "Bet lost");
             }
-            if (winner.name != null) _pbp.Add($"{winner.name} wins — {winner.result}");
-            if (winner.name != null && screens != null) screens.Banner($"{winner.name} WINS", 4f);
+            // a heat nobody finished (everyone DNF / fell) has a first place but no winner: say so
+            bool hasWinner = b.TryWinningMark(out _, out _, out _);
+            if (winner.name != null) _pbp.Add(hasWinner ? $"{winner.name} wins — {winner.result}" : $"No finisher — {winner.name} places first ({winner.result})");
+            if (winner.name != null && screens != null) screens.Banner(hasWinner ? $"{winner.name} WINS" : "NO FINISHER", 4f);
             if (MeetSeries.Active && !EventCompetition.CurrentHeatScored)
             {
                 EventCompetition.ScoreHeat(rows.Select(r => (r.name, r.place)));
@@ -755,14 +792,14 @@ namespace PoOlympic
                 if (r.place >= 1 && r.place <= 3) row.AddToClassList("bh-row-" + medal[r.place - 1]);
                 row.EnableInClassList("bh-row-bad", r.bad);
 
-                // the same athlete, by the numbers: top speed · peak power · lowest brain confidence · how tired
+                // the same athlete, by the numbers: top speed · peak power · lowest balance (brain confidence) · how tired
                 var t = Telemetry(r.runner);
                 var stats = Add(telemetryRows, "bh-row");
                 Chip(AddLabel(stats, "bh-c-chip", ""), r.runner);
                 AddLabel(stats, "bh-c-name", r.name);
                 AddLabel(stats, "bh-c-result", t == null || !t.Ready ? "no telemetry"
                     : $"{t.PeakSpeedMps:0.0} m/s · {t.PeakPowerW:N0} W" +
-                      (float.IsNaN(t.Confidence) ? "" : $" · conf {t.MinConfidence * 100f:0}%") + $" · tired {t.Fatigue * 100f:0}%");
+                      (float.IsNaN(t.Confidence) ? "" : $" · lowest balance {t.MinConfidence * 100f:0}%") + $" · tired {t.Fatigue * 100f:0}%");
                 stats.EnableInClassList("bh-row-bad", r.bad);
             }
             if (eventNumber > 0 && Records.TryGet(eventNumber, out _, out var record))
@@ -808,7 +845,7 @@ namespace PoOlympic
             bool has = b.TryWinningMark(out var v, out var lower, out var text);
             if (has) rank = Records.Submit(eventNumber, v, lower, text, winner.name ?? "", Body(winner.runner), b.Heat + 1);
             var top = Records.Top(eventNumber);
-            string holder = top.Count == 0 ? "" : top[0].holder + (string.IsNullOrEmpty(top[0].body) ? "" : $" · {top[0].body}");
+            string holder = top.Count == 0 ? "" : Records.Holder(top[0]) + (string.IsNullOrEmpty(top[0].body) ? "" : $" · {top[0].body}");
             AddLabel(line, "bh-wr-mark", top.Count == 0 ? "no mark yet" : top[0].mark);
             AddLabel(line, "bh-wr-who", holder);
             var tag = AddLabel(line, "bh-wr-tag", rank == 1 ? "NEW RECORD!" : rank > 1 ? $"#{rank} ALL-TIME" : "");
@@ -857,6 +894,7 @@ namespace PoOlympic
             Add(_story, "bh-story-gap");
             _sSpeed = AddLabel(_story, "bh-story-val", "—");
             _sPower = AddLabel(_story, "bh-story-val", "—");
+            _sPower.style.display = DisplayStyle.None;          // watts mean little to a viewer: the Telemetry tab keeps them
             _sTired = AddLabel(_story, "bh-story-val", "");
             var conf = Add(_story, "bh-story-conf");
             _sConf = AddLabel(conf, "bh-story-val", "—");
@@ -878,12 +916,13 @@ namespace PoOlympic
                 _storyPhase = b.BoardState;
                 PolicyRunner who;
                 string tag;
-                if (b.BoardState == BoardPhase.Result) { who = rows.FirstOrDefault(r => r.place == 1).runner; tag = "WINNER"; }
+                if (b.BoardState == BoardPhase.Result) { who = rows.FirstOrDefault(r => r.place == 1).runner; tag = b.TryWinningMark(out _, out _, out _) ? "WINNER" : "1ST"; }
                 else
                 {
                     who = _director != null && _director.Subject != null ? _director.Subject
                         : tension != null && tension.Leader != null ? tension.Leader : rows.FirstOrDefault(r => !r.bad).runner;
-                    tag = _director != null && _director.Current == BroadcastDirector.Shot.Hot ? "IN TROUBLE"
+                    // the hot shot is about balance, not the race: "WOBBLING" (was IN TROUBLE, which read odd on the leader)
+                    tag = _director != null && _director.Current == BroadcastDirector.Shot.Hot ? "WOBBLING"
                         : b.BoardState == BoardPhase.Live ? "LEADER" : "READY";
                 }
                 var t = Telemetry(who);
@@ -903,14 +942,15 @@ namespace PoOlympic
                     _storyName.tooltip = Body(who);
                     string rec = t.RecoveryStage;
                     _storyTag.text = !string.IsNullOrEmpty(rec) ? rec : tag;
-                    _storyTag.EnableInClassList("bh-story-tag-hot", tag == "IN TROUBLE" || !string.IsNullOrEmpty(rec));
+                    _storyTag.EnableInClassList("bh-story-tag-hot", tag == "WOBBLING" || !string.IsNullOrEmpty(rec));
                     _sSpeed.text = $"{t.SpeedMps:0.0} m/s";
                     _sPower.text = $"{t.PowerW:N0} W";
                     // tiredness only once it tells something (as the confidence column): a fresh athlete shows nothing
                     _sTired.text = t.Fatigue >= 0.2f ? $"tired {t.Fatigue * 100f:0}%" : "";
                     _sTired.style.color = Sparkline.ColorOf(1f - t.Fatigue);
                     bool hasConf = !float.IsNaN(t.Confidence);
-                    _sConf.text = hasConf ? $"{t.Confidence * 100f:0}%" : "—";
+                    _sConf.text = hasConf ? $"balance {t.Confidence * 100f:0}%" : "—";
+                    _sConf.tooltip = "How sure the athlete's brain is of its next move: low means a fall may be coming";
                     _sConf.style.color = hasConf ? Sparkline.ColorOf(t.Confidence) : Sparkline.Muted;
                     _storySpark.SetValues(t.ConfidenceHistory);
                 }
@@ -932,10 +972,9 @@ namespace PoOlympic
 
         void OnNearFall(PolicyRunner r)
         {
-            var t = Telemetry(r);
             string name = NameOf(r);
             if (name == null) return;
-            _pbp.Add(t != null && !float.IsNaN(t.Confidence) ? $"{name} is wobbling — brain confidence {t.Confidence * 100f:0}%!" : $"{name} is wobbling!");
+            _pbp.Add($"{name} is wobbling!");
         }
 
         void OnSave(PolicyRunner r) { var n = NameOf(r); if (n != null) _pbp.Add($"What a save by {n}!"); }

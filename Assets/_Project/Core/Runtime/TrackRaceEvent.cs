@@ -63,7 +63,11 @@ namespace PoOlympic
         public List<Runner> runners = new();
 
         /// <summary>Roster scenes: drop the athletes LaneLineup switched off (list order stays lane order).</summary>
-        public void DropInactiveLanes() => runners.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+        public void DropInactiveLanes()
+        {
+            runners.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+            foreach (var x in runners) x.name = LaneNames.Relabel(x.runner, x.name);
+        }
         [Header("Rules (= track.py MODES)")]
         public float distance = 30f;
         public float commandSpeed = 3.8f;
@@ -446,14 +450,19 @@ namespace PoOlympic
                                         .ThenByDescending(r => r.status == "DNF" ? Mathf.Min(r.x, distance) : 0f),
                 Mode.Steeplechase => runners.OrderBy(r => r.status == "FINISHED" ? 0 : 1).ThenBy(r => r.status == "FINISHED" ? r.scoreS : 0f).ThenBy(r => r.finishS),
                 Mode.Terminal => runners.OrderBy(r => r.status == "FELL" ? 1 : 0).ThenByDescending(r => r.peakMps),
-                _ => runners.OrderBy(r => r.status == "FINISHED" ? 0 : 1).ThenBy(r => r.finishS),   // Dash, Inverted, Resurrection, Ramp
+                // Dash, Inverted, Resurrection, Ramp: finishers by time, then the rest by how far they got (a heat nobody
+                // finished was ranked by lane number: lane 1 took the points and the rating), a DQ after a DNF
+                _ => runners.OrderBy(r => r.status == "FINISHED" ? 0 : r.status == "DQ" ? 2 : 1)
+                            .ThenBy(r => r.status == "FINISHED" ? r.finishS : 0f)
+                            .ThenByDescending(r => r.status == "FINISHED" ? 0f : Mathf.Min(r.x, distance)),
             };
             int p = 1;
             foreach (var r in order) r.place = p++;
             Current = Phase.Result;
             PhaseTime = 0;
             var w = runners.First(r => r.place == 1);
-            Debug.Log($"[TrackRace] {mode} heat {Attempt} seed {seed + Attempt}: winner {w.name} ({Describe(w)}) after {LiveTime:F1} s");
+            Debug.Log($"[TrackRace] {mode} heat {Attempt} seed {seed + Attempt}: " +
+                      (TryWinningMark(out _, out _, out _) ? "winner" : "no finisher, first") + $" {w.name} ({Describe(w)}) after {LiveTime:F1} s");
         }
 
         public string Describe(Runner r) => Mark(r) + (r.falls == 0 ? "" : r.down ? " · still down" : r.falls == 1 ? " · got up" : $" · got up ×{r.falls}");

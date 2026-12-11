@@ -109,8 +109,12 @@ namespace PoOlympic.Tests
             }
         }
 
-        [TestCaseSource(nameof(BuildScenes))]
-        public void BuildSceneIsWhole(string path)
+        /// <summary>Every enabled build scene in one test (the EditMode suite is capped at 100 runner cases); every broken
+        /// scene is named.</summary>
+        [Test]
+        public void BuildScenesAreWhole() => Sweep.Each(BuildScenes(), p => p, BuildSceneIsWhole);
+
+        void BuildSceneIsWhole(string path)
         {
             Assert.IsTrue(File.Exists(path), "in Build Settings but not on disk");
             var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);

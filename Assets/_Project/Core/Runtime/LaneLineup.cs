@@ -6,6 +6,31 @@ using UnityEngine;
 
 namespace PoOlympic
 {
+    /// <summary>
+    /// Lane tags: the athlete's initial + the lane number (M3, Z4, G5, K6, T7), the letter on its chip everywhere (HUD,
+    /// results, records). Scenes built before 2026-12-11 named MATT's lanes per event (L3 on the tracks, S3 on the
+    /// turntable and in the gust gauntlet), so the same athlete read M, L or S: <see cref="Relabel"/> fixes them at load.
+    /// Only the digits carry the lane (Gauntlet.LaneOf), so scoring does not depend on the letter.
+    /// </summary>
+    public static class LaneNames
+    {
+        /// <summary>"G8" for GRANDMA in lane 8; an empty slot (BYE) reads "–8".</summary>
+        public static string Tag(string athlete, int lane) =>
+            AgentElo.IsBye(athlete) ? $"–{lane}" : $"{char.ToUpperInvariant(athlete[0])}{lane}";
+
+        /// <summary>A scene's lane name ("L3", "S3") with the runner's own initial ("M3"); any other name is kept.</summary>
+        public static string Relabel(PolicyRunner r, string name) => r == null ? name : Relabel(name, Odds.BodyOf(r));
+
+        /// <summary>The same with the athlete's name: also mends labels saved before lanes carried the initial (a record
+        /// held by "L4" whose body is MATT reads "M4").</summary>
+        public static string Relabel(string name, string athlete)
+        {
+            if (string.IsNullOrEmpty(athlete) || string.IsNullOrEmpty(name) || name.Length < 2 || !char.IsLetter(name[0])) return name;
+            for (int i = 1; i < name.Length; i++) if (!char.IsDigit(name[i])) return name;
+            return char.ToUpperInvariant(athlete[0]) + name.Substring(1);
+        }
+    }
+
     /// <summary>An event whose lane list can drop the athletes LaneLineup switched off (roster scenes).</summary>
     public interface ILaneRoster
     {

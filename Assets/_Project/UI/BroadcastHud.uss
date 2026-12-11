@@ -143,6 +143,13 @@
 .bh-card-line { font-size: var(--po-text); color: var(--po-soft); padding: 0 var(--po-s6); margin-top: var(--po-s4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bh-card-good { font-size: var(--po-text-em); color: var(--po-green); padding: 0 var(--po-s6); margin-top: var(--po-s4); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 
+/* the match card is up: it lists every place, so the standings above it step aside (no repeat, no overlap) */
+.bh-card-open .bh-standings { display: none; }
+/* ...so the card can sit higher (the landscape card ran into the bottom dock), and the live athlete strip, which
+   would keep describing a heat that is over, steps aside too */
+.bh-card-open .bh-overlay { top: 12%; }
+.bh-card-open .bh-story { display: none; }
+
 /* ---------- banner (countdown / GO / the winner for a moment) ---------- */
 .bh-banner {
     -unity-text-align: middle-center;
@@ -154,6 +161,13 @@
     transition-property: scale, opacity;
     transition-duration: 0.18s;
     transition-timing-function: ease-out-cubic;
+}
+/* with words on it: a dark pill behind them, so the countdown / PAUSED reads over any picture */
+.bh-banner--on {
+    align-self: center;
+    padding: var(--po-s10) var(--po-s32);
+    background-color: var(--po-shade-62);
+    border-radius: var(--po-radius-l);
 }
 
 /* ---------- story strip: the athlete on camera (stats card + tiles merged into one row) ---------- */
@@ -225,7 +239,9 @@
     right: 50px;
     top: 22%;
     padding: var(--po-s32) var(--po-s32);
-    background-color: var(--po-scrim);
+    /* opaque: in the linear colour space a 93 % scrim blended like ~60 %, and the podium and crowd showed through
+       the rows */
+    background-color: var(--po-panel);
     border-width: var(--po-rule);
     border-color: var(--po-gold);
     border-radius: var(--po-radius-l);

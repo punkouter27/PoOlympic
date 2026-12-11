@@ -43,7 +43,11 @@ namespace PoOlympic
         public List<Racer> racers = new();
 
         /// <summary>Roster scenes: drop the athletes LaneLineup switched off (list order stays lane order).</summary>
-        public void DropInactiveLanes() => racers.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+        public void DropInactiveLanes()
+        {
+            racers.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+            foreach (var x in racers) x.name = LaneNames.Relabel(x.runner, x.name);
+        }
         [Header("Rules (= slalom.py)")]
         public float distance = 32f;
         public float poleX0 = 3f, poleDx = 4f;
@@ -283,16 +287,20 @@ namespace PoOlympic
             Debug.Log($"[Slalom] heat {Attempt} seed {seed + Attempt}: winner {w.name} ({Describe(w)}) after {LiveTime:F1} s");
         }
 
+        /// <summary>Plain words: "23.70 s (22.20 s + 3 clips)" at the result, "22.20 s + 1 miss" at the line, "12.3 m ·
+        /// 2 clips" on course. (The line amplitude "A55" was a tuning number, not something a viewer can read.)</summary>
         public string Describe(Racer r)
         {
-            string faults = r.clips + r.misses > 0 ? $" +{r.clips}c" + (r.misses > 0 ? $" +{r.misses}m" : "") : "";
-            string line = $"A{r.line * 100f:0}";
+            var parts = new List<string>();
+            if (r.clips > 0) parts.Add(r.clips == 1 ? "1 clip" : $"{r.clips} clips");
+            if (r.misses > 0) parts.Add(r.misses == 1 ? "1 miss" : $"{r.misses} misses");
+            string faults = string.Join(", ", parts);
             return r.status switch
             {
-                "FINISHED" when Current == Phase.Result => $"{r.score:0.00}" + (faults.Length > 0 ? $" ({r.finishS:0.00} s{faults})" : " s") + $" {line}",
-                "FINISHED" => $"{r.finishS:0.00} s{faults} {line}",
-                "" => $"{r.x:0.0} m{faults} {line}",
-                _ => $"{r.status} {line}",
+                "FINISHED" when Current == Phase.Result => $"{r.score:0.00} s" + (faults.Length > 0 ? $" ({r.finishS:0.00} s + {faults})" : ""),
+                "FINISHED" => $"{r.finishS:0.00} s" + (faults.Length > 0 ? $" + {faults}" : ""),
+                "" => $"{r.x:0.0} m" + (faults.Length > 0 ? $" · {faults}" : ""),
+                _ => r.status,
             };
         }
 
@@ -313,7 +321,7 @@ namespace PoOlympic
 
         public string SubtitleExtra => $"{nPoles} poles · {distance:0} m";
         public string ClockLine => $"{LiveTime:0.00} s";
-        public string InfoLine => $"+{clipPenalty:0.#} s clip · +{missPenalty:0.#} s miss";
+        public string InfoLine => $"penalty +{clipPenalty:0.#} s a clip · +{missPenalty:0.#} s a miss";
         public IEnumerable<(int place, string name, string result, bool bad, PolicyRunner runner)> Rows =>
             Standings.Select(r => (r.place, r.name,
                 r.down && r.Racing ? "DOWN · getting up" : Describe(r) + (r.falls == 0 ? "" : r.down ? " · still down" : " · got up"),

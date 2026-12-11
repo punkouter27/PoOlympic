@@ -55,7 +55,10 @@ namespace PoOlympic.Tests
         [SetUp] public void SetUp() { _safeBefore = HudAnchors.SafeArea; Records.Clear(TestEvent); }
 
         [TearDown]
-        public void TearDown()
+        public void TearDown() => CleanUp();
+
+        /// <summary>TearDown, and between the phones of one <see cref="EveryPhone"/> test.</summary>
+        void CleanUp()
         {
             HudAnchors.SafeArea = _safeBefore;
             foreach (var o in _trash) if (o != null) UnityEngine.Object.DestroyImmediate(o);
@@ -152,8 +155,15 @@ namespace PoOlympic.Tests
         static void Call(object o, string method) =>
             o.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).Invoke(o, null);
 
-        [TestCaseSource(nameof(Phones))]
-        public void Menu_OneViewport(string phone, int w, int h, Rect safe)
+        /// <summary>One test runs a check on every phone (the EditMode suite is capped at 100 runner cases); each phone
+        /// is cleaned up like its own test and every failing phone is named.</summary>
+        void EveryPhone(Action<string, int, int, Rect> check) =>
+            Sweep.Each(Phones.Cast<object[]>(), p => (string)p[0], p => check((string)p[0], (int)p[1], (int)p[2], (Rect)p[3]), CleanUp);
+
+        [Test]
+        public void Menu_OneViewport() => EveryPhone(MenuOn);
+
+        void MenuOn(string phone, int w, int h, Rect safe)
         {
             var menu = MakeMenu(w, h, safe);
             var doc = menu.GetComponent<UIDocument>();
@@ -228,6 +238,38 @@ namespace PoOlympic.Tests
             Layout(doc);
             Assert.IsFalse(menu.Anchors.SheetOpen);
             Assert.IsFalse(HudLayoutAudit.Shown(root.Q(className: "ha-scrim")), $"{phone}: scrim left on after Close");
+
+            // after a GAUNTLET / RUN ALL series: the Series results card, every entrant on one screen, OK dismisses it
+            try
+            {
+                MeetLineup.LastSeries = SeriesResult.Build(SeriesResult.RunAllMode, 11,
+                    new[] { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG", "GRANDMA", "MATT", "ZOMBIE" },
+                    new[] { 58, 61, 104, 33, 72, 90, 12, 47 }, new[] { 1, 2, 6, 0, 1, 1, 0, 0 },
+                    _ => 1000f, a => a == "KIM" ? 984.4f : 1012.6f);
+                menu.ShowSeriesCard();
+                Layout(doc);
+                menu.FitSafeArea();
+                Layout(doc);
+                var card = root.Q(className: "sr-card");
+                Assert.IsTrue(menu.SeriesCardShown && HudLayoutAudit.Shown(card), $"{phone}: no series results card");
+                AssertClean($"{phone} menu (series results)", Audit());
+                var seriesRows = card.Query(className: "sr-row").ToList().Where(r => !r.ClassListContains("sr-head")).ToList();
+                Assert.AreEqual(EventCompetition.EntrantCount, seriesRows.Count, $"{phone}: series results rows");
+                Assert.IsTrue(seriesRows[0].ClassListContains("sr-row--gold") && seriesRows[2].ClassListContains("sr-row--bronze"), $"{phone}: no medal rows");
+                foreach (var l in card.Query<Label>().ToList().Where(l => !l.ClassListContains("sr-c-name")))
+                {
+                    float need = l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+                    Assert.LessOrEqual(need, l.contentRect.width + 1f, $"{phone}: series results label '{l.text}' cut");
+                }
+                var ok = card.Q<Button>(className: "sr-ok");
+                Assert.GreaterOrEqual(ok.resolvedStyle.height, MinTopButton, $"{phone}: series results OK under 104");
+                Click(ok);
+                Layout(doc);
+                Assert.IsNull(MeetLineup.LastSeries, $"{phone}: the series result survived OK");
+                Assert.IsFalse(menu.SeriesCardShown, $"{phone}: the card stayed after OK");
+                Assert.IsNull(root.Q(className: "sr-card"), $"{phone}: the card stayed after OK");
+            }
+            finally { MeetLineup.LastSeries = null; }
         }
 
         /// <summary>The sheet is in thumb reach (the lower half of the screen), sits above the
@@ -298,8 +340,10 @@ namespace PoOlympic.Tests
             for (int i = 0; i < 3; i++) { hud.Refresh(); Layout(doc); hud.FitToScreen(); Layout(doc); }
         }
 
-        [TestCaseSource(nameof(Phones))]
-        public void Hud_OneViewport_EveryPhase(string phone, int w, int h, Rect safe)
+        [Test]
+        public void Hud_OneViewport_EveryPhase() => EveryPhone(HudOn);
+
+        void HudOn(string phone, int w, int h, Rect safe)
         {
             Gauntlet.Abandon();                                     // a single event (a Play session stopped mid-gauntlet leaves the static set)
             var (hud, doc, board) = MakeHud(w, h, safe);
@@ -360,6 +404,92 @@ namespace PoOlympic.Tests
             Settle(hud, doc);
             AssertClean($"{phone} HUD sheet: settings", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
             AssertSheet($"{phone} HUD", hud.Anchors, hud.Frame, bounds);
+        }
+
+        // ------------------------------------------------------------------------------------------ debug readout
+        /// <summary>The readout (open, then its placement and text settle over a few ticks) and its laid-out document.</summary>
+        static void TickDebug(HudAnchors a, UIDocument doc)
+        {
+            for (int i = 0; i < 3; i++) { a.Tick(); Layout(doc); }
+        }
+
+        /// <summary>The readout's text fits its label: no line cut at the bottom of the box.</summary>
+        static void AssertDebugTextFits(string what, HudAnchors a)
+        {
+            var t = a.DebugPanel;
+            float need = t.MeasureTextSize(t.text, t.contentRect.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
+            Assert.LessOrEqual(need, t.contentRect.height + 1f, $"{what}: the readout's text is cut ('{t.text}')");
+        }
+
+        /// <summary>Debug readout + match card: the readout docks in the free band beside the card (compact, the four
+        /// readings first, the toggles in view), never over it; the full text comes back when the card closes.</summary>
+        [TestCase("1080x1920", 1080, 1920)]
+        [TestCase("1080x2400", 1080, 2400)]
+        [TestCase("Landscape1600x836", 1600, 836)]
+        public void Hud_DebugReadout_NeverCoversTheMatchCard(string phone, int w, int h)
+        {
+            Gauntlet.Abandon();
+            bool wasOn = HudAnchors.DebugOn;
+            try
+            {
+                var (hud, doc, board) = MakeHud(w, h, new Rect(0f, 0f, 1f, 1f));
+                board.BoardState = BoardPhase.Result;
+                Settle(hud, doc);
+                board.Heat++;
+                board.BoardState = BoardPhase.Ready;
+                Settle(hud, doc);
+                var match = hud.Frame.Q(className: "bh-match");
+                Assert.IsTrue(HudLayoutAudit.Shown(match), $"{phone}: no match card");
+                var a = hud.Anchors;
+                HudAnchors.DebugOn = true;
+                TickDebug(a, doc);
+
+                var box = a.DebugBox;
+                bool portrait = h > w;
+                if (portrait) Assert.IsTrue(HudLayoutAudit.Shown(box), $"{phone}: no room for the readout beside the match card");
+                if (HudLayoutAudit.Shown(box))
+                {
+                    Assert.IsFalse(box.worldBound.Overlaps(match.worldBound), $"{phone}: readout {box.worldBound} over the match card {match.worldBound}");
+                    Assert.LessOrEqual(box.worldBound.yMax, a.BottomBar.worldBound.yMin + 1f, $"{phone}: readout over the bottom bar");
+                    Assert.IsTrue(box.ClassListContains("ha-debug--compact"), $"{phone}: readout not compact beside the card");
+                    var tools = box.Q(className: "ha-debug-tools");
+                    Assert.LessOrEqual(tools.worldBound.yMax, box.worldBound.yMax + 1f, $"{phone}: the developer toggles are cut");
+                    AssertDebugTextFits($"{phone} (card)", a);
+                }
+                if (portrait) StringAssert.StartsWith("FPS", a.DebugPanel.text, $"{phone}: the compact readout lost its first reading");
+
+                match.style.display = DisplayStyle.None;            // the card closes: the full readout again
+                TickDebug(a, doc);
+                Assert.IsTrue(HudLayoutAudit.Shown(box), $"{phone}: readout hidden without a card");
+                Assert.IsFalse(box.ClassListContains("ha-debug--compact"), $"{phone}: readout still compact");
+                StringAssert.Contains(a.VersionLine, a.DebugPanel.text, $"{phone}: the full readout is not back");
+                Assert.GreaterOrEqual(box.worldBound.yMin, hud.Hole.worldBound.yMin - 1f, $"{phone}: readout over the top dock");
+            }
+            finally { HudAnchors.DebugOn = wasOn; }
+        }
+
+        /// <summary>Menu: the readout sits in the 300-unit detail box; it is capped at the box, so its first line (and the
+        /// toggles) stay in view and only the bottom of its text is cut.</summary>
+        [Test]
+        public void Menu_DebugReadout_KeepsItsFirstLineInTheDetailBox()
+        {
+            bool wasOn = HudAnchors.DebugOn;
+            try
+            {
+                var menu = MakeMenu(1080, 1920, new Rect(0f, 0f, 1f, 1f));
+                var doc = menu.GetComponent<UIDocument>();
+                var a = menu.Anchors;
+                HudAnchors.DebugOn = true;
+                TickDebug(a, doc);
+                var box = a.DebugBox;
+                var detail = box.parent.worldBound;
+                Assert.IsTrue(HudLayoutAudit.Shown(box), "no readout on the menu");
+                Assert.GreaterOrEqual(box.worldBound.yMin, detail.yMin - 1f, $"readout {box.worldBound} taller than its box {detail}");
+                Assert.GreaterOrEqual(a.DebugPanel.worldBound.yMin, detail.yMin - 1f, "the readout's first line is clipped");
+                Assert.LessOrEqual(box.Q(className: "ha-debug-tools").worldBound.yMax, detail.yMax + 1f, "the developer toggles are clipped");
+                StringAssert.StartsWith("FPS", a.DebugPanel.text);
+            }
+            finally { HudAnchors.DebugOn = wasOn; }
         }
 
         /// <summary>A tap, as the UI sees it (edit mode has no pointer): the button's own submit.</summary>

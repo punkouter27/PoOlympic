@@ -26,10 +26,18 @@ namespace PoOlympic.Tests
         // Explicit (2026-11-19): measured at over 5 min for the first scene alone, so every default EditMode run sat in this
         // fixture for an hour or more and looked hung. Run it by name (-testFilter PoOlympic.Tests.CrowdContactTests);
         // Training/tools/check_crowd_contacts.py makes the same check on the MJCF.
+        // One runner case for all scenes (2026-12-11, test cap): Sweep checks every scene and names each one that fails. To check
+        // a single scene set CROWD_SCENE to part of its path (e.g. CROWD_SCENE=LowHurdle) before starting the editor.
         [Explicit("Slow exhaustive check (minutes per scene); run by name")]
-        [TestCaseSource(nameof(EventScenes))]
-        [Timeout(900000)]
-        public void EveryPartCollidesWithEveryPartOfTheOtherLanes(string scenePath)
+        [Test]
+        [Timeout(int.MaxValue)]
+        public void EveryPartCollidesWithEveryPartOfTheOtherLanes()
+        {
+            var only = Environment.GetEnvironmentVariable("CROWD_SCENE");
+            Sweep.Each(EventScenes().Where(p => string.IsNullOrEmpty(only) || p.Contains(only)), p => p, SceneCollides);
+        }
+
+        void SceneCollides(string scenePath)
         {
             EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
             var scene = MjScene.Instance;

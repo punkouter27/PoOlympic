@@ -43,6 +43,20 @@ namespace PoOlympic
         /// the menu after it returns there.</summary>
         public static string LastFinal { get; internal set; } = "";
 
+        /// <summary>The last gauntlet / RUN ALL series in rows: the menu shows it once as the Series results card and
+        /// clears it on OK (null: no card). Demo series never set it.</summary>
+        public static SeriesResult LastSeries { get; set; }
+        /// <summary>Champion of the last gauntlet / RUN ALL series ("" if none): the menu's one-line reminder.</summary>
+        public static string LastChampion { get; private set; } = "";
+
+        /// <summary>A gauntlet or RUN ALL series ended (not in demo mode): the menu's card and bottom line.</summary>
+        internal static void SeriesFinished(SeriesResult result)
+        {
+            if (DemoMode.Active || result == null) return;
+            LastSeries = result;
+            LastChampion = result.Champion;
+        }
+
         public static void ReturnToMenu()
         {
             if (!MenuAvailable) return;
@@ -88,6 +102,8 @@ namespace PoOlympic
             _loading = false;
             _displayNumbers.Clear();
             LastFinal = "";
+            LastSeries = null;
+            LastChampion = "";
         }
     }
 
@@ -107,6 +123,8 @@ namespace PoOlympic
         /// <summary>The current stage's heat has been scored (further heats of this scene wait for Next()).</summary>
         public static bool CurrentHeatPlayed { get; private set; }
         static readonly int[] _points = new int[EventCompetition.EntrantCount];
+        static readonly int[] _wins = new int[EventCompetition.EntrantCount];   // first places per lane
+        static Dictionary<string, float> _eloBefore = new();
         /// <summary>Final table of the last completed gauntlet (menu), empty if none.</summary>
         public static string LastResult { get; private set; } = "";
 
@@ -117,6 +135,8 @@ namespace PoOlympic
             Index = 0;
             CurrentHeatPlayed = false;
             Array.Clear(_points, 0, _points.Length);
+            Array.Clear(_wins, 0, _wins.Length);
+            _eloBefore = SeriesResult.Snapshot(MeetLineup.Athletes);
             Load();
         }
 
@@ -132,6 +152,8 @@ namespace PoOlympic
             Abandon();
             _scenes = Array.Empty<string>();
             Array.Clear(_points, 0, _points.Length);
+            Array.Clear(_wins, 0, _wins.Length);
+            _eloBefore = new Dictionary<string, float>();
             LastResult = "";
         }
 
@@ -147,7 +169,9 @@ namespace PoOlympic
             foreach (var (name, place) in results)
             {
                 int lane = LaneOf(name);
-                if (lane >= 1 && lane <= _points.Length && place >= 1 && place <= PointsTable.Length) _points[lane - 1] += PointsTable[place - 1];
+                if (lane < 1 || lane > _points.Length || place < 1 || place > PointsTable.Length) continue;
+                _points[lane - 1] += PointsTable[place - 1];
+                if (place == 1) _wins[lane - 1]++;
             }
             CurrentHeatPlayed = true;
         }
@@ -167,6 +191,8 @@ namespace PoOlympic
                 LastResult = string.Join("\n", Table().Take(3).Select((x, i) => $"{i + 1}. {x.lane} — {x.points} pts"));
                 if (DemoMode.Active) { DemoMode.SeriesFinished(); return; }   // demo: straight into the next series
                 MeetLineup.LastFinal = "GAUNTLET FINAL STANDINGS\n" + LastResult;
+                MeetLineup.SeriesFinished(SeriesResult.Build(SeriesResult.GauntletMode, Events.Length, MeetLineup.Athletes,
+                    _points, _wins, SeriesResult.From(_eloBefore), AgentElo.GetElo));
                 Abandon();
                 MeetLineup.ReturnToMenu();
                 return;
@@ -323,7 +349,7 @@ namespace PoOlympic
                 .OrderByDescending(i => _points[i])
                 .ThenBy(i => i)
                 .Take(3)
-                .Select((i, rank) => $"{rank + 1}. {_entrants[i]} #{i + 1:00} ({_points[i]} pts)"));
+                .Select((i, rank) => $"{rank + 1}. {_entrants[i]} ({LaneNames.Tag(_entrants[i], i + 1)}) {_points[i]} pts"));
         }
 
         public static void Abandon()

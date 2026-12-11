@@ -13,8 +13,8 @@ namespace PoOlympic
     ///     each heat and calls Advance after ResultSeconds;
     ///   - an entrant's points per event (10-8-6-5-4-3-2-1 by place in its heat) add up over the series;
     ///   - ratings move after every event (EventCompetition → <see cref="AgentElo.RecordEvent"/>);
-    ///   - after the last event: back to the menu, which shows the final standings (MeetLineup.LastFinal, several
-    ///     lines); the winner's character gets a series win.
+    ///   - after the last event: back to the menu, which shows the Series results card (MeetLineup.LastSeries: every
+    ///     entrant's points, event wins and rating before → after); the winner's character gets a series win.
     /// MeetSeriesRunner is the watchdog: a heat that stalls is skipped (no points, the event is not rated).
     /// </summary>
     public static class MeetSeries
@@ -46,6 +46,8 @@ namespace PoOlympic
         static EventChoice[] _events = Array.Empty<EventChoice>();
         static string[] _entrants = Array.Empty<string>();
         static readonly int[] _points = new int[EventCompetition.EntrantCount];
+        static readonly int[] _wins = new int[EventCompetition.EntrantCount];   // events won per entrant
+        static Dictionary<string, float> _eloBefore = new();
         static int _advancedKey = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -58,6 +60,8 @@ namespace PoOlympic
             _events = Array.Empty<EventChoice>();
             _entrants = Array.Empty<string>();
             Array.Clear(_points, 0, _points.Length);
+            Array.Clear(_wins, 0, _wins.Length);
+            _eloBefore = new Dictionary<string, float>();
             _advancedKey = -1;
         }
 
@@ -77,6 +81,8 @@ namespace PoOlympic
             }
             _entrants = entrants.ToArray();
             Array.Clear(_points, 0, _points.Length);
+            Array.Clear(_wins, 0, _wins.Length);
+            _eloBefore = SeriesResult.Snapshot(_entrants);
             Index = 0;
             _advancedKey = -1;
             Active = true;
@@ -114,9 +120,10 @@ namespace PoOlympic
             return $"{head} · {EventCompetition.FinalSummary()}{elo}\nSERIES {Standings(totals, 3)}";
         }
 
-        /// <summary>"1. GRANDMA #03 58 · 2. KIM #08 51 · …" — the best `take` entrants by points (ties: lower number).</summary>
+        /// <summary>"1. GRANDMA (G3) 58 pts · 2. KIM (K8) 51 pts · …" — the best `take` entrants by points (ties: lower
+        /// number); the lane tag is the one the HUD shows (LaneNames).</summary>
         static string Standings(IReadOnlyList<int> points, int take, string separator = " · ") =>
-            string.Join(separator, Order(points).Take(take).Select((i, rank) => $"{rank + 1}. {_entrants[i]} #{i + 1:00} {points[i]}"));
+            string.Join(separator, Order(points).Take(take).Select((i, rank) => $"{rank + 1}. {_entrants[i]} ({LaneNames.Tag(_entrants[i], i + 1)}) {points[i]} pts"));
 
         /// <summary>Entrant indices by points, highest first; equal points keep entrant order.</summary>
         public static IEnumerable<int> Order(IReadOnlyList<int> points) =>
@@ -143,7 +150,11 @@ namespace PoOlympic
                 return;
             }
 
-            for (int i = 0; i < _points.Length; i++) _points[i] += EventCompetition.PointsOf(i);
+            for (int i = 0; i < _points.Length; i++)
+            {
+                _points[i] += EventCompetition.PointsOf(i);
+                if (EventCompetition.PointsOf(i) == Gauntlet.PointsTable[0]) _wins[i]++;   // first place in the event
+            }
             if (Index + 1 < _events.Length)
             {
                 Index++;
@@ -160,8 +171,10 @@ namespace PoOlympic
             Champion = _entrants[winner];
             LastResult = Standings(_points, 3, "\n");
             MeetLineup.LastFinal = $"SERIES FINAL STANDINGS · {Champion} wins\n" + string.Join("\n",
-                Order(_points).Take(3).Select((i, rank) => $"{rank + 1}. {_entrants[i]} #{i + 1:00} — {_points[i]} pts"));
+                Order(_points).Take(3).Select((i, rank) => $"{rank + 1}. {_entrants[i]} ({LaneNames.Tag(_entrants[i], i + 1)}) — {_points[i]} pts"));
             AgentElo.RecordTournamentWin(Champion);
+            MeetLineup.SeriesFinished(SeriesResult.Build(SeriesResult.RunAllMode, _events.Length, _entrants, _points, _wins,
+                SeriesResult.From(_eloBefore), AgentElo.GetElo));
             ArenaAudio.PlayDetachedCelebration(Champion);
             Debug.Log($"[MeetSeries] finished: {Standings(_points, 3)}");
             Screen.sleepTimeout = SleepTimeout.SystemSetting;

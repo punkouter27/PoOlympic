@@ -169,7 +169,7 @@ namespace PoOlympic
                 string status = held > 0 ? $"×{held}" : "—";
                 bool invalid = v.State == RosterManifest.LoadState.Invalid;
                 string meta = invalid ? "INVALID" : a.archetype;
-                string tip = $"{name} · {a.archetype} · {a.heightM:0.00} m · {a.massKg:0} kg · ELO {elo?.Invoke(a.id) ?? 0}" +
+                string tip = $"{name} · {a.archetype} · {a.heightM:0.00} m · {a.massKg:0} kg · rating {elo?.Invoke(a.id) ?? 0} (Elo: up when it beats others, down when it loses)" +
                              (form.Length > 0 ? $" · form {form}" : "") +
                              $" · in {held} of {EventCompetition.EntrantCount} lanes" +
                              (a.brains != null && a.brains.Length > 0 ? $" · brains: {string.Join(", ", a.brains)}" : "") +

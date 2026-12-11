@@ -36,7 +36,11 @@ namespace PoOlympic
         public List<Runner> runners = new();
 
         /// <summary>Roster scenes: drop the athletes LaneLineup switched off (list order stays lane order).</summary>
-        public void DropInactiveLanes() => runners.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+        public void DropInactiveLanes()
+        {
+            runners.RemoveAll(x => x.runner == null || !x.runner.gameObject.activeInHierarchy);
+            foreach (var x in runners) x.name = LaneNames.Relabel(x.runner, x.name);
+        }
         public MjCubePool cubes;
         [Header("Rules (= iron_pedestal.py)")]
         public float countdownSeconds = 3f;

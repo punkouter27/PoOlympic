@@ -43,6 +43,11 @@ namespace PoOlympic
         bool _eraseArmed;
         /// <summary>Extra lines for the debug readout (BroadcastHud: the athlete on camera); null / "" = none.</summary>
         public Func<string> DebugExtra;
+        /// <summary>Cards the debug readout never covers (BroadcastHud: the betting slip, the match card). While one is
+        /// shown the readout docks in the larger free band above or below it, compact: one line per reading, as many
+        /// lines as the band holds (the full text comes back when the card closes).</summary>
+        public readonly List<VisualElement> DebugAvoid = new();
+        int _debugFit;                                         // compact readout: lines that fit (0 = the full text)
         /// <summary>Tab overlay: the athlete whose episode reward and curriculum stage it shows (label + runner).</summary>
         public Func<(string label, PolicyRunner runner)> Focus;
         /// <summary>Tab overlay without an athlete (main menu): the curriculum stage to show, e.g. the selected event's brain.</summary>
@@ -61,8 +66,22 @@ namespace PoOlympic
         /// <summary>Normalised safe area (0..1, y up). Screen.safeArea by default; tests set their own.</summary>
         public static Func<Rect> SafeArea = () =>
             Screen.width <= 0 || Screen.height <= 0 ? new Rect(0, 0, 1, 1)
-            : new Rect(Screen.safeArea.x / Screen.width, Screen.safeArea.y / Screen.height,
-                       Screen.safeArea.width / Screen.width, Screen.safeArea.height / Screen.height);
+            : ClampSafe(new Rect(Screen.safeArea.x / Screen.width, Screen.safeArea.y / Screen.height,
+                                 Screen.safeArea.width / Screen.width, Screen.safeArea.height / Screen.height));
+
+        /// <summary>A safe area kept inside the screen. Screen.safeArea can lag a resolution change (an Android rotation,
+        /// a Game view resize: 1440×2999 on a 1920×1080 screen), which pushed the HUD's docks off the screen and left a
+        /// quarter of it black. A rect reaching outside the screen belongs to another resolution, so it is not trusted
+        /// at all: the whole screen until Unity reports the new one. A real cut-out never takes half the screen.</summary>
+        public static Rect ClampSafe(Rect n)
+        {
+            const float slack = 0.01f;
+            var full = new Rect(0, 0, 1, 1);
+            if (float.IsNaN(n.x) || float.IsNaN(n.y) || float.IsNaN(n.width) || float.IsNaN(n.height)) return full;
+            if (n.xMin < -slack || n.yMin < -slack || n.xMax > 1f + slack || n.yMax > 1f + slack) return full;
+            float x0 = Mathf.Clamp01(n.xMin), y0 = Mathf.Clamp01(n.yMin), x1 = Mathf.Clamp01(n.xMax), y1 = Mathf.Clamp01(n.yMax);
+            return x1 - x0 < 0.5f || y1 - y0 < 0.5f ? full : Rect.MinMaxRect(x0, y0, x1, y1);
+        }
 
         /// <summary>The BL debug button is shown in development builds and the editor only (Tab / F3 and the
         /// three-finger tap open the readout everywhere).</summary>
@@ -210,21 +229,23 @@ namespace PoOlympic
         /// switches (collision shapes, action log, the readout itself) are on the debug readout.</summary>
         (string cap, string tip, Func<string> value, Action tap)[] Settings() => new (string cap, string tip, Func<string> value, Action tap)[]
         {
-            ("Master", "Master volume", () => Pct(GameSettings.VolMaster), () => GameSettings.VolMaster = NextLevel(GameSettings.VolMaster)),
-            ("Crowd", "Crowd volume", () => Pct(GameSettings.VolCrowd), () => GameSettings.VolCrowd = NextLevel(GameSettings.VolCrowd)),
-            ("Impacts", "Impacts and cues", () => Pct(GameSettings.VolSfx), () => GameSettings.VolSfx = NextLevel(GameSettings.VolSfx)),
-            ("Voice", "Announcer", () => Pct(GameSettings.VolAnnouncer), () => GameSettings.VolAnnouncer = NextLevel(GameSettings.VolAnnouncer)),
+            // captions fit a quarter row on the narrowest phone (≤ 9 letters); the tip is the help line under the chips
+            // (phones have no hover tooltips), shown for the chip tapped last
+            ("Volume", "Volume: everything, all sounds together", () => Pct(GameSettings.VolMaster), () => GameSettings.VolMaster = NextLevel(GameSettings.VolMaster)),
+            ("Crowd", "Crowd: the stadium crowd's volume", () => Pct(GameSettings.VolCrowd), () => GameSettings.VolCrowd = NextLevel(GameSettings.VolCrowd)),
+            ("Effects", "Effects: impacts, falls and cues", () => Pct(GameSettings.VolSfx), () => GameSettings.VolSfx = NextLevel(GameSettings.VolSfx)),
+            ("Announcer", "Announcer: the commentary voice", () => Pct(GameSettings.VolAnnouncer), () => GameSettings.VolAnnouncer = NextLevel(GameSettings.VolAnnouncer)),
 
-            ("Shake", "Camera shake on impacts", () => Pct(GameSettings.CameraShake), () => GameSettings.CameraShake = NextLevel(GameSettings.CameraShake)),
-            ("Zoom", "Zoom in on trouble", () => OnOff(GameSettings.TensionZoom), () => GameSettings.TensionZoom = !GameSettings.TensionZoom),
-            ("Blur", "Focus blur on close-ups", () => OnOff(GameSettings.FocusBlur), () => GameSettings.FocusBlur = !GameSettings.FocusBlur),
-            ("Marks", "Impact marks", () => OnOff(GameSettings.ImpactMarks), () => GameSettings.ImpactMarks = !GameSettings.ImpactMarks),
+            ("Shake", "Shake: the camera shakes on hard impacts", () => Pct(GameSettings.CameraShake), () => GameSettings.CameraShake = NextLevel(GameSettings.CameraShake)),
+            ("Zoom", "Zoom: the camera moves in on an athlete in trouble", () => OnOff(GameSettings.TensionZoom), () => GameSettings.TensionZoom = !GameSettings.TensionZoom),
+            ("Blur", "Blur: soft background behind close-ups", () => OnOff(GameSettings.FocusBlur), () => GameSettings.FocusBlur = !GameSettings.FocusBlur),
+            ("Marks", "Marks: scuffs on the ground where athletes land", () => OnOff(GameSettings.ImpactMarks), () => GameSettings.ImpactMarks = !GameSettings.ImpactMarks),
 
-            (Application.isMobilePlatform ? "Vibrate" : null, "Vibrate on impacts", () => OnOff(GameSettings.Haptics), () => GameSettings.Haptics = !GameSettings.Haptics),
-            ("Bets", "Betting slip before heats", () => OnOff(GameSettings.OfferBets), () => GameSettings.OfferBets = !GameSettings.OfferBets),
-            ("Weather", "Real weather (wind, rain)", () => OnOff(GameSettings.RealWeather), () => GameSettings.RealWeather = !GameSettings.RealWeather),
-            (AiCommentator.HasKey ? "AI talk" : null, "AI commentator", () => OnOff(GameSettings.AiCommentary), () => GameSettings.AiCommentary = !GameSettings.AiCommentary),
-            ("Erase", "Erase coins, records and the demo season", () => _eraseArmed ? "Tap again" : "Save", () =>
+            (Application.isMobilePlatform ? "Vibrate" : null, "Vibrate: the phone buzzes on impacts", () => OnOff(GameSettings.Haptics), () => GameSettings.Haptics = !GameSettings.Haptics),
+            ("Betting", "Betting: bet coins on an athlete before each heat", () => OnOff(GameSettings.OfferBets), () => GameSettings.OfferBets = !GameSettings.OfferBets),
+            ("Weather", "Weather: today's real wind and rain in the host city", () => OnOff(GameSettings.RealWeather), () => GameSettings.RealWeather = !GameSettings.RealWeather),
+            (AiCommentator.HasKey ? "AI talk" : null, "AI talk: live AI commentary", () => OnOff(GameSettings.AiCommentary), () => GameSettings.AiCommentary = !GameSettings.AiCommentary),
+            ("Erase", "Erase: wipes coins, records and the demo season (tap twice)", () => _eraseArmed ? "Sure?" : "Data", () =>
             {
                 if (_eraseArmed) GameSettings.ResetSave(Enumerable.Range(1, 40));
                 _eraseArmed = !_eraseArmed;
@@ -236,6 +257,7 @@ namespace PoOlympic
         {
             _tab = Mathf.Clamp(tab, 0, Tabs.Length - 1);
             _eraseArmed = false;
+            _help = null;
             Fill();
             PlaceSheet();
             _scrim.BringToFront();
@@ -276,16 +298,22 @@ namespace PoOlympic
                 if (i % SettingsPerRow == 0) row = Add(_body, "ha-set-row");
                 var (cap, tip, value, tap) = all[i];
                 string v = value();
-                var chip = new Button(() => { tap(); Fill(); }) { tooltip = tip };
+                var chip = new Button(() => { tap(); _help = tip; Fill(); }) { tooltip = tip };
                 chip.AddToClassList("ha-set");
-                chip.EnableInClassList("ha-set--off", v is "Off" or "0%" or "Save");
+                chip.EnableInClassList("ha-set--off", v is "Off" or "0%" or "Data");
+                chip.EnableInClassList("ha-set--danger", v == "Sure?");          // Erase armed: the next tap wipes the save
                 AddLabel(chip, "ha-set-cap", cap).pickingMode = PickingMode.Ignore;
                 AddLabel(chip, "ha-set-value", v).pickingMode = PickingMode.Ignore;
                 row.Add(chip);
             }
             // a short last row keeps the chip width: invisible fillers take the empty places
             for (int i = all.Length; row != null && i % SettingsPerRow != 0; i++) Add(row, "ha-set", "ha-set--pad");
+            // what the chip tapped last does (the tooltip, for touch screens); before a tap, how the chips work
+            AddLabel(_body, "ha-set-help", _help ?? "Tap a setting to change it; what it does shows here.");
         }
+
+        /// <summary>The Settings help line: the tip of the chip tapped last (null = the general hint).</summary>
+        string _help;
 
         /// <summary>Docked just above the bottom bar (so inside the safe area wherever the overlay reaches).</summary>
         void PlaceSheet()
@@ -318,16 +346,8 @@ namespace PoOlympic
             if (PerfOverlay.Instance == null && Application.isPlaying && PerfOverlay.DebugKeyPressed) { DebugOn = !DebugOn; _debugNext = 0f; }
 
             bool on = DebugOn;
-            DebugBox.EnableInClassList("ha-debug--on", on);
             Fps.EnableInClassList("ha-fps--off", !on);
-            // grow up from BL, above the bottom bar when the host reaches behind it (menu overlay)
-            var host = DebugBox.parent;
-            if (on && host != null && !float.IsNaN(host.layout.height))
-            {
-                float barTop = BottomBar.ChangeCoordinatesTo(host, Vector2.zero).y;
-                DebugBox.style.bottom = Mathf.Max(0f, host.layout.height - barTop) + 16f;
-                DebugBox.BringToFront();
-            }
+            DebugBox.EnableInClassList("ha-debug--on", on && PlaceDebug());
             BenchButton.EnableInClassList("ha-bench--on", on && SimBenchmark.Available);   // the menu has no world to step
             DebugButton.EnableInClassList("ha-icon-btn--on", on);
             SimBenchmark.Tick();
@@ -338,9 +358,50 @@ namespace PoOlympic
             var n = SafeArea();
             string screen = $"{Screen.width}×{Screen.height} · safe {n.width * 100f:0}×{n.height * 100f:0}%";
             string extra = DebugExtra?.Invoke();
-            DebugPanel.text = OverlayLines() + "\n" + (PerfOverlay.Instance != null && !string.IsNullOrEmpty(PerfOverlay.Line)
+            string text = OverlayLines() + "\n" + (PerfOverlay.Instance != null && !string.IsNullOrEmpty(PerfOverlay.Line)
                 ? PerfOverlay.Line + " · " + screen
                 : screen) + "\n" + VersionLine + (string.IsNullOrEmpty(extra) ? "" : "\n" + extra);
+            DebugPanel.text = _debugFit > 0 ? string.Join("\n", text.Split('\n').Take(_debugFit)) : text;
+        }
+
+        /// <summary>Places the debug readout: it grows up from BL (above the bottom bar when the host reaches behind it,
+        /// as on the menu) and is capped at the room above, so its first line and the toggles stay in view (the text is
+        /// cut from the bottom). A shown DebugAvoid card moves it into the larger free band beside the card, compact.
+        /// False when no band is left: the readout hides rather than cover a card.</summary>
+        bool PlaceDebug()
+        {
+            var host = DebugBox.parent;
+            if (host == null || float.IsNaN(host.layout.height)) return true;
+            const float gap = 16f;
+            float lo = gap, hi = Mathf.Min(host.layout.height, BottomBar.ChangeCoordinatesTo(host, Vector2.zero).y) - gap;
+            bool docked = false;
+            foreach (var card in DebugAvoid)
+            {
+                if (card == null || !HudLayoutAudit.Shown(card)) continue;
+                var r = host.WorldToLocal(card.worldBound);
+                if (r.height < 1f || r.yMax + gap <= lo || r.yMin - gap >= hi) continue;
+                docked = true;
+                if (hi - (r.yMax + gap) >= r.yMin - gap - lo) lo = r.yMax + gap;   // below the card, or above it
+                else hi = r.yMin - gap;
+            }
+            var s = DebugBox.resolvedStyle;
+            float room = hi - lo, chrome = s.paddingTop + s.paddingBottom + s.borderTopWidth + s.borderBottomWidth;
+            int fit = 0;
+            if (docked)
+            {
+                // the lines the text keeps: the band less the box's padding and the toggle row (last layout)
+                float lineH = DebugPanel.MeasureTextSize("Ag", 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).y;
+                if (!(lineH > 1f)) lineH = DebugPanel.resolvedStyle.fontSize * 1.3f;
+                float other = DebugBox.layout.height - DebugPanel.layout.height;
+                fit = Mathf.Max(1, Mathf.FloorToInt((room - (other > chrome ? other : chrome)) / lineH));
+            }
+            DebugBox.EnableInClassList("ha-debug--compact", docked);
+            if (fit != _debugFit) { _debugFit = fit; _debugNext = 0f; }
+            if (room <= chrome) return false;
+            DebugBox.style.bottom = host.layout.height - hi;
+            DebugBox.style.maxHeight = room;
+            DebugBox.BringToFront();
+            return true;
         }
 
         /// <summary>The Tab overlay's four readings (Po game standard C12): FPS, episode reward, inference latency

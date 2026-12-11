@@ -163,7 +163,10 @@ namespace PoOlympic
         }
 
         public static string Describe(Entry e) =>
-            e.mark + (string.IsNullOrEmpty(e.holder) ? "" : $" · {e.holder}") + (string.IsNullOrEmpty(e.body) ? "" : $" ({e.body})");
+            e.mark + (string.IsNullOrEmpty(e.holder) ? "" : $" · {Holder(e)}") + (string.IsNullOrEmpty(e.body) ? "" : $" ({e.body})");
+
+        /// <summary>The holder's lane label with the body's initial (records saved before the fix read "L4" for MATT).</summary>
+        public static string Holder(Entry e) => LaneNames.Relabel(e.holder, e.body);
 
         /// <summary>Stores the mark if it makes the top <see cref="Keep"/>. Returns its rank (1 = new world record) or 0.</summary>
         public static int Submit(int ev, double value, bool lowerIsBetter, string mark, string holder, string body = "", int heat = 0)

@@ -142,7 +142,8 @@
 .ha-tab:hover { background-color: var(--po-card-hover); scale: 1.015 1.015; }
 .ha-tab:active { scale: 0.97 0.97; }
 .ha-tab--on { color: var(--po-ink); background-color: var(--po-gold); }
-.ha-tab-done { color: var(--po-ink); background-color: var(--po-green); }
+/* Close: neutral (green read as "go"), outlined so it still stands apart from the two tabs */
+.ha-tab-done { color: var(--po-fg); background-color: var(--po-panel); border-width: var(--po-line); border-color: var(--po-soft); }
 .ha-tab:disabled { opacity: 0.4; }
 /* Actions tab */
 .ha-sheet-item {
@@ -190,6 +191,11 @@
 .ha-set-value { font-size: var(--po-text-m); color: var(--po-ink); white-space: nowrap; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .ha-set--off > .ha-set-cap { color: var(--po-soft); }
 .ha-set--off > .ha-set-value { color: var(--po-fg); }
+/* Erase data armed: the next tap wipes the save */
+.ha-set--danger { background-color: var(--po-red); }
+.ha-set--danger > .ha-set-cap, .ha-set--danger > .ha-set-value { color: var(--po-ink); }
+/* the help line under the chips: what the chip tapped last does (phones have no hover tooltips) */
+.ha-set-help { margin: var(--po-s10) var(--po-s4) 0 var(--po-s4); font-size: var(--po-text); color: var(--po-soft); white-space: normal; }
 /* a short last row: invisible fillers keep the chips the same width */
 .ha-set--pad { visibility: hidden; }
 
@@ -198,7 +204,8 @@
 .ha-veil--on { display: flex; }
 .ha-veil-text { font-size: var(--po-text-xl); color: var(--po-gold); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 
-/* debug readout: grows up from BL (HudAnchors.Tick places it) — the text, then a row of developer toggles */
+/* debug readout: grows up from BL (HudAnchors.PlaceDebug places it and caps its height at the room above, beside any
+   open card) — the text, cut from the bottom so its first line stays, then a row of developer toggles */
 .ha-debug {
     position: absolute;
     left: var(--po-gap);
@@ -209,6 +216,7 @@
     border-width: var(--po-rule);
     border-color: var(--po-cyan);
     border-radius: var(--po-radius);
+    overflow: hidden;
     display: none;
 }
 .ha-debug--on { display: flex; }
@@ -217,8 +225,12 @@
     -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
     white-space: normal;
     color: var(--po-fg);
+    flex-shrink: 1;
+    overflow: hidden;
 }
-.ha-debug-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; margin-top: var(--po-s4); }
+/* docked beside a card: one line per reading (HudAnchors keeps as many lines as fit) */
+.ha-debug--compact > .ha-debug-text { white-space: nowrap; text-overflow: ellipsis; }
+.ha-debug-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; margin-top: var(--po-s4); }
 /* the developer switches (collision shapes, action log, readout off): small, cyan when on */
 .ha-dbg-toggle {
     height: var(--po-chip);

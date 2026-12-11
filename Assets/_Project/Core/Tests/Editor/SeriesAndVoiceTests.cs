@@ -233,13 +233,31 @@ namespace PoOlympic.Tests
             Assert.AreEqual(before, AgentElo.GetElo("MATT"), 0.001f);
         }
 
+        /// <summary>Slot and lane labels (an empty slot reads BYE; a lane tag is the athlete's initial + lane, as on its
+        /// chip) and the safe area the HUD lays out in (kept on screen: a stale one from another resolution is ignored).
+        /// One test, not three: the EditMode suite is at its cap.</summary>
         [Test]
-        public void MainMenu_EmptyEntrantSlotReadsBye()
+        public void MainMenu_EmptyEntrantSlotReadsBye_LaneTags_SafeAreaClamp()
         {
             Assert.AreEqual("BYE", MainMenuController.ShortName(null));
             Assert.AreEqual("BYE", MainMenuController.ShortName(""));
             Assert.AreEqual("BYE", MainMenuController.ShortName("bye"));
             Assert.AreEqual("GRA", MainMenuController.ShortName("GRANDMA"));
+
+            Assert.AreEqual("G8", LaneNames.Tag("GRANDMA", 8));
+            Assert.AreEqual("M3", LaneNames.Tag("MATT", 3));
+            Assert.AreEqual("–2", LaneNames.Tag(null, 2), "an empty slot has no initial");
+            Assert.AreEqual("S1", LaneNames.Relabel((PolicyRunner)null, "S1"), "no runner: the scene's name is kept");
+            Assert.AreEqual("M4", LaneNames.Relabel("L4", "MATT"), "a record saved as L4 reads M4");
+            Assert.AreEqual("Lane 4", LaneNames.Relabel("Lane 4", "MATT"), "not a letter + lane number: kept");
+            Assert.AreEqual("L4", LaneNames.Relabel("L4", ""), "no body saved: kept");
+            Assert.AreEqual("M4", Records.Holder(new Records.Entry { holder = "L4", body = "MATT" }));
+
+            var full = new Rect(0, 0, 1, 1);
+            Assert.AreEqual(full, HudAnchors.ClampSafe(new Rect(0, 0, 0.75f, 2.777f)), "1440x2999 on a 1920x1080 screen: stale, the whole screen");
+            Assert.AreEqual(full, HudAnchors.ClampSafe(new Rect(float.NaN, 0, 1, 1)));
+            var notch = new Rect(0, 0, 1, 0.95f);
+            Assert.AreEqual(notch, HudAnchors.ClampSafe(notch), "a real cut-out is kept");
         }
 
         [Test]

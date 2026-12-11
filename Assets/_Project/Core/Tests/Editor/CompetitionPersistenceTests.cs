@@ -13,8 +13,16 @@ namespace PoOlympic.Tests
     public class CompetitionPersistenceTests
     {
         // ============================================================================================ EloMath
+        /// <summary>EloMath: one test (the EditMode suite is capped at 100).</summary>
         [Test]
-        public void Elo_EqualRatingsMoveSixteenAndAreZeroSum()
+        public void Elo_MathIsZeroSumBoundedDeterministicAndNeedsTwoPlayers()
+        {
+            Elo_EqualRatingsMoveSixteenAndAreZeroSum();
+            Elo_BoundariesNeverProduceNaNOrLeaveTheFloor();
+            Elo_EventIsDeterministicRoundedAndNeedsTwoPlayers();
+        }
+
+        void Elo_EqualRatingsMoveSixteenAndAreZeroSum()
         {
             Assert.AreEqual(0.5, EloMath.Expected(1000, 1000), 1e-12);
             var (a, b, d) = EloMath.HeadToHead(1000, 1000, 1.0);
@@ -25,8 +33,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual((1000.0, 1000.0, 0.0), (da, db, dd), "a draw between equals changes nothing");
         }
 
-        [Test]
-        public void Elo_BoundariesNeverProduceNaNOrLeaveTheFloor()
+        void Elo_BoundariesNeverProduceNaNOrLeaveTheFloor()
         {
             Assert.AreEqual(EloMath.DefaultRating, EloMath.Sanitize(double.NaN));
             Assert.AreEqual(EloMath.DefaultRating, EloMath.Sanitize(double.PositiveInfinity));
@@ -50,8 +57,7 @@ namespace PoOlympic.Tests
             Assert.Greater(EloMath.HeadToHead(1000, 1400, 1.0).deltaA, EloMath.HeadToHead(1400, 1000, 1.0).deltaA);
         }
 
-        [Test]
-        public void Elo_EventIsDeterministicRoundedAndNeedsTwoPlayers()
+        void Elo_EventIsDeterministicRoundedAndNeedsTwoPlayers()
         {
             var ratings = new[] { 1012.3456789, 987.1, 1000.0, 1300.0 };
             var marks = new[] { 10, 8, 8, 1 };
@@ -79,8 +85,20 @@ namespace PoOlympic.Tests
             return s;
         }
 
+        /// <summary>StatsStore: one test (the EditMode suite is capped at 100); every part makes its own store.</summary>
         [Test]
-        public void Store_SavesVersionedChecksummedJsonAndLoadsItBack()
+        public void Store_SavesRotatesRecoversMigratesAndCapsHistory()
+        {
+            Store_SavesVersionedChecksummedJsonAndLoadsItBack();
+            Store_RotatesThreeBackupsAndNeverBacksUpACorruptMain();
+            Store_RecoversFromCorruptOrMissingMainAndKeepsTheBrokenCopy();
+            Store_MigratesTheLegacyPlayerPrefsTableOnce();
+            Store_ANewerBuildsSaveIsReadButNeverOverwritten();
+            Store_FileBackendSwapsAtomicallyOnDisk();
+            Store_MatchHistoryIsCapped();
+        }
+
+        void Store_SavesVersionedChecksummedJsonAndLoadsItBack()
         {
             var mem = new MemoryStatsBackend();
             var store = Store(mem);
@@ -97,8 +115,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(3, loaded.agents.Single().wins);
         }
 
-        [Test]
-        public void Store_RotatesThreeBackupsAndNeverBacksUpACorruptMain()
+        void Store_RotatesThreeBackupsAndNeverBacksUpACorruptMain()
         {
             var mem = new MemoryStatsBackend();
             var store = Store(mem);
@@ -115,8 +132,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(1006, EloIn(StatsStore.MainSlot));
         }
 
-        [Test]
-        public void Store_RecoversFromCorruptOrMissingMainAndKeepsTheBrokenCopy()
+        void Store_RecoversFromCorruptOrMissingMainAndKeepsTheBrokenCopy()
         {
             var mem = new MemoryStatsBackend();
             var store = Store(mem);
@@ -147,8 +163,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(StatsStore.Source.Fresh, empty.LastLoad.From);
         }
 
-        [Test]
-        public void Store_MigratesTheLegacyPlayerPrefsTableOnce()
+        void Store_MigratesTheLegacyPlayerPrefsTableOnce()
         {
             const string legacy = "{\"entries\":[{\"agent\":\"kim\",\"elo\":1187.5,\"wins\":4,\"losses\":1,\"tournamentsWon\":2}," +
                                   "{\"agent\":\"BYE\",\"elo\":1000}, {\"agent\":\"KIM\",\"elo\":5}, {\"agent\":\"ZOMBIE\",\"elo\":-50}]}";
@@ -169,8 +184,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(-1, StatsMigrations.DetectVersion(""));
         }
 
-        [Test]
-        public void Store_ANewerBuildsSaveIsReadButNeverOverwritten()
+        void Store_ANewerBuildsSaveIsReadButNeverOverwritten()
         {
             var mem = new MemoryStatsBackend();
             Store(mem).Save(Sample());
@@ -186,8 +200,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(future, mem.Read(StatsStore.MainSlot));
         }
 
-        [Test]
-        public void Store_FileBackendSwapsAtomicallyOnDisk()
+        void Store_FileBackendSwapsAtomicallyOnDisk()
         {
             string dir = Path.Combine(Path.GetTempPath(), "poolympic_stats_test_" + Guid.NewGuid().ToString("N"));
             try
@@ -207,8 +220,7 @@ namespace PoOlympic.Tests
             finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
         }
 
-        [Test]
-        public void Store_MatchHistoryIsCapped()
+        void Store_MatchHistoryIsCapped()
         {
             var save = new StatsSave();
             for (int i = 0; i < StatsSave.MaxMatches + 30; i++) save.matches.Add(new MatchRecord { id = i });
@@ -220,8 +232,15 @@ namespace PoOlympic.Tests
         }
 
         // ============================================================================================ AgentElo
+        /// <summary>AgentElo: one test (the EditMode suite is capped at 100).</summary>
         [Test]
-        public void AgentElo_RecordsHistoryStatsAndStreaks()
+        public void AgentElo_RecordsHistoryStatsAndStreaksAndSharedFirstResetsThem()
+        {
+            AgentElo_RecordsHistoryStatsAndStreaks();
+            AgentElo_SharedFirstPlaceResetsTheStreak();
+        }
+
+        void AgentElo_RecordsHistoryStatsAndStreaks()
         {
             using (AgentElo.UseMemoryStore())
             {
@@ -261,8 +280,7 @@ namespace PoOlympic.Tests
             }
         }
 
-        [Test]
-        public void AgentElo_SharedFirstPlaceResetsTheStreak()
+        void AgentElo_SharedFirstPlaceResetsTheStreak()
         {
             using (AgentElo.UseMemoryStore())
             {

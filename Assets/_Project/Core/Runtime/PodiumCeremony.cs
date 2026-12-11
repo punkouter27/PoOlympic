@@ -137,6 +137,9 @@ namespace PoOlympic
                 if (!on) continue;
                 var s = skins[i];
                 s.BakeMesh(mf.sharedMesh, true);
+                // BakeMesh leaves the bounds empty: the statue was then culled as a point at the athlete's lane origin
+                // (often off the podium shot, so a step stood empty) and minY below read that point, not the feet
+                mf.sharedMesh.RecalculateBounds();
                 mf.transform.SetPositionAndRotation(s.transform.position, s.transform.rotation);
                 var mr = mf.GetComponent<MeshRenderer>();
                 mr.sharedMaterials = s.sharedMaterials;

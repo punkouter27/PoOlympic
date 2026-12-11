@@ -21,6 +21,22 @@
     max-width: 2560px;
     padding: var(--po-pad) var(--po-gap) var(--po-pad-s) var(--po-gap);
 }
+/* landscape: the panel is 1920 units tall on a screen only ~1080 px high, so the portrait sizes came out ~16 px on a
+   desktop while the event tiles stood two-thirds empty. Larger type and targets here (the tokens are inherited, so
+   everything under the root follows); the detail box grows so the top 5 still fits. */
+.menu-root.menu-root--wide {
+    --po-text: 38px;
+    --po-text-name: 40px;
+    --po-text-m: 42px;
+    --po-text-h: 48px;
+    --po-text-l: 50px;
+    --po-text-xl: 58px;
+    --po-btn: 120px;
+}
+.menu-root--wide .detail { height: 380px; }
+.menu-root--wide .detail-head { height: 60px; }
+.menu-root--wide .record-top-row { height: 50px; }
+.menu-root--wide .record-top-rank { width: 60px; }
 .menu-anchor { flex-shrink: 0; }
 .menu-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 #anchorTop, .roster, .slots, .event-grid, .detail, .action-row { margin-bottom: var(--po-pad); }
@@ -165,7 +181,7 @@
 .event-button--coming-soon { opacity: 0.58; }
 .event-number { font-size: var(--po-text-h); color: var(--po-gold); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .event-name { font-size: var(--po-text); white-space: normal; }
-.event-mark { font-size: var(--po-text); margin-top: var(--po-s4); color: var(--po-green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
+.event-mark { font-size: var(--po-text); margin-top: var(--po-s4); color: var(--po-green); white-space: normal; overflow: hidden; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .event-mark--none { color: var(--po-muted); }
 .event-mark--unavailable { color: var(--po-muted); }
 .event-order {
@@ -249,9 +265,92 @@
 .play-button:active { scale: 0.97 0.97; }
 .play-button:disabled { opacity: 0.4; }
 
-/* bottom bar centre: the final standings of the last gauntlet / RUN ALL series (a few lines: it wraps, capped at
-   six lines so the event grid keeps its room — nothing scrolls) */
+/* bottom bar centre: the last gauntlet / RUN ALL champion (one line; the full standings are the series results card)
+   and the demo season (it wraps, capped at six lines so the event grid keeps its room — nothing scrolls) */
 .menu-last { flex-grow: 1; flex-shrink: 1; max-height: 216px; font-size: var(--po-text); color: var(--po-cyan); white-space: normal; overflow: hidden; }
 
 /* the Tab overlay sits in the event detail box (not over the action buttons) */
 .detail { position: relative; }
+
+/* ---------- series results card (after a GAUNTLET / RUN ALL series): the in-event match card's look (.bh-match) ----
+   a full-bleed layer in the overlay (MainMenuController pads it to the safe area), the card centred in its frame */
+.sr-layer { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: var(--po-shade-62); }
+.sr-frame { flex-grow: 1; padding: var(--po-pad-s); align-items: center; justify-content: center; }
+.sr-card {
+    width: 100%;
+    max-width: 1040px;
+    flex-shrink: 1;
+    padding: var(--po-pad);
+    background-color: var(--po-scrim);
+    border-width: var(--po-rule);
+    border-color: var(--po-gold);
+    border-radius: var(--po-radius-l);
+}
+.sr-title {
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    font-size: var(--po-text-xxl);
+    color: var(--po-gold);
+    letter-spacing: 3px;
+}
+.sr-sub { font-size: var(--po-text); color: var(--po-soft); }
+.sr-champion {
+    margin: var(--po-pad-s) 0 var(--po-pad) 0;
+    font-size: var(--po-text-l);
+    color: var(--po-fg);
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+}
+.sr-row {
+    flex-direction: row;
+    align-items: center;
+    height: 52px;
+    padding: 0 var(--po-s6);
+    margin-bottom: var(--po-s2);
+    border-radius: var(--po-radius-s);
+}
+.sr-row > Label { font-size: var(--po-text); white-space: nowrap; overflow: hidden; padding: 0; margin: 0; }
+.sr-head > Label { color: var(--po-muted); }
+.sr-c-place { width: 44px; flex-shrink: 0; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
+.sr-row > .sr-c-chip {
+    width: 42px;
+    height: 38px;
+    flex-shrink: 0;
+    margin-right: var(--po-pad);
+    -unity-text-align: middle-center;
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    border-radius: var(--po-radius-s);
+}
+.sr-chip--matt { background-color: var(--po-matt); color: var(--po-white); }
+.sr-chip--zombie { background-color: var(--po-zombie); color: var(--po-on-zombie); }
+.sr-chip--grandma { background-color: var(--po-grandma); color: var(--po-white); }
+.sr-chip--kim { background-color: var(--po-kim); color: var(--po-on-kim); }
+.sr-chip--tong { background-color: var(--po-tong); color: var(--po-on-tong); }
+.sr-c-name { flex-grow: 1; flex-shrink: 1; min-width: 0; text-overflow: ellipsis; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
+.sr-c-pts { width: 64px; flex-shrink: 0; -unity-text-align: middle-right; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
+.sr-c-wins { width: 80px; flex-shrink: 0; -unity-text-align: middle-right; }
+.sr-c-elo { width: 184px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--po-soft); }
+.sr-c-delta { width: 64px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--po-muted); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
+.sr-row > .sr-up { color: var(--po-green); }
+.sr-row > .sr-down { color: var(--po-red); }
+.sr-row--gold { border-left-width: var(--po-bar); border-left-color: var(--po-medal-gold); background-color: var(--po-medal-gold-tint); }
+.sr-row--silver { border-left-width: var(--po-bar); border-left-color: var(--po-medal-silver); background-color: var(--po-medal-silver-tint); }
+.sr-row--bronze { border-left-width: var(--po-bar); border-left-color: var(--po-medal-bronze); background-color: var(--po-medal-bronze-tint); }
+.sr-bar { flex-direction: row; justify-content: flex-end; margin-top: var(--po-pad); }
+.sr-ok {
+    height: var(--po-btn);
+    min-width: 250px;
+    margin: 0;
+    padding: 0 var(--po-s32);
+    font-size: var(--po-text-m);
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    -unity-text-align: middle-center;
+    color: var(--po-ink);
+    background-color: var(--po-green);
+    border-width: var(--po-bold);
+    border-color: var(--po-white);
+    border-radius: var(--po-radius);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
+}
+.sr-ok:hover { background-color: var(--po-green-soft); scale: 1.02 1.02; }
+.sr-ok:active { scale: 0.96 0.96; }
