@@ -7,7 +7,7 @@ namespace PoOlympic
 {
     /// <summary>
     /// Feature 10 + GFX/sound idea 8 — stadium audio that follows the action (clips: Kenney CC0, Gregor Quendel crowd
-    /// recordings CC-BY 4.0, generated announcer / event SFX; see docs/LICENSING.md):
+    /// recordings CC-BY 4.0, generated announcer / event SFX):
     ///   mixer            Audio/PoOlympicMix.mixer: Master › Crowd / Sfx / Ui / Announcer; a snapshot per phase (Ready
     ///                    hush, Live, Result swell) blended with "Announce" (crowd + SFX ducked) while the PA talks
     ///   crowd            2D bed + four 3D crowd sectors on the stands (AudioAnchor_Crowd_*): camera cuts change the mix;
@@ -295,7 +295,8 @@ namespace PoOlympic
 
         /// <summary>
         /// MeetSeries: the series champion's victory whoop (level 5). The series returns to the menu right after, so the
-        /// clip plays on its own 2D source that survives the scene change and removes itself when done.
+        /// clip plays on one shared, persistent 2D source that survives scene changes (created once, reused: no runtime
+        /// Instantiate/Destroy churn).
         /// </summary>
         public static void PlayDetachedCelebration(string characterId, int expressiveness = 5)
         {
@@ -304,14 +305,18 @@ namespace PoOlympic
             int variant = UnityEngine.Random.Range(0, CharacterVoiceSynth.VariantsPerEmotion);
             var clip = bank.GetClip(characterId, CharacterEmotion.Celebrate, variant, expressiveness);
             if (clip == null) return;
-            var go = new GameObject("ChampionCelebration");
-            DontDestroyOnLoad(go);
-            var src = go.AddComponent<AudioSource>();
-            src.spatialBlend = 0f;
-            src.ignoreListenerPause = true;
-            src.PlayOneShot(clip, 0.85f * GameSettings.VolMaster * GameSettings.VolSfx);
-            Destroy(go, clip.length + 0.25f);
+            if (s_detached == null)
+            {
+                var go = new GameObject("ChampionCelebration");
+                DontDestroyOnLoad(go);
+                s_detached = go.AddComponent<AudioSource>();
+                s_detached.spatialBlend = 0f;
+                s_detached.ignoreListenerPause = true;
+            }
+            s_detached.PlayOneShot(clip, 0.85f * GameSettings.VolMaster * GameSettings.VolSfx);
         }
+
+        static AudioSource s_detached;
 
         void OnNearFall(PolicyRunner r)
         {
