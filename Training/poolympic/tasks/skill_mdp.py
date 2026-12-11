@@ -1,4 +1,4 @@
-"""Contract v4 stance skills — mjlab MDP terms for Rung S (docs/CONTRACT_V4_STANCE_PROPOSAL.md).
+"""Contract v4 stance skills — mjlab MDP terms for Rung S.
 
 The measured quantities mirror poolympic/skills.py (numpy, used by the G1 drills) — keep the two in sync:
   torso aim  chest x-axis yaw relative to the pelvis heading, forward pitch = asin(-x_z)

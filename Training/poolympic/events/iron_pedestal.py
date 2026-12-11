@@ -1,9 +1,9 @@
-"""Event 1 — The Iron Pedestal, 8-runner heat (tasks.md Phase E / D4). Mirror of Unity IronPedestalHeat.
+"""Event 1 — The Iron Pedestal, 8-runner heat. Mirror of Unity IronPedestalHeat.
 
 Rules: 8 runners on 1 m x 1 m pedestals (assets/scene_pedestal8.xml, lanes from the stadium venue). Every round
 (ROUND_S) each runner gets a gust — same magnitude for everyone, its own seeded direction — and every
 CUBE_EVERY-th round a 2 kg cube dropped from 1.5 m above the shoulder. Gust magnitude escalates each round. A runner is
-out when it falls (DESIGN §1 fall rule) or steps off (a foot below the pedestal top). Last one standing wins; ranking =
+out when it falls (evaluate.py's fall rule) or steps off (a foot below the pedestal top). Last one standing wins; ranking =
 elimination order (later = better); anyone still standing at MAX_S shares first place.
 
 Athlete traits (contract.TRAIT_RANGES): strength scales the lane's actuator force limits, latency delays its ctrl by

@@ -1,6 +1,6 @@
 """2 Torso Archer and 4 Precision Javelin Reach — 8 athletes on the venue's 2 x 4 station grid (assets/scene_archer8 /
 reach8_mattbio.xml, stations 3 m x 4 m apart: no contact; all-mattbio lineup), Rung S brains (contract v4 torso-aim /
-hand-target commands). Mirror of Unity TargetEvent. Both are a string of ROUNDS timed targets that get faster
+hand-target commands). Both are a string of ROUNDS timed targets that get faster
 (round r lasts max(T_MIN, T_START − T_STEP x r) s); every lane gets the same targets.
 
   archer  a flight target crosses the sky: the aim (chest yaw, pitch) moves in a straight line from the last aim to a new

@@ -1,4 +1,4 @@
-"""MATT athlete environments (DESIGN.md §2/§3/§5) on mjlab 1.6 + MuJoCo Warp.
+"""MATT athlete environments on mjlab 1.6 + MuJoCo Warp.
 
 Physics = Training/assets/matt.xml (the same MJCF Unity imports) with its own <position> actuators (XmlActuator),
 ground plane with the scene's exact contact bits/friction, and a 4-cube pool per env. Every choice that affects
@@ -233,7 +233,7 @@ def matt_rung0_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
                 "asset_cfg": SceneEntityCfg("robot", joint_names=(".*",)),
             },
         ),
-        # robustness curriculum (DESIGN §1): shoves + dropped cubes + DR
+        # robustness curriculum: shoves + dropped cubes + DR
         "push_robot": EventTermCfg(
             func=envs_mdp.push_by_setting_velocity,
             mode="interval",
@@ -660,7 +660,7 @@ def matt_rung1_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     return cfg
 
 
-# Rung 2 command envelope (DESIGN §1/§5). wz reaches 2.5 so the 360° Turntable bar (< 3 s ⇒ wz ≥ 2.1) is in-distribution.
+# Rung 2 command envelope. wz reaches 2.5 so the 360° Turntable bar (< 3 s ⇒ wz ≥ 2.1) is in-distribution.
 RUNG2_STAGES = [
     {"step": 0, "lin_vel_x": (-1.0, 3.0), "lin_vel_y": (-0.5, 0.5), "ang_vel_z": (-1.0, 1.0)},
     {"step": 500 * 24, "lin_vel_x": (-1.5, 3.5), "lin_vel_y": (-1.0, 1.0), "ang_vel_z": (-2.0, 2.0)},
@@ -854,7 +854,7 @@ def self_contact_sensor_cfg(num_slots: int = 4) -> ContactSensorCfg:
 
 
 def add_rung0_full(cfg: ManagerBasedRlEnvCfg, lam: float = 1.0) -> ManagerBasedRlEnvCfg:
-    """DESIGN §5 lists "CoM over support, no foot slip" for Rung 0; the Rung 0 recipes never had them. Adds the feet
+    """The Rung 0 spec lists "CoM over support, no foot slip"; the Rung 0 recipes never had them. Adds the feet
     sensor (as Rung 1), foot_slip (Rung 1's weight) and com_over_support (std 0.10 m x λ: half a foot length)."""
     if not any(getattr(s, "name", None) == mdp.FOOT_SENSOR for s in cfg.scene.sensors):
         cfg.scene.sensors = cfg.scene.sensors + (feet_sensor_cfg(),)
@@ -864,12 +864,12 @@ def add_rung0_full(cfg: ManagerBasedRlEnvCfg, lam: float = 1.0) -> ManagerBasedR
 
 
 def matt_rung0_full_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
-    """Rung 0 with every DESIGN §5 term. Warm start: r0_v2 (plain_init)."""
+    """Rung 0 with every spec'd reward term. Warm start: r0_v2 (plain_init)."""
     return add_rung0_full(matt_rung0_env_cfg(play=play))
 
 
 def add_shove_ramp(cfg: ManagerBasedRlEnvCfg) -> ManagerBasedRlEnvCfg:
-    """DESIGN §5 "intensity ramps when success > 80 %". The fixed-size shove box (±v per axis) becomes a shove of size
+    """Spec: "intensity ramps when success > 80 %". The fixed-size shove box (±v per axis) becomes a shove of size
     U(0, level) in a uniformly random direction; the level starts at the box's corner (√2 v: the largest shove the
     recipe had) and moves by 3 % of v per PPO iteration — up while > 80 % of the ended episodes reached the time-out, down
     while < 50 % did — to at most 2√2 v. Shoves are recorded for the privileged critic (mdp.priv_shove)."""
@@ -897,7 +897,7 @@ def add_shove_ramp(cfg: ManagerBasedRlEnvCfg) -> ManagerBasedRlEnvCfg:
 
 
 def add_solref_dr(cfg: ManagerBasedRlEnvCfg) -> ManagerBasedRlEnvCfg:
-    """DESIGN §4 "restitution via solref" (missing until now): foot / toe contact time constant x U(0.8, 1.25) and
+    """Spec: "restitution via solref" (missing until now): foot / toe contact time constant x U(0.8, 1.25) and
     damping ratio x U(0.7, 1.0) per env (below 1 = a little bounce). Training only, like the other DR terms."""
     if "dr_foot_friction" in cfg.events:  # play configs have no DR
         cfg.events["dr_foot_solref"] = EventTermCfg(

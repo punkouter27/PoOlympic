@@ -1,4 +1,4 @@
-"""Athlete bodies (tasks.md Phase Z). One profile per trained body; a Python process works on one body, chosen with the
+"""Athlete bodies. One profile per trained body; a Python process works on one body, chosen with the
 environment variable POOLYMPIC_BODY (default "matt"), so training / evaluation / export modules keep their module-level
 constants. MATT's profile reproduces the original single-body constants exactly (his artefacts stay byte-identical).
 
@@ -123,7 +123,7 @@ KIM_HEIGHT = 1.550  # SourceArt/Kim/convert_report.json
 TONG_HEIGHT = 1.131  # SourceArt/Tong/convert_report.json
 
 BODIES = {
-    "matt": Body("matt", ROOT.parent / "SourceArt" / "test_MATT_Avaturn.glb", 52, (1.80, 1.90), MATT_MASS, 1.0),
+    "matt": Body("matt", ROOT.parent / "SourceArt" / "Matt" / "matt.glb", 52, (1.80, 1.90), MATT_MASS, 1.0),
     "zombie": Body(
         "zombie",
         ROOT.parent / "SourceArt" / "Zombie" / "zombie.glb",
@@ -210,7 +210,7 @@ BODIES = {
 }
 
 
-# MATT-bio (STAGED 2026-09-29, not trained; needs the user's OK before it replaces MATT — DESIGN §2 change, every MATT
+# MATT-bio (STAGED 2026-09-29, not trained; needs the user's OK before it replaces MATT — a physics-body change, every MATT
 # brain retrains): MATT with (1) full self-collision like the zombie (arms can no longer pass through the trunk / thighs;
 # checked: no geom pair touches at the T-pose, the default stance or a ±40° running arm swing, so no new excludes) and
 # (2) joint-specific, direction-specific torque caps instead of one symmetric cap per group. Values = approximate

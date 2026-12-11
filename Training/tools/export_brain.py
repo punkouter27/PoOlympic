@@ -7,7 +7,7 @@ action mapping (ctrl = clip(default + 0.25·a, joint range)).
 Usage: uv run python tools/export_brain.py <run_dir or model_XXXX.pt> <name> [--clip-obs 5]
        -> parity/brains/<name>.onnx(.json)
 A 95-input checkpoint (Rung S) is exported as a contract v4 brain (sidecar contract_version 4: v3 obs + skill block),
-a 90-input one as a contract v5 PROPOSAL brain (v3 obs + fatigue block; docs/CONTRACT_V5_FATIGUE_PROPOSAL.md — Unity
+a 90-input one as a contract v5 PROPOSAL brain (v3 obs + fatigue block — Unity
 does not run these yet). --clip-obs S (default: off, as every deployed brain) clamps the normalised observation to
 +-S standard deviations inside the graph: a guard against out-of-distribution inputs; nothing for Unity to mirror.
 The sidecar stores the checkpoint path relative to the repo root.
@@ -100,6 +100,6 @@ if __name__ == "__main__":
     _ap.add_argument("src")
     _ap.add_argument("name")
     _ap.add_argument("--clip-obs", type=float, default=None, metavar="SIGMA")
-    _ap.add_argument("--dynamic-batch", action="store_true", help="Export symbolic batch axis for BatchedPolicyBrain")
+    _ap.add_argument("--dynamic-batch", action="store_true", help="Export a symbolic (dynamic) batch axis")
     _a = _ap.parse_args()
     raise SystemExit(main(_a.src, _a.name, _a.clip_obs, dynamic_batch=_a.dynamic_batch))

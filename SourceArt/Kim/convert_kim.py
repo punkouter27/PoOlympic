@@ -3,7 +3,7 @@
 Run headless (the Store build of Blender only exposes the launcher):
     blender-launcher.exe -b -P SourceArt/Kim/convert_kim.py
 
-Input : SourceArt/Kim/Kim_source.glb (user's file "Kim.glb", 2026-10-10: one skinned mesh, 32k verts, 21 bones named
+Input : SourceArt/Kim/kim_source.glb (user's file "Kim.glb", 2026-10-10: one skinned mesh, 32k verts, 21 bones named
         Hips / Spine / Chest / UpperArm.L ..., T-pose, 1.062 m tall, faces -Y in Blender, one walk action)
 Output: SourceArt/Kim/kim.glb        skinned mesh, T-pose rest, metres, 22 Mixamo bones (the names the body pipeline
                                      expects), glTF convention (+Y up, faces +Z, left = +X)
@@ -30,7 +30,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "Kim_source.glb")
+SRC = os.path.join(HERE, "kim_source.glb")
 OUT = os.path.join(HERE, "kim.glb")
 HEIGHT_M = 1.55
 HIP_HALF_FRAC = 0.053        # hip joint half-spacing / height (16.4 cm apart at 1.55 m; the rig's left hip is 0.053)
@@ -140,7 +140,7 @@ def main():
     bpy.ops.import_scene.gltf(filepath=SRC)
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     mesh = next(o for o in bpy.data.objects if o.type == "MESH" and any(m.type == "ARMATURE" for m in o.modifiers))
-    report = {"source": "Kim/Kim_source.glb", "actions_dropped": [a.name for a in bpy.data.actions]}
+    report = {"source": "Kim/kim_source.glb", "actions_dropped": [a.name for a in bpy.data.actions]}
     if arm.animation_data:
         arm.animation_data_clear()
     for pb in arm.pose.bones:

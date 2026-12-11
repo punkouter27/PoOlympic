@@ -30,25 +30,6 @@ $env:POOLYMPIC_BODY = $Body
 $uv = (Get-Command uv -ErrorAction SilentlyContinue).Source
 if (-not $uv) { $uv = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\uv.exe" }
 
-# benchmark/runs.py: note this machine and how the run ended in <run dir>/run_meta.json and rebuild runs/runs.html (the
-# training runs grid). Never fatal; does not change the training run.
-function Get-NewRunDir {
-    $d = Get-ChildItem "runs\$Experiment" -Directory -Filter "*_$Name" -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
-    if ($d -and $d.FullName -ne $before) { $d.FullName } else { $null }
-}
-function Write-RunRecord($dir, $ended) {
-    try {
-        $py = if (Test-Path .venv\Scripts\python.exe) { '.venv\Scripts\python.exe' } else { 'python' }
-        $a = @('..\benchmark\runs.py')
-        if ($dir) {
-            $e = ("$ended" -replace '"', "'"); if ($e.Length -gt 200) { $e = $e.Substring(0, 200) }
-            $a += @('--record', $dir, '--ended', $e, '--launcher', 'tools/detached_run.ps1', '--task', $Task, '--body', $Body)
-        }
-        & $py @a 2>&1 | Out-String | Write-Output
-    } catch { Write-Output "runs grid not updated: $_" }
-}
-$before = Get-ChildItem "runs\$Experiment" -Directory -Filter "*_$Name" -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
-$before = if ($before) { $before.FullName } else { $null }
 $ended = 'interrupted (Ctrl+C) or launcher stopped'
 try {
     $resume = if ($LoadRun) { @('--agent.resume', 'True', '--agent.load-run', $LoadRun, '--agent.load-checkpoint', $Checkpoint) } else { @() }
@@ -80,4 +61,4 @@ try {
         elseif ($exc) { "crashed: $($exc.Line)" }
         else { "ended early at iteration $last/$max (killed?)" }
 } catch { $ended = "launcher crashed: $_"; throw }
-finally { Write-RunRecord (Get-NewRunDir) $ended }
+finally { Write-Output "run ended: $ended" }

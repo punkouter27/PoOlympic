@@ -4,7 +4,7 @@
 Run headless:
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b -P SourceArt/Tong/convert_tong.py
 
-Input : SourceArt/Tong/Tong_source.fbx (user's file "RIGGEDUNREAL_Tong.fbx", 2026-12-06): a toddler, one skinned mesh
+Input : SourceArt/Tong/tong_source.fbx (user's file "RIGGEDUNREAL_Tong.fbx", 2026-12-06): a toddler, one skinned mesh
         (25k verts, 50k tris, 92 shape keys), AccuRig / Character Creator rig exported with UE5 names (root, pelvis,
         spine_01..05, neck_01..02, clavicle_l, thigh_l, ball_l, fingers) plus the CC_Base twist / share / face bones:
         118 bones. Armature scale 0.01 (cm), Z up, faces -Y. Bind pose = an "Open A" pose with bent knees; the
@@ -33,7 +33,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
-SRC = os.path.join(HERE, "Tong_source.fbx")
+SRC = os.path.join(HERE, "tong_source.fbx")
 OUT = os.path.join(HERE, "tong.glb")
 ACTION = "Armature|0_T-Pose"
 
@@ -155,7 +155,7 @@ def main():
     logging.disable(logging.NOTSET)
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     mesh = next(o for o in bpy.data.objects if o.type == "MESH")
-    report = {"source": "Tong/Tong_source.fbx", "source_bones": len(arm.data.bones)}
+    report = {"source": "Tong/tong_source.fbx", "source_bones": len(arm.data.bones)}
 
     # 1. pose the T-pose, straighten the legs, bake as rest
     mesh.rotation_euler = (0.0, 0.0, 0.0)

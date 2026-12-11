@@ -9,7 +9,7 @@ Usage (from Training/):
   uv run python tools/bench_env.py --ckpt <model.pt> --task stance --envs 8192
   uv run python tools/bench_env.py --ckpt <model.pt> --tolerance 1e-6 --ls-iterations 10 --cubes 1 --njmax 160 --nconmax 40
 Knobs change the TRAINING copy of the physics only (CPU MuJoCo / Unity keep scene_matt.xml); every change must still
-pass G1 on CPU MuJoCo before it is adopted (DESIGN §4: the golden reference is CPU MuJoCo).
+pass G1 on CPU MuJoCo before it is adopted (the golden reference is CPU MuJoCo).
 """
 
 from __future__ import annotations

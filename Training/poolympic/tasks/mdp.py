@@ -840,7 +840,7 @@ def gust_curriculum(
 ) -> dict:
     """Adaptive gust magnitude: among the envs being reset, the fraction that lasted the full episode decides —
     > up: harder (+step), < down: easier (−step). Keeps training at the edge of what the athlete can survive.
-    steps_per_it = 0 (Pedestal2): one decision per reset batch. steps_per_it = 24 (the shove ramp, DESIGN §5 "intensity
+    steps_per_it = 0 (Pedestal2): one decision per reset batch. steps_per_it = 24 (the shove ramp, spec "intensity
     ramps when success > 80 %"): the ended episodes are pooled and ONE decision is taken per PPO iteration, once
     min_count episodes have ended (per-reset decisions arrive in waves and oscillate: ped_v2, getup_rev)."""
     if not hasattr(env, "_poolympic_gust"):
@@ -945,7 +945,7 @@ def self_contact_force(
 
 def com_over_support(env, std: float) -> torch.Tensor:
     """exp(-d² / std²), d = horizontal distance between the whole-body centre of mass and the centre of the four foot /
-    toe boxes (DESIGN §5 Rung 0 "CoM over support"). Standing: 1; leaning until the CoM leaves the feet: -> 0."""
+    toe boxes (Rung 0 "CoM over support"). Standing: 1; leaning until the CoM leaves the feet: -> 0."""
     ent = env.scene["robot"]
     gid = getattr(env, "_poolympic_root_gid", None)
     if gid is None:
@@ -962,7 +962,7 @@ def _solref_event():
 
     @requires_model_fields("geom_solref")
     def dr_geom_solref(env, env_ids, ranges, asset_cfg, operation: str = "scale", shared_random: bool = True) -> None:
-        """Contact softness / restitution (DESIGN §4 "restitution via solref"): randomise geom_solref = (time constant,
+        """Contact softness / restitution ("restitution via solref"): randomise geom_solref = (time constant,
         damping ratio). ranges {0: (lo, hi), 1: (lo, hi)}; a damping ratio below 1 makes the contact bounce. The time
         constant must stay >= 2 x the timestep (0.01 s here; the default is 0.02 s)."""
         _core._randomize_model_field(

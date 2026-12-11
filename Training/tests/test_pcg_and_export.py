@@ -1,4 +1,4 @@
-"""Unit tests for MuJoCo <flexcomp> softbody presets, procedural course PCG, and dynamic-batch ONNX export."""
+"""Unit tests for procedural course PCG and dynamic-batch ONNX export."""
 
 from __future__ import annotations
 
@@ -8,28 +8,7 @@ import onnxruntime as ort
 
 from poolympic import contract as C
 from poolympic.course_pcg import generate_obstacles, generate_rubble_heightfield, obstacles_to_mjcf
-from poolympic.flex_presets import elastic_banner_cloth_xml, foam_landing_mat_xml, soft_bumper_cube_xml
 from poolympic.policy_export import ExportedPolicy, export, make_mlp
-
-
-def test_flexcomp_presets_compile_and_step_in_mujoco():
-    xml = f"""
-    <mujoco model="flex_test">
-      <option timestep="0.005" gravity="0 0 -9.81"/>
-      <worldbody>
-        <geom name="ground" type="plane" size="20 20 0.1"/>
-        {foam_landing_mat_xml()}
-        {soft_bumper_cube_xml()}
-        {elastic_banner_cloth_xml()}
-      </worldbody>
-    </mujoco>
-    """
-    m = mujoco.MjModel.from_xml_string(xml)
-    d = mujoco.MjData(m)
-    assert m.nflex == 3
-    for _ in range(10):
-        mujoco.mj_step(m, d)
-    assert np.all(np.isfinite(d.flexvert_xpos))
 
 
 def test_course_pcg_heightfield_and_obstacles_are_deterministic():

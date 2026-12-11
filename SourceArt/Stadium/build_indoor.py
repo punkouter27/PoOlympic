@@ -24,7 +24,15 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else r"C:\Users\punko\Downloads\PoOlympic\SourceArt\Stadium"
+# This script's folder. Run through Blender's exec() there is no __file__: then $POOLYMPIC_ROOT/SourceArt/Stadium
+# (POOLYMPIC_ROOT = the repo root), else the folder of the open .blend.
+HERE = (
+    os.path.dirname(os.path.abspath(__file__))
+    if "__file__" in globals()
+    else os.path.join(os.environ["POOLYMPIC_ROOT"], "SourceArt", "Stadium")
+    if os.environ.get("POOLYMPIC_ROOT")
+    else os.path.dirname(bpy.data.filepath) or os.getcwd()
+)
 exec(open(os.path.join(HERE, "stadium_helpers.py")).read())
 
 OPEN_R = 60.8                 # roof opening radius on the stadium curve (Roof_Canopy / Roof_Fascia inner edge)

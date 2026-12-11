@@ -1,6 +1,5 @@
 """7 Cadence March — 8 athletes march in place on the venue's 2 x 4 station grid to a rising metronome, Rung S brain
-(contract v4 march command: cadence drives the gait clock at zero velocity, knee lift in metres). Mirror of Unity
-CadenceMarchEvent.
+(contract v4 march command: cadence drives the gait clock at zero velocity, knee lift in metres).
 
 Scene: assets/scene_march8_mattbio.xml (tools/compose_mixed.py march8 mattbio x 8) — venue 7's 2 x 4 station grid
 (3 m x 4 m apart, the same spacing as venue 3), all-mattbio lineup = the Rung S training body, and the stadium's
@@ -12,7 +11,7 @@ second (one stride = one lift of each knee) with the knees called LIFT metres ab
   stage points = STAGE_POINTS x rhythm x height
                  rhythm = clamp(1 − |lifts − expected| / (RHYTHM_TOL x expected), 0, 1), expected = 2 x cadence x STAGE_S
                  height = clamp(mean peak knee rise of the stage's lifts / LIFT, 0, 1)
-  out          = a fall (FELL: DESIGN §1 fall rule) or the pelvis drifting more than DRIFT_OUT from its spot (WANDERED)
+  out          = a fall (FELL: evaluate.py's fall rule) or the pelvis drifting more than DRIFT_OUT from its spot (WANDERED)
   spot hold    = every control tick the velocity command points back to the spot (hold_command; = C# HoldCommand)
 Finishing every stage on the spot earns FINISH_BONUS. Rank by total points; ties: the later exit first. Traits as in the
 Iron Pedestal heat.

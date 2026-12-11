@@ -1,4 +1,4 @@
-"""Betting layer — odds from athlete traits (tasks.md D4 "odds from traits").
+"""Betting layer — odds from athlete traits.
 
 Runs CPU heats of every playable event with the mixed lineups (assets/scene_*_mzmzmzmz.xml MATT / zombie, seeds 5000+;
 scene_*_mzgmzgmg.xml MATT / zombie / GRANDMA, seeds 7000+; brains as in Unity) and random traits, then fits one

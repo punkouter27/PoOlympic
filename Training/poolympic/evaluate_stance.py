@@ -1,4 +1,4 @@
-"""Gate G1 for Rung S (contract v4 stance skills; docs/CONTRACT_V4_STANCE_PROPOSAL.md) — one drill per event, CPU MuJoCo.
+"""Gate G1 for Rung S (contract v4 stance skills) — one drill per event, CPU MuJoCo.
 
 Every seed runs all five drills from the default stance (1 s settle, zero velocity command). Bars (MATT; a seed passes
 when every drill passes, the rung when 10/10 seeds pass):

@@ -32,9 +32,7 @@ def test_athlete_world_model_shac_bptt_and_persistence(tmp_path: Path) -> None:
     assert roll["states"].shape == (4, 6, C.OBS_DIM)
     assert torch.all((roll["survival"] >= 0.0) & (roll["survival"] <= 1.0))
     assert torch.all(roll["survival"][1:] <= roll["survival"][:-1] + 1e-6)
-    loss = -WM.shac_imagined_return(
-        roll["rewards"], roll["survival"], roll["final_survival"], torch.zeros(6)
-    ).mean()
+    loss = -WM.shac_imagined_return(roll["rewards"], roll["survival"], roll["final_survival"], torch.zeros(6)).mean()
     loss.backward()
     assert sum(float(p.grad.abs().sum()) for p in actor.mlp.parameters() if p.grad is not None) > 0.0
 

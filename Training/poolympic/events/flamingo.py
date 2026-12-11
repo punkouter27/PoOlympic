@@ -1,5 +1,5 @@
 """6 The Flamingo Classic — 8 athletes stand on one leg on the venue's 2 x 4 station grid, Rung S brain (contract v4
-lift-foot command: stand on the other leg). Mirror of Unity FlamingoEvent.
+lift-foot command: stand on the other leg).
 
 Scene: assets/scene_flamingo8_mattbio.xml (tools/compose_mixed.py flamingo8 mattbio x 8) — venue 6's 2 x 4 station grid
 (3 m x 4 m apart, the same spacing as venues 3 and 7), all-mattbio lineup = the Rung S training body, no props.
@@ -8,7 +8,7 @@ At GO everyone lifts the same foot (seeded per heat) and has LIFT_S to get it of
 marked at LIFT_S. From then on the wind rises: every ROUND_S each athlete still up gets a gust of the same magnitude
 (GUST_START + GUST_STEP per round) in its own seeded direction.
   out = the lifted foot touching the ground (TOUCHDOWN), the stance foot more than HOP_TOL from its spot (HOPPED), or a
-        fall (FELL: DESIGN §1 fall rule)
+        fall (FELL: evaluate.py's fall rule)
 The mark is the time on one leg (s after GO). Rank by it, longest first; the heat runs until the last flamingo is down
 (anyone still up at MAX_S shares first place). Traits as in the Iron Pedestal heat.
 """

@@ -274,7 +274,7 @@ def grandma_rung2_bands_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
 # ---- 2026-10-11 audit: opt-in variants (GRANDMA; KIM's own are in kim_env.py) --------------------------------------------
 def grandma_rung0_full_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
-    """Rung 0 + DESIGN §5's foot-slip and CoM-over-support terms. Warm start: g0_v2 it 1499 (plain_init)."""
+    """Rung 0 + the foot-slip and CoM-over-support terms. Warm start: g0_v2 it 1499 (plain_init)."""
     return M.add_rung0_full(grandma_rung0_env_cfg(play=play), LAM)
 
 

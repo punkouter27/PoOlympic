@@ -1,13 +1,6 @@
-[project]
-name = "poolympic"
-version = "0.1.0"
-requires-python = ">=3.10"
-
-[dependency-groups]
-dev = ["pytest>=8.0", "ruff>=0.8"]
-
-# Python lives in Training/ (its own uv project: Training/pyproject.toml). This root file only holds the
-# repo-wide ruff and pytest settings, so `ruff check .`, `ruff format --check .` and `pytest` work from the root.
+# Python lives in Training/ (its own uv project: Training/pyproject.toml). This root file is not a project: it only
+# holds the repo-wide ruff and pytest settings, so `uvx ruff check .`, `uvx ruff format --check .` (CI) and `pytest`
+# work from the root.
 [tool.ruff]
 line-length = 120
 target-version = "py311"

@@ -1,5 +1,5 @@
 """C2 — Gate G1: evaluate an exported ONNX brain in CPU MuJoCo (float64, same C library as Unity)
-against the rung pass bars of DESIGN.md §1 (10/10 consecutive seeds).
+against the rung pass bars (10/10 consecutive seeds).
 
 Rollouts follow the contract tick order exactly (see reference.py) so a brain that passes here is the brain the
 Unity parity gates then check.
@@ -376,7 +376,7 @@ def rung1_verdict(results: list[DashResult]) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Rung 2 — omnidirectional + yaw (DESIGN §1): per seed, four drills in fresh episodes
+# Rung 2 — omnidirectional + yaw: per seed, four drills in fresh episodes
 #   tracking   5 × 5 s command segments from the event envelope, 0.3 m/s shoves every 3–5 s; per segment (after a
 #              1.5 s transition) RMS |v_xy − cmd| < 0.2 m/s and RMS |wz − cmd| < 0.3 rad/s.
 #              Envelope (independent extremes like vx 4 + wz 2.5 are not physical): sprint/back vx ∈ [−1.5, 3.8] with
@@ -387,7 +387,7 @@ def rung1_verdict(results: list[DashResult]) -> dict:
 # ---------------------------------------------------------------------------------------------------------------
 RUNG2_LIN_TOL = 0.2 * SS
 RUNG2_YAW_TOL = 0.3 * WS
-# DESIGN §1 lists wz in [-2, 2] AND "360 deg < 3 s", which 2 rad/s cannot meet (3.14 s at best). Event 12 is scored
+# The Rung 2 spec lists wz in [-2, 2] AND "360 deg < 3 s", which 2 rad/s cannot meet (3.14 s at best). Event 12 is scored
 # on rotational speed, so the drill commands the maximum trained yaw rate (Rung 2 curriculum: +-2.5). Bars unchanged.
 TURNTABLE_WZ = 2.5 * WS
 RUNG2_VX_MAX = (

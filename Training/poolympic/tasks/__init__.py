@@ -276,7 +276,7 @@ if bodies.current().name == "matt":
         runner_cls=SymmetricRunner,
     )
 
-    # 2026-10-11 audit (opt-in variants; nothing above changed): Rung 0 with DESIGN §5's foot-slip / CoM terms, Rung 2
+    # 2026-10-11 audit (opt-in variants; nothing above changed): Rung 0 with the foot-slip / CoM terms, Rung 2
     # with the success-driven shove ramp + contact solref DR + privileged critic
     from .matt_env import matt_rung0_full_env_cfg, matt_rung2_ramp_env_cfg
 
@@ -329,7 +329,7 @@ if bodies.current().name == "matt":
         )
 
 if bodies.current().name == "mattbio":
-    # STAGED (not trained; needs the user's OK — DESIGN §2 body change): MATT with full self-collision + bio torque caps
+    # STAGED (not trained; needs the user's OK — a physics-body change): MATT with full self-collision + bio torque caps
     # (bodies.BIO_TORQUE_CAPS). Same contract, so every MATT checkpoint warm-starts directly. POOLYMPIC_BODY=mattbio.
     from .crawl_env import matt_crawl_v5_env_cfg
     from .getup_env import (

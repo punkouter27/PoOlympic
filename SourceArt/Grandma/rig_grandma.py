@@ -3,8 +3,8 @@
 Run inside Blender (MCP or Text Editor) on an EMPTY file (it builds its own scene; never on stadium.blend):
     exec(open(r"<repo>/SourceArt/Grandma/rig_grandma.py").read())
 
-Input : SourceArt/test_GRANDMA_riggedTenCent.glb (despite the name: mesh + texture only, no skin; 31k verts, 50k tris,
-        1.114 m tall, arms out in a near T-pose, faces -Y in Blender)
+Input : SourceArt/Grandma/grandma_source.glb (the user's "test_GRANDMA_riggedTenCent.glb"; despite that name: mesh +
+        texture only, no skin; 31k verts, 50k tris, 1.114 m tall, arms out in a near T-pose, faces -Y in Blender)
 Output: SourceArt/Grandma/grandma.glb    skinned mesh, T-pose rest, metres, 22 Mixamo bones (the names the body
                                           pipeline expects), glTF convention (+Y up, faces +Z, left = +X)
         SourceArt/Grandma/rig_report.json
@@ -28,8 +28,16 @@ import bpy
 import mathutils
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else r"C:\Users\punko\Downloads\PoOlympic\SourceArt\Grandma"
-SRC = os.path.join(os.path.dirname(HERE), "test_GRANDMA_riggedTenCent.glb")
+# This script's folder. Run through Blender's exec() there is no __file__: then $POOLYMPIC_ROOT/SourceArt/Grandma
+# (POOLYMPIC_ROOT = the repo root), else the folder of the open .blend.
+HERE = (
+    os.path.dirname(os.path.abspath(__file__))
+    if "__file__" in globals()
+    else os.path.join(os.environ["POOLYMPIC_ROOT"], "SourceArt", "Grandma")
+    if os.environ.get("POOLYMPIC_ROOT")
+    else os.path.dirname(bpy.data.filepath) or os.getcwd()
+)
+SRC = os.path.join(HERE, "grandma_source.glb")
 OUT = os.path.join(HERE, "grandma.glb")
 REPORT = os.path.join(HERE, "rig_report.json")
 HEIGHT_M = 1.60

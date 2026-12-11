@@ -1,4 +1,4 @@
-"""ZOMBIE athlete environments (tasks.md Phase Z) — MATT's task recipe (matt_env.py, incl. every Rung 2 fix) on the
+"""ZOMBIE athlete environments — MATT's task recipe (matt_env.py, incl. every Rung 2 fix) on the
 zombie body, with every size-dependent number Froude-scaled (poolympic/bodies.py: λ = 0.618, speeds × √λ, times × √λ,
 angular rates ÷ √λ) plus the zombie movement personality as style rewards: forward hunch, arms held out in front,
 wide stance, low shuffling feet.
@@ -376,7 +376,7 @@ def zombie_rung2_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
 # ---- 2026-10-11 audit: opt-in variants ---------------------------------------------------------------------------------
 def zombie_rung0_full_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
-    """Rung 0 + DESIGN §5's foot-slip and CoM-over-support terms. Warm start: z0_v1 it 1499 (plain_init)."""
+    """Rung 0 + the foot-slip and CoM-over-support terms. Warm start: z0_v1 it 1499 (plain_init)."""
     return M.add_rung0_full(zombie_rung0_env_cfg(play=play), LAM)
 
 

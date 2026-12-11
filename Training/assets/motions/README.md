@@ -6,31 +6,29 @@ keys mjlab's `MotionLoader` reads (`fps`, `joint_pos`, `joint_vel`, `body_pos_w`
 Bodies and joints are in the athlete MJCF's order, world and free joint excluded, at the 50 Hz control rate.
 
 Made by `tools/retarget_bvh.py` from a BVH clip (CMU joint names; RGB MoCap BVH exports use the same skeleton family).
-**These are trial clips: no brain has been trained on them yet.** See "Before training" below.
+**This is a trial clip: no deployed brain has been trained on it yet.** See "Before training" below.
 
 | file | athlete | source | trim | style numbers |
 |---|---|---|---|---|
-| `grandma_cmu137_33_oldman_walk.npz` | GRANDMA | CMU 137_33 "Old Man Walk" | 2.5–22.5 s | 0.27 m/s, trunk lean 32°, knees bent |
-| `grandma_cmu137_29_normal_walk.npz` | GRANDMA | CMU 137_29 "Normal Walk" (same actor) | 2.0–7.5 s | 0.89 m/s, trunk lean 9° |
+| `grandma_cmu137_29_normal_walk.npz` | GRANDMA | CMU 137_29 "Normal Walk" | 2.0–7.5 s | 0.89 m/s, trunk lean 9° |
 
-Re-make them (the BVH files are not in the repo; get them from the CMU mirror below):
+Re-make it (the BVH file is not in the repo; get it from the CMU mirror below):
 
 ```powershell
-uv run python tools/retarget_bvh.py 137_33.bvh --body grandma --start 2.5 --end 22.5 --ground frame --out assets/motions/grandma_cmu137_33_oldman_walk.npz --video old.gif
 uv run python tools/retarget_bvh.py 137_29.bvh --body grandma --start 2.0 --end 7.5 --ground frame --out assets/motions/grandma_cmu137_29_normal_walk.npz --video normal.gif
 ```
 
-## Known limits of these clips
+## Known limits of this clip
 
-- GRANDMA's ankle dorsiflexion tops out at +25°; the old-man crouch wants more, so `ankle_dorsi` sits at its limit in
-  about half the frames and the foot tilts there. A tracker will have to do the same.
+- GRANDMA's ankle dorsiflexion tops out at +25°; crouched gaits (e.g. CMU 137_33 "Old Man Walk", tried and dropped)
+  want more, so `ankle_dorsi` would sit at its limit and the foot tilt there.
 - Swing-foot clearance is low (median ~0.5 cm): expect toe scuffing unless a clearance term is added.
 - The actor's gait is not symmetric; the retarget levels the two legs with one constant height per side.
 
 ## Before training
 
 PoOlympic is a Unity app, so UNITE does not apply (owner rule of 2026-12-01 in `PoPunkouterSoftware/docs/unite/RULES.md`).
-A tracking brain for these clips would be trained with this repo's own pipeline (mjlab + MuJoCo Warp, `Training/`).
+A tracking brain for this clip would be trained with this repo's own pipeline (mjlab + MuJoCo Warp, `Training/`).
 None has been trained yet.
 
 ## Sources and licences

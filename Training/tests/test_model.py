@@ -1,4 +1,4 @@
-"""A7 — MJCF validation for MATT (DESIGN.md §2). Run: uv run pytest tests/test_model.py -q"""
+"""A7 — MJCF validation for MATT. Run: uv run pytest tests/test_model.py -q"""
 
 from __future__ import annotations
 

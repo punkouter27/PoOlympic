@@ -1,8 +1,8 @@
 """Items #11 & #18 (Seeded MuJoCo <hfield> & Procedural Course PCG Kernel — Python Parity Mirror):
 
-Bit-compatible mirror of Unity's `ProceduralCourseKernel.cs` so Cross-Country Rubble (Event 15),
-Platform Drop (Event 16), Stadium Stair Climb (Event 17), and Low Hurdle Dash (Event 20) share
-identical seeded terrain & obstacles across Python mjlab training and Unity runtime.
+Seeded rubble heightfield and obstacle specs for training (Cross-Country Rubble, Platform Drop, Stair Climb,
+Low Hurdle Dash). The Unity-side mirror (ProceduralCourseKernel.cs) was removed on 2026-12-11 as unused; the
+generator is kept for Python training and its tests.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ def generate_rubble_heightfield(
     flat_start_frac: float = 0.12,
     flat_end_frac: float = 0.10,
 ) -> np.ndarray:
-    """Deterministic [0, 1] float32 heightfield (rows x cols) matching `ProceduralCourseKernel.GenerateRubbleHeightfield`."""
+    """Deterministic [0, 1] float32 heightfield (rows x cols) (seeded, bit-reproducible)."""
     rows = max(4, int(rows))
     cols = max(4, int(cols))
     p1 = ((seed * 1103515245 + 12345) & 0x7FFFFFFF) / float(0x7FFFFFFF) * math.pi * 2.0
@@ -68,7 +68,7 @@ def generate_obstacles(
     width_y: float = 12.0,
     step_height: float = 0.18,
 ) -> list[ObstacleSpec]:
-    """Parametric obstacle specs matching Unity `ProceduralCourseKernel.GenerateObstacles`."""
+    """Parametric obstacle specs (seeded, bit-reproducible)."""
     specs: list[ObstacleSpec] = []
     if kind == "stairs":
         for i in range(count):

@@ -49,15 +49,12 @@ ROLES = {
     "r2f_v3_it100": ("flight", [13], "matt"),
     "rs_v8_it1199": ("stance", [7], "matt"),
     "rs_v6_it2550": ("stance", [6], "matt"),
-    "rs_v6_it3299": ("stance", [], "matt"),
     "rsq_v2_it500": ("stance", [3], "matt"),  # Deep Squat specialist (2026-10-13): 80 of 80 finish the 12 reps
     "getup_tong": ("getup", [27], "tong"),  # = tgetup_v1_it800 (2026-12-07), supine 10/10
     "getup_kim": ("getup", [27], "kim"),  # + fall recovery in the track races and the slalom
     "getup_matt": ("getup", [27], "matt"),  # = mgetup_prone_v1 it 600 (2026-10-11), supine + face down 30/30
     "getup_zombie": ("getup", [27], "zombie"),  # = zgetup_prone_v1 it 600 (2026-10-11), supine + face down 30/30
     "getup_grandma": ("getup", [27], "grandma"),  # = ggetup_roll_v4_it599, back from git history (2026-10-11)
-    "rung1": ("rung1", [], "matt"),
-    "r0_v2_latest": ("rung0-old", [], "matt"),
     "random_brain": ("test", [], "matt"),
     "random_brain_v4": ("test", [], "matt"),
     "zero_brain": ("test", [], "matt"),

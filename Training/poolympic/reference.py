@@ -1,4 +1,4 @@
-"""A12 — Golden reference rollouts in CPU MuJoCo (float64, same C library version as Unity). DESIGN.md §4.
+"""A12 — Golden reference rollouts in CPU MuJoCo (float64, same C library version as Unity).
 
 The rollout follows the contract tick order exactly:
   read state -> advance phase -> build obs -> infer -> write ctrl -> apply disturbance -> mj_step x DECIMATION

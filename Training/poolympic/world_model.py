@@ -476,7 +476,9 @@ class PoOlympicSHACTrainer:
             N, K, _ = ref_t.shape
             H = max(1, K - 1)
             s0_all = ref_t[:, 0]
-            act_t = torch.from_numpy(act_windows.astype(np.float32)).to(self.device) if act_windows is not None else None
+            act_t = (
+                torch.from_numpy(act_windows.astype(np.float32)).to(self.device) if act_windows is not None else None
+            )
         else:
             s0_all = torch.from_numpy(init_states.astype(np.float32)).to(self.device)
             N = int(s0_all.shape[0])

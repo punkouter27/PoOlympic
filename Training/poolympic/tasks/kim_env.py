@@ -110,7 +110,7 @@ def kim_rung2_flight_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
 # ---- 2026-10-11 audit: opt-in variants ---------------------------------------------------------------------------------
 def kim_rung0_full_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
-    """k0_v2's recipe (Rung0-Tight = kim_rung0) + DESIGN §5's foot-slip and CoM-over-support terms. Warm start: k0_v2
+    """k0_v2's recipe (Rung0-Tight = kim_rung0) + the foot-slip and CoM-over-support terms. Warm start: k0_v2
     it 400 (plain_init)."""
     from .matt_env import add_rung0_full
 
@@ -125,7 +125,7 @@ def kim_rung2_ramp_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
 
 def kim_rung2_bio_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
-    """Contract v5 proposal on KIM (docs/CONTRACT_V5_FATIGUE_PROPOSAL.md): k2_v3's recipe (Bands2) with the torque-speed
+    """Contract v5 proposal on KIM: k2_v3's recipe (Bands2) with the torque-speed
     limit and the fatigue model in the physics, the six fatigue levels as observations (84 -> 90) and the privileged
     critic. One change at a time: the shoves and DR are k2_v3's. Warm start k2_v3 it 600 with zero columns for the new
     inputs (tools/expand_obs.py --actor-zeros 6 --critic-zeros 14): the same function at iteration 0."""

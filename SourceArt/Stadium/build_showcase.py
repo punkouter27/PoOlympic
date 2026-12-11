@@ -36,7 +36,15 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else r"C:\Users\punko\Downloads\PoOlympic\SourceArt\Stadium"
+# This script's folder. Run through Blender's exec() there is no __file__: then $POOLYMPIC_ROOT/SourceArt/Stadium
+# (POOLYMPIC_ROOT = the repo root), else the folder of the open .blend.
+HERE = (
+    os.path.dirname(os.path.abspath(__file__))
+    if "__file__" in globals()
+    else os.path.join(os.environ["POOLYMPIC_ROOT"], "SourceArt", "Stadium")
+    if os.environ.get("POOLYMPIC_ROOT")
+    else os.path.dirname(bpy.data.filepath) or os.getcwd()
+)
 exec(open(os.path.join(HERE, "stadium_helpers.py")).read())
 
 COL = "Showcase"
@@ -673,8 +681,9 @@ def run():
     return rep
 
 
-def export_stadium(path=r"C:\Users\punko\Downloads\PoOlympic\Assets\_Project\Environments\Art\Stadium\Stadium.glb"):
+def export_stadium(path=None):
     """Same export as build_polish.export_stadium (glTF scene renamed "Scene" — see there)."""
+    path = path or os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "_Project", "Environments", "Art", "Stadium", "Stadium.glb"))
     import json, struct
     bpy.ops.export_scene.gltf(filepath=path, collection="Stadium", export_format="GLB", export_tangents=True,
                               export_texcoords=True, export_normals=True, export_image_format="JPEG",

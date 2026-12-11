@@ -1,4 +1,4 @@
-"""G5 / G6 — closed-loop comparison of a recorded run against a golden CPU-MuJoCo reference (DESIGN.md §4).
+"""G5 / G6 — closed-loop comparison of a recorded run against a golden CPU-MuJoCo reference.
 
 Pass criteria (all over the 5 s window):
   * same fall outcome (fall = pelvis z < 0.55 m for MATT; other bodies the same fraction of their standing height,

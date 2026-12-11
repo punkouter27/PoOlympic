@@ -136,7 +136,7 @@ def steer_to_point(
 
 
 def round_pads(seed: int, rnd: int) -> list[tuple[float, float]]:
-    """Deterministic seeded pad centres for Shrinking Safe-Zone (matches C# ArenaBrawlEvent.RoundPads)."""
+    """Deterministic seeded pad centres for Shrinking Safe-Zone."""
     count = PAD_COUNTS[min(rnd, len(PAD_COUNTS) - 1)]
     if count == 1:
         rng = np.random.default_rng([seed, 4100, rnd])

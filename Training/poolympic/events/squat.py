@@ -1,5 +1,5 @@
 """3 Deep Squat Endurance — 8 athletes on the venue's 2 x 4 station grid (assets/scene_squat8.xml, stations 3 m x 4 m
-apart: no contact; all-mattbio lineup), Rung S brain (contract v4 pelvis-height command). Mirror of Unity DeepSquatEvent.
+apart: no contact; all-mattbio lineup), Rung S brain (contract v4 pelvis-height command).
 
 A metronome calls REPS squat reps that get deeper and faster: rep r goes down to depth(r) = min(DEPTH_MAX,
 DEPTH_START + DEPTH_STEP x r) below the standing pelvis height for down_s(r), then back up to standing for up_s(r).

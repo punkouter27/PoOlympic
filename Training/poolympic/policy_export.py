@@ -1,4 +1,4 @@
-"""A11 — ONNX policy export (DESIGN.md §3).
+"""A11 — ONNX policy export.
 
 Graph:  obs[1,84] (contract v4 brains: obs[1,95], the stance-skill block appended) --(obs - mean) / std, clip ±CLIP_OBS--> MLP 512-256-128 ELU --> action_raw[1,23]
         ctrl[1,23] = clip(default + ACTION_SCALE * action_raw, range_lo, range_hi)

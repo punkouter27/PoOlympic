@@ -3,7 +3,8 @@
 Run inside Blender (MCP or Text Editor) on an EMPTY file (it builds its own scene; never on stadium.blend):
     exec(open(r"<repo>/SourceArt/Zombie/convert_zombie.py").read())
 
-Input : SourceArt/test_ZOMBIE_RiggedAccurig.fbx (AccuRig / Character Creator "CC_Base" rig, 71 bones, 50k tris)
+Input : SourceArt/Zombie/zombie_source.fbx (the user's "test_ZOMBIE_RiggedAccurig.fbx"; AccuRig / Character Creator
+        "CC_Base" rig, 71 bones, 50k tris)
 Output: SourceArt/Zombie/zombie.glb      skinned mesh, T-pose rest, metres, Mixamo bone names (the names the
                                           body pipeline expects), glTF convention (+Y up, faces +Z, left = +X)
         SourceArt/Zombie/convert_report.json
@@ -25,8 +26,16 @@ import os
 
 import bpy
 
-HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else r"C:\Users\punko\Downloads\PoOlympic\SourceArt\Zombie"
-SRC = os.path.join(os.path.dirname(HERE), "test_ZOMBIE_RiggedAccurig.fbx")
+# This script's folder. Run through Blender's exec() there is no __file__: then $POOLYMPIC_ROOT/SourceArt/Zombie
+# (POOLYMPIC_ROOT = the repo root), else the folder of the open .blend.
+HERE = (
+    os.path.dirname(os.path.abspath(__file__))
+    if "__file__" in globals()
+    else os.path.join(os.environ["POOLYMPIC_ROOT"], "SourceArt", "Zombie")
+    if os.environ.get("POOLYMPIC_ROOT")
+    else os.path.dirname(bpy.data.filepath) or os.getcwd()
+)
+SRC = os.path.join(HERE, "zombie_source.fbx")
 OUT = os.path.join(HERE, "zombie.glb")
 
 # CC_Base -> Mixamo (the names body_specs() / fit_geoms() use). Hands have no finger bones on this rig.

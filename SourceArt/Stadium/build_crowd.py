@@ -27,8 +27,16 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else r"C:\Users\punko\Downloads\PoOlympic\SourceArt\Stadium"
-UNITY_VENUES = os.path.join(HERE, "..", "..", "Assets", "_Project", "Environments", "Art", "Stadium", "venues.json")
+# This script's folder. Run through Blender's exec() there is no __file__: then $POOLYMPIC_ROOT/SourceArt/Stadium
+# (POOLYMPIC_ROOT = the repo root), else the folder of the open .blend.
+HERE = (
+    os.path.dirname(os.path.abspath(__file__))
+    if "__file__" in globals()
+    else os.path.join(os.environ["POOLYMPIC_ROOT"], "SourceArt", "Stadium")
+    if os.environ.get("POOLYMPIC_ROOT")
+    else os.path.dirname(bpy.data.filepath) or os.getcwd()
+)
+UNITY_VENUES = os.path.join(HERE, "..", "..", "Assets", "_Project", "Data", "Catalog", "venues.json")
 CROWD = (1, 5, 8, 11, 12, 19)
 PBR_TILE = {"Concrete": 3.0, "Stair_Concrete": 2.0, "Kerb_Grey": 1.5, "Track_Red": 2.0, "Steel": 2.0, "Gate_Frame": 2.0,
             "Wood": 1.0}                                         # = build_realism.PBR tiles (materials used here)

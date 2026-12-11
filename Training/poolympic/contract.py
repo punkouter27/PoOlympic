@@ -1,4 +1,4 @@
-"""A9 — The frozen Python <-> C# policy interface (DESIGN.md §3).
+"""A9 — The frozen Python <-> C# policy interface.
 
 Single source of truth for actuator order, default pose, action mapping, observation layout and the gait
 phase clock. `export_contract()` writes contract.json, which the Unity ObservationBuilder consumes; any change
@@ -66,12 +66,12 @@ OBS_NOISE = {
     "joint_pos_rel": 0.01,
     "joint_vel_scaled": 0.05,
 }
-# Athlete traits (DESIGN §1: per-lane stat differences -> odds). Same ranges as the training domain randomisation.
+# Athlete traits (per-lane stat differences -> odds). Same ranges as the training domain randomisation.
 TRAIT_RANGES = {"strength": (0.85, 1.15), "latency_substeps": (0, 4), "obs_noise": (0.0, 1.0)}
 NUM_ACTIONS = 23
 
 # ---------------------------------------------------------------- contract v4: stance-skill command block
-# docs/CONTRACT_V4_STANCE_PROPOSAL.md (approved 2026-09-29). v4 = v3 + SKILL_DIM values appended after the 84 v3 obs;
+# Approved 2026-09-29. v4 = v3 + SKILL_DIM values appended after the 84 v3 obs;
 # every v3 offset is unchanged and v3 brains keep their 84-dim input (the brain's sidecar contract_version picks the
 # layout). A zero block = plain v3 behaviour (stand / locomote on the (vx, vy, wz) command).
 SKILL_VERSION = 4
@@ -96,7 +96,7 @@ SKILL_RANGES = {
 
 
 # ---------------------------------------------------------------- contract v5 (PROPOSAL, opt-in): fatigue block
-# docs/CONTRACT_V5_FATIGUE_PROPOSAL.md (not approved; no deployed brain uses it). v5 = v3 + FATIGUE_DIM values appended
+# Not approved; no deployed brain uses it. v5 = v3 + FATIGUE_DIM values appended
 # after the 84 v3 obs — the pattern of the v4 skill block: every v3 offset is unchanged, v3 / v4 brains keep their
 # 84 / 95 inputs, and the brain's input size / sidecar contract_version picks the layout. A v5 brain also runs with the
 # physics-side force limits of poolympic/biomech.py (torque-speed + fatigue). contract.json is NOT changed by this

@@ -1,4 +1,4 @@
-"""Biomechanics in the PHYSICS (opt-in; docs/CONTRACT_V5_FATIGUE_PROPOSAL.md): a torque-speed limit and a fatigue
+"""Biomechanics in the PHYSICS (opt-in; the contract v5 fatigue proposal, not adopted): a torque-speed limit and a fatigue
 model that scale each actuator's force range once per control tick. Existing brains / tasks do not use this module's
 limits (their physics keeps the flat caps); only tasks that add mdp.bio_force_limits do.
 

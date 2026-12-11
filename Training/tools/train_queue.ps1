@@ -12,8 +12,7 @@ job per line, fields separated by '|':
   prep: `uv` arguments run first with POOLYMPIC_BODY set, e.g. `run python tools/warm_start.py {run:grandma_rung1/g1_v1}/model_1500.pt ...`
         ({run:<experiment>/<name>} = the newest runs/<experiment>/*_<name> directory). A failing prep skips the job.
 '#' lines are skipped; a finished job is prefixed '#done ', a skipped one '#skip ', a failed one '#fail '. Stops when no
-job is left or when runs/queue.stop exists. Log: runs/queue.log. Every run part, however it ends, is recorded in the
-training runs grid runs/runs.html (benchmark/runs.py --record; never fatal).
+job is left or when runs/queue.stop exists. Log: runs/queue.log (every run part, however it ends, logs an ENDED line).
 
 Ctrl-C hardening (2026-10-01): a console Ctrl-C of unknown origin killed the queue and its training twice (23:43 under
 Git bash, 09:09 under this script: "^C" in runs/queue_launcher.log, ~5 min into a new run, no traceback). Now
@@ -54,20 +53,6 @@ function HowEnded($errLog, $last, $max) {
     if ($exc -and $exc.Line -like 'KeyboardInterrupt*') { return 'interrupted (Ctrl+C)' }
     if ($exc) { return "crashed: $($exc.Line)" }
     "ended early at iteration $last/$max (killed?)"
-}
-function RecordRun($dir, $ended, $task, $body) {
-    # benchmark/runs.py: note this machine and how the run ended in <run dir>/run_meta.json and rebuild
-    # runs/runs.html (the training runs grid). Never fatal, never changes the queue.
-    try {
-        $py = if (Test-Path .venv\Scripts\python.exe) { '.venv\Scripts\python.exe' } else { 'python' }
-        $a = @('..\benchmark\runs.py')
-        if ($dir) {
-            $e = ("$ended" -replace '"', "'"); if ($e.Length -gt 200) { $e = $e.Substring(0, 200) }
-            $a += @('--record', $dir, '--ended', $e, '--launcher', 'tools/train_queue.ps1', '--task', $task, '--body', $body)
-        }
-        $out = & $py @a 2>&1 | Out-String
-        Log "runs grid: $($out.Trim())"
-    } catch { Log "runs grid not updated: $_" }
 }
 while ($true) {
     if (Test-Path runs\queue.stop) { Log 'stop file found - queue ends'; break }
@@ -117,7 +102,7 @@ while ($true) {
         } catch { $ended = "launcher crashed: $_"; throw }
         finally {
             if (-not $rundir) { $d = RunDir $exp $name; if ($d -and $d -ne $before) { $rundir = $d } }
-            RecordRun $rundir $ended $task $body
+            Log "ENDED ${name}: $ended"
         }
         Log "END $name rc=$($train.ExitCode) (Learning iteration $last/$max)"
         if ($last -ge 0 -and $last -ge $max - 1) { $ok = $true; break }

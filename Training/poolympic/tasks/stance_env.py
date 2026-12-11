@@ -1,5 +1,5 @@
 """Rung S — contract v4 stance skills for MATT (events 2 Torso Archer, 3 Deep Squat, 4 Javelin Reach, 6 Flamingo,
-7 Cadence March). docs/CONTRACT_V4_STANCE_PROPOSAL.md (approved 2026-09-29): ONE shared brain, warm-started from the
+7 Cadence March). Contract v4 (approved 2026-09-29): ONE shared brain, warm-started from the
 final Rung 2 recipe (r2_v8 = rung2.onnx) with the 11 new input columns zero-initialised (tools/expand_obs.py), so the
 first iteration behaves exactly like Rung 2. 20 % of the command resamples stay plain locomotion (keeps the Rung 2
 skills); the rest draw one stance skill each (skill_mdp.AthleteSkillCommand).

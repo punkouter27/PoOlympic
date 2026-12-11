@@ -1,4 +1,4 @@
-"""C6 / G6 — the 8-lane meet: lane table, lane-local <-> meet mapping, CPU meet rollout (DESIGN.md §4).
+"""C6 / G6 — the 8-lane meet: lane table, lane-local <-> meet mapping, CPU meet rollout.
 
 The meet scene (assets/scene_meet8.xml) holds 8 copies of the training athlete, each with its own collision bits.
 Gate G6: every lane must behave like the same athlete running alone. Plans, disturbances and references are all

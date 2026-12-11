@@ -1,4 +1,4 @@
-"""A5/A6 — Derive MATT's MuJoCo physics body from the extracted skeleton + skin (DESIGN.md §2).
+"""A5/A6 — Derive MATT's MuJoCo physics body from the extracted skeleton + skin.
 
 Inputs : assets/derived/skeleton_matt.json, assets/derived/skin_matt.npz  (from extract_skeleton.py)
 Outputs: assets/matt.xml         robot only (for mjlab)
@@ -9,7 +9,7 @@ Outputs: assets/matt.xml         robot only (for mjlab)
          assets/meet8_layout.json lane table (prefix, origin, cube slots) shared by Python and Unity
          assets/derived/body_report.json
 
-Conventions (DESIGN §2):
+Conventions:
   * Every body frame is world-aligned at qpos = 0, placed at its bone pivot => qpos = 0 is MATT's bind (T) pose.
   * Hinge axes are signed so that a positive angle is the anatomical positive direction
     (flexion / abduction / dorsiflexion / inversion / elevation). Left/right axes are mirror images.
@@ -109,7 +109,7 @@ def crowd_bits(ct: int, ca: int, lane: int) -> tuple[int, int]:
 
 
 # --------------------------------------------------------------------------------------------------
-# Joint + actuator spec (DESIGN §2). axis given for the LEFT side; right side mirrors x/z, keeps y.
+# Joint + actuator spec. axis given for the LEFT side; right side mirrors x/z, keeps y.
 # --------------------------------------------------------------------------------------------------
 @dataclass
 class JointSpec:
@@ -167,7 +167,7 @@ SHOULDER = [
 ]
 ELBOW = [JointSpec("elbow", (0, 0, -1), (0, 145), "elbow", 15.0)]
 
-# de Leva (1996) adult male, scaled to 80 kg (DESIGN §2; torso = Spine + Spine1 segments).
+# de Leva (1996) adult male, scaled to 80 kg (torso = Spine + Spine1 segments).
 MASS = {
     "pelvis": 8.94,
     "torso": 13.06,
@@ -893,7 +893,7 @@ TRENCH_OVERHANG = 0.8
 TRENCH_UNDERSIDE = (
     0.72  # m — Event 23 ceiling underside: MATT's crawl brain squeezes through (15-19 s / 16 m), the zombie
 )
-# is untouched (tools/trench_probe.py sweep: 0.62-0.70 m stalls MATTs, 0.78 m is no obstacle)
+# is untouched (a ceiling-height sweep: 0.62-0.70 m stalls MATTs, 0.78 m is no obstacle)
 
 
 def trench_props() -> list[dict]:
@@ -901,7 +901,7 @@ def trench_props() -> list[dict]:
     8-lane block (+ TRENCH_OVERHANG each side) from 2 m past the start, carried by 5 cm posts every 4 m along both sides,
     TRENCH_POST_OUT outside the block — as MuJoCo boxes in the athlete frame of reference lane 3. (Posts on every lane
     line, 0.61 m from each lane centre, hooked 7 of 8 MATT crawlers; an edge flush with the outer lane line / posts 0.4 m
-    out stopped the lane-1 crawler, which drifts outwards: tools/trench_probe.py + CPU heats.)"""
+    out stopped the lane-1 crawler, which drifts outwards: ceiling-height probes + CPU heats.)"""
     ev = json.loads(VENUES_JSON.read_text())["events"]["23"]
     ys = [l["pos"][1] for l in ev["lanes"]]
     lo, lw = ev["lanes"][0]["pos"][0], abs(ys[0] - ys[1])

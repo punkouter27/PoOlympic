@@ -1,7 +1,7 @@
 """Contract v4 stance skills — what each skill command MEANS, measured from MuJoCo state (numpy, CPU).
 
 Shared by the G1 drills (evaluate.py) and mirrored in torch by tasks/mdp.py (skill rewards), so training rewards and
-the pass bars measure the same quantities. Frames: MuJoCo world, x forward at qpos = 0, z up (DESIGN.md §2).
+the pass bars measure the same quantities. Frames: MuJoCo world, x forward at qpos = 0, z up.
 
   pelvis_height  pelvis z − the default standing pelvis z                                   (event 3 Deep Squat)
   lifted foot    min z of the foot + toe geoms of the lifted leg; ground contact of that leg (event 6 Flamingo)
