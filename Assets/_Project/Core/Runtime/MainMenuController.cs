@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -10,9 +11,10 @@ namespace PoOlympic
     /// <summary>
     /// Main menu (UI Toolkit, Assets/_Project/UI/MainMenu.uxml) — one viewport, nothing scrolls (UI consolidation
     /// 2026-09-29):
-    ///   HudAnchors frame  TL LINEUP + the lineup / gauntlet status · TC FPS · TR menu → the bottom sheet (Actions:
-    ///                     lineup presets, demo · Settings) · BL debug (Tab overlay); bottom centre: the last gauntlet result
-    ///                     (the game name and version are drawn by the web page around the canvas)
+    ///   HudAnchors frame  TL LINEUP + the lineup / gauntlet status · TC FPS (debug readout open) · TR menu → the
+    ///                     bottom sheet (Actions: shuffle, alternate, demo · Settings; Escape closes it) · BL debug (dev
+    ///                     builds: Tab overlay); bottom centre: the final standings of the last gauntlet / RUN ALL series
+    ///                     (several lines) and the demo season (the game name and version are drawn by the web page)
     ///   landscape         wider than tall: the column widens and the event grid gets twice the columns
     ///   roster            the roster grid (RosterGridView) from Data/Resources/RosterManifest.json, validated against
     ///                     MeetLineup.Roster: one fixed-size slot per manifest slot (name, lanes held, Elo badge,
@@ -22,12 +24,13 @@ namespace PoOlympic
     ///                     characters, repeated as needed — a repeat keeps its lane label, e.g. L2 and L6 for two
     ///                     MATTs); tap a slot = the next athlete in it.
     ///                     An empty slot reads "BYE".
-    ///   events            full catalogue numbered 01–16
-    ///   detail            the selected event: name, brain, rules and its world record — or, with ★ on, its all-time
-    ///                     top 5 (the ★ toggle also puts every event's world record on its tile: the old records board)
-    ///   actions           ★ records · GAUNTLET (tapping events builds an ordered series, Gauntlet; one heat per event
-    ///                     with entrants 1-8) · RUN ALL (MeetSeries: every playable event with the 16 entrants,
-    ///                     unattended, to one winner) · PLAY (the selected event / the gauntlet)
+    ///   events            full catalogue numbered 01–16 (the one number the player sees: the HUD shows it too)
+    ///   detail            the selected event: name, rules and its world record line; tapping the record line shows
+    ///                     its all-time top 5 instead of the rules (and every event's world record on its tile: the
+    ///                     old records board), tapping it again goes back
+    ///   actions           GAUNTLET (tapping events builds an ordered series, Gauntlet; one heat per event with
+    ///                     entrants 1-8) · RUN ALL (MeetSeries: every playable event with the 8 entrants, unattended,
+    ///                     to one winner) · PLAY (the selected event / the gauntlet)
     /// Runs in edit mode too, so the full layout shows in the Game view / Device Simulator without entering Play mode.
     /// </summary>
     [ExecuteAlways]
@@ -79,10 +82,10 @@ namespace PoOlympic
         readonly List<Label> _marks = new();
         readonly List<MenuEvent> _gauntlet = new();
         bool _gauntletMode, _recordsMode;
-        Button _gauntletButton, _recordsButton, _runAllButton, _play;
+        Button _gauntletButton, _runAllButton, _play;
         VisualElement _root, _panel, _slotsRoot, _detail, _recordTop;
         MenuEvent _selected;
-        Label _rules, _eventRecord, _eventTitle, _eventBrain, _last;
+        Label _rules, _eventRecord, _eventTitle, _last;
         HudAnchors _anchors;
 
         public HudAnchors Anchors => _anchors;
@@ -90,12 +93,28 @@ namespace PoOlympic
         void OnEnable()
         {
             _idle.Reset();
+            GameSettings.Changed -= OnSettingsChanged;
+            GameSettings.Changed += OnSettingsChanged;
             Populate();
+        }
+
+        void OnDisable() => GameSettings.Changed -= OnSettingsChanged;
+
+        /// <summary>Settings › Erase wipes the records and the demo season: the tiles, the record line and the
+        /// bottom line follow.</summary>
+        void OnSettingsChanged()
+        {
+            if (_anchors == null || _detail == null) return;
+            RefreshRecords();
+            UpdateStatus();
         }
 
         void Update()
         {
             if (Application.isPlaying) IdleDemo();
+            // Escape (Android back arrives as Escape) closes the sheet
+            if (Application.isPlaying && _anchors != null && _anchors.SheetOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                _anchors.CloseSheet();
             // the UIDocument rebuilds its tree when its assets reload: repopulate when our elements are gone
             if (_slotsRoot == null || _slotsRoot.panel == null || _slotsRoot.childCount == 0) Populate();
             if (_anchors == null) return;
@@ -160,12 +179,10 @@ namespace PoOlympic
             _detail = root.Q<VisualElement>("detail");
             _rules = root.Q<Label>("eventRules");
             _eventTitle = root.Q<Label>("eventTitle");
-            _eventBrain = root.Q<Label>("eventBrain");
             _eventRecord = root.Q<Label>("eventRecord");
             _recordTop = root.Q<VisualElement>("recordTop");
             _play = root.Q<Button>("playButton");
             _gauntletButton = root.Q<Button>("gauntletButton");
-            _recordsButton = root.Q<Button>("recordsButton");
             _runAllButton = root.Q<Button>("runAllButton");
             _slotsRoot = slots;
             root.style.flexGrow = 1;                     // the document root fills the panel: the column is one viewport tall
@@ -177,7 +194,8 @@ namespace PoOlympic
 
             _wide = Wide;
             _root.EnableInClassList("menu-root--wide", _wide);
-            _anchors?.DebugPanel.RemoveFromHierarchy();         // it lives in the detail box, which Populate keeps
+            _anchors?.DebugBox.RemoveFromHierarchy();           // it lives in the detail box, which Populate keeps
+            MeetLineup.SetDisplayNumbers(events.Select(e => (e.number, Shown(e))));
             _anchors = new HudAnchors(top, bottom, overlay, _detail ?? overlay, "LINEUP", "", "v" + Application.version);
             _anchors.SetMenu(MenuItems);
             _anchors.StageHint = () => _selected == null || string.IsNullOrEmpty(_selected.brain) ? "" : $"{_selected.brain} (selected event's brain)";
@@ -226,14 +244,14 @@ namespace PoOlympic
                 var button = new Button(() => SelectEvent(ev))
                 {
                     tooltip = playable
-                        ? $"{ev.brain} · {EventCompetition.EntrantCount} athletes, one per lane"
+                        ? $"{EventCompetition.EntrantCount} athletes, one per lane"
                         : "Coming soon — playable event scene is not built yet."
                 };
                 button.SetEnabled(playable);
                 button.AddToClassList("event-button");
                 button.AddToClassList(gap);
                 button.EnableInClassList("event-button--coming-soon", !playable);
-                button.Add(MakeLabel($"{(ev.displayNumber > 0 ? ev.displayNumber : i + 1):00}", "event-number"));
+                button.Add(MakeLabel($"{Shown(ev):00}", "event-number"));
                 button.Add(MakeLabel(ev.name, "event-name"));
                 var mark = MakeLabel("", "event-mark");
                 mark.EnableInClassList("event-mark--unavailable", !playable);
@@ -251,8 +269,9 @@ namespace PoOlympic
             _play.clicked += Play;
             _gauntletButton.clicked -= ToggleGauntlet;
             _gauntletButton.clicked += ToggleGauntlet;
-            _recordsButton.clicked -= ToggleRecords;
-            _recordsButton.clicked += ToggleRecords;
+            _eventRecord.UnregisterCallback<ClickEvent>(OnRecordLine);   // the same label again after a repopulate
+            _eventRecord.RegisterCallback<ClickEvent>(OnRecordLine);
+            _eventRecord.tooltip = "Tap: the all-time top 5 (and every event's record on its tile)";
             if (_runAllButton != null)
             {
                 _runAllButton.clicked -= RunAll;
@@ -308,9 +327,16 @@ namespace PoOlympic
             return k > 0 ? $"W{k}" : k < 0 ? $"L{-k}" : "";
         }
 
+        /// <summary>The sheet's Actions: lineup presets and demo mode. "All &lt;athlete&gt;" is a tap on a roster card,
+        /// every event unattended is RUN ALL, and Settings › Erase also resets the demo season.</summary>
         IEnumerable<(string, Action)> MenuItems()
         {
-            foreach (var a in MeetLineup.Roster) yield return ($"All {a}", () => FillAll(a));
+            yield return ($"Shuffle the {EventCompetition.EntrantCount} entrants", () =>
+            {
+                if (LineupFixed) return;
+                Array.Copy(EventCompetition.DrawParticipants(MeetLineup.Roster, new System.Random()), _entrants, _entrants.Length);
+                RefreshSlots();
+            });
             if (MeetLineup.Roster.Length > 1)
                 yield return ("Alternate " + string.Join(" / ", MeetLineup.Roster), () =>
                 {
@@ -318,15 +344,7 @@ namespace PoOlympic
                     for (int k = 0; k < _entrants.Length; k++) _entrants[k] = MeetLineup.Roster[k % MeetLineup.Roster.Length];
                     RefreshSlots();
                 });
-            yield return ($"Shuffle the {EventCompetition.EntrantCount} entrants", () =>
-            {
-                if (LineupFixed) return;
-                Array.Copy(EventCompetition.DrawParticipants(MeetLineup.Roster, new System.Random()), _entrants, _entrants.Length);
-                RefreshSlots();
-            });
-            yield return ($"Run all events ({EventCompetition.EntrantCount} athletes, plays by itself)", RunAll);
             yield return ($"Demo mode (starts by itself after {IdleDemoSeconds:0} s idle)", StartDemo);
-            if (DemoSeason.SeriesPlayed > 0) yield return ("Demo season: reset", () => { DemoSeason.Reset(); UpdateStatus(); });
         }
 
         /// <summary>The selected event's scene holds this athlete (roster scenes: every body with a brain for the event).</summary>
@@ -400,17 +418,23 @@ namespace PoOlympic
             UpdateStatus();
         }
 
+        void OnRecordLine(ClickEvent e) => ToggleRecords();
+
+        /// <summary>A tap on the world-record line: its top 5 in place of the rules (and the records on the tiles), or back.</summary>
         void ToggleRecords()
         {
             _recordsMode = !_recordsMode;
             RefreshRecords();
         }
 
-        /// <summary>★: every tile shows its event's world record and the detail panel the selected event's top 5.</summary>
+        /// <summary>Records view: every tile shows its event's world record and the detail panel the selected event's
+        /// top 5; the record line is always there (its arrow says what a tap does).</summary>
         void RefreshRecords()
         {
-            _recordsButton.EnableInClassList("records-button--on", _recordsMode);
             _detail.EnableInClassList("detail--records", _recordsMode);
+            var ev = _selected;
+            string wr = ev != null && Records.TryGet(ev.number, out _, out var mark) ? mark : "none yet";
+            _eventRecord.text = ev != null ? $"★ WORLD RECORD  {wr}  {(_recordsMode ? "▲" : "▼ top 5")}" : "";
             for (int i = 0; i < _marks.Count && i < events.Count; i++)
             {
                 bool playable = IsPlayable(events[i]);
@@ -453,13 +477,9 @@ namespace PoOlympic
             RefreshSlots();
             for (int i = 0; i < _eventButtons.Count; i++)
                 _eventButtons[i].EnableInClassList("event-button--selected", events[i] == ev);
-            int displayNumber = ev != null && ev.displayNumber > 0 ? ev.displayNumber : ev != null ? events.IndexOf(ev) + 1 : 0;
-            _eventTitle.text = ev != null ? $"{displayNumber:00}  {ev.name}" : "";
-            _eventBrain.text = ev?.brain ?? "";
-            _eventBrain.style.display = string.IsNullOrEmpty(ev?.brain) ? DisplayStyle.None : DisplayStyle.Flex;
+            _eventTitle.text = ev != null ? $"{Shown(ev):00}  {ev.name}" : "";
             _rules.text = ev?.rules ?? "";
-            _eventRecord.text = ev != null && Records.TryGet(ev.number, out _, out var wr) ? $"★ WORLD RECORD  {wr}" : ev != null ? "★ WORLD RECORD  none yet" : "";
-            FillTop5();
+            RefreshRecords();
             UpdateStatus();
         }
 
@@ -473,8 +493,7 @@ namespace PoOlympic
                 .Select(e => new MeetSeries.EventChoice(e.number, e.name, e.scene)), _entrants);
         }
 
-        /// <summary>3-letter code of an athlete for the narrow entrant tiles ("GRA", "ZOM").</summary>
-        /// <summary>Entrant tile label: the athlete's first three letters; an empty slot reads "BYE".</summary>
+        /// <summary>Entrant tile label: the athlete's first three letters ("GRA", "ZOM"); an empty slot reads "BYE".</summary>
         public static string ShortName(string athlete)
         {
             if (AgentElo.IsBye(athlete)) return "BYE";
@@ -491,17 +510,20 @@ namespace PoOlympic
             _play.SetEnabled(full && loadable);
             // the status line lives in the title chip (TL): no separate status label under PLAY
             _anchors.Sub.text = _selected == null ? "No playable events"
-                : !IsPlayable(_selected) ? $"{_selected.number:00} is coming soon"
+                : !IsPlayable(_selected) ? $"{Shown(_selected):00} is coming soon"
                 : !full ? $"Fill all {EventCompetition.EntrantCount} entrants"
                 : !loadable ? $"{_selected.scene} is not in Build Settings"
                 : _gauntletMode ? (_gauntlet.Count == 0 ? "Tap events to build the gauntlet"
-                    : $"Gauntlet {string.Join(" → ", _gauntlet.Select(e => e.number.ToString("00")))} · 10-8-6-5-4-3-2-1")
+                    : $"Gauntlet {string.Join(" → ", _gauntlet.Select(e => Shown(e).ToString("00")))} · 10-8-6-5-4-3-2-1")
                 : SitOutNote() ?? $"{EventCompetition.EntrantCount} athletes · one per lane";
             _runAllButton?.SetEnabled(full && events.Any(e => IsPlayable(e) && !FixedLineup(e)));
-            _last.text = (MeetSeries.LastResult.Length > 0 ? "Series: " + MeetSeries.LastResult.Replace("\n", " · ") + "\n" : "") +
-                         (Gauntlet.LastResult.Length > 0 ? "Last gauntlet: " + Gauntlet.LastResult.Replace("\n", " · ") : "") +
-                         (DemoSeason.SeriesPlayed > 0 ? (Gauntlet.LastResult.Length > 0 ? "\n" : "") + "Demo " + DemoSeason.Summary() : "");
+            // the last gauntlet / RUN ALL series: its final standings, one entrant per line (the label wraps)
+            string final = MeetLineup.LastFinal;
+            _last.text = final + (DemoSeason.SeriesPlayed > 0 ? (final.Length > 0 ? "\n" : "") + "Demo " + DemoSeason.Summary() : "");
         }
+
+        /// <summary>The event's number as the player sees it (01-16: the tile, the HUD, the gauntlet line).</summary>
+        int Shown(MenuEvent e) => e == null ? 0 : e.displayNumber > 0 ? e.displayNumber : events.IndexOf(e) + 1;
 
         /// <summary>"GRANDMA → MATT here" when picked athletes have no brain for the selected event (their lane tiles are
         /// dimmed), "MATT-only event" when the scene holds one body; null when everyone picked takes part.</summary>

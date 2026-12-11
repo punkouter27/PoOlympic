@@ -77,13 +77,19 @@ namespace PoOlympic.Tests
             Assert.Greater(maxTurn, 3f, "no athlete's head turned toward its gaze target");
             Assert.LessOrEqual(maxTurn, Mathf.Sqrt(s.gazeMaxYaw * s.gazeMaxYaw + s.gazeMaxPitch * s.gazeMaxPitch) + 1f, "a head turned past the neck's reach");
 
-            // 3. Tab overlay: the four readings, then the benchmark
+            // 3. Tab overlay: the FPS pill only with it, the four readings, the developer toggles, then the benchmark
+            HudAnchors.DebugOn = false;
+            yield return Until(() => !HudLayoutAudit.Shown(hud.Anchors.Fps), 5f, "the FPS pill shows without the debug readout");
             HudAnchors.DebugOn = true;
             yield return null;
             yield return Until(() => hud.Anchors.DebugPanel.text.Contains("Curriculum stage"), 5f, "the Tab overlay shows no readout");
+            Assert.IsTrue(HudLayoutAudit.Shown(hud.Anchors.Fps), "no FPS pill with the debug readout open");
             string text = hud.Anchors.DebugPanel.text;
-            foreach (var want in new[] { "FPS", "Episode reward", "Inference", "Curriculum stage" })
+            foreach (var want in new[] { "FPS", "Episode reward", "Inference", "Curriculum stage", "Version" })
                 StringAssert.Contains(want, text);
+            var toggles = hud.Anchors.DebugBox.Query<Button>(className: "ha-dbg-toggle").ToList();
+            CollectionAssert.AreEquivalent(new[] { "Shapes", "Log", "Debug" }, toggles.Select(b => b.text.Split(' ')[0]).ToArray(), "the readout's developer toggles");
+            Assert.IsTrue(toggles.All(HudLayoutAudit.Shown), "a developer toggle is hidden with the readout open");
             Assert.IsTrue(HudLayoutAudit.Shown(hud.Anchors.BenchButton), "the benchmark button is not shown with the overlay");
             Click(hud.Anchors.BenchButton);
             Assert.IsTrue(SimBenchmark.Running, "the benchmark did not start");

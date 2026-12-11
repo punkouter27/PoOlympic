@@ -8,27 +8,36 @@ namespace PoOlympic
 {
     /// <summary>
     /// The fixed 5-slot frame shared by every portrait screen (UI consolidation idea 1, 2026-09-29):
-    ///   TL title chip (title + one-line subtitle) · TC FPS pill · TR menu button (`Extra` is a slot left of it, e.g.
-    ///   the race clock) · BL debug button (the Tab overlay, growing up from the corner) · BR free (the game name and
-    ///   version are drawn by the web page around the canvas, not by the HUD; the version is in the sheet's head).
+    ///   TL title chip (title + one-line subtitle) · TC FPS pill (only while the debug readout is open) · TR menu
+    ///   button (`Extra` is a slot left of it, e.g. the race clock) · BL debug button (development builds and the
+    ///   editor only: the Tab overlay, growing up from the corner) · BR free (the game name and version are drawn by
+    ///   the web page around the canvas; the build version is on the debug readout).
     ///   `BottomCentre` is free for the owner (ticker, primary action, last result).
     /// One modal (2026-10-11): a bottom sheet docked above the bottom bar (thumb reach) with two tabs — Actions (the
-    /// owner's items) and Settings (16 chips, one page) — opened by the TR button or a swipe up from the bottom bar,
-    /// closed by Close or a tap outside (the scrim also covers the owner's own cards while it is open).
+    /// owner's items) and Settings (about a dozen chips, one page) — opened by the TR button, a swipe up from the bottom
+    /// bar (or, in an event, Escape / Android back), closed by Close, a tap outside (the scrim also covers the owner's
+    /// own cards) or Escape.
     /// A veil blocks input while MeetLineup loads a scene.
-    /// The debug readout hosts PerfOverlay's line (the overlay hides its own label while a frame is attached) and shares
-    /// its on/off state (F3, three-finger tap, the BL button); without a PerfOverlay it shows fps + screen / safe area.
+    /// The debug readout shows PerfOverlay's line and shares its on/off state (Tab / F3, three-finger tap, the BL
+    /// button); without a PerfOverlay it shows fps + screen / safe area. Under its text: the developer toggles
+    /// (collision shapes, action log, readout off) and "Benchmark sim speed".
     /// Holding the BL button switches the collision-shape view (GameSettings.ColliderView).
     /// Styles: UI/HudAnchors.uss (imported by BroadcastHud.uss and MainMenu.uss).
     /// </summary>
     public sealed class HudAnchors
     {
         public readonly VisualElement TopBar, BottomBar, Extra, BottomCentre;
-        public readonly Label Title, Sub, Fps, Version, DebugPanel;
+        public readonly Label Title, Sub, Fps, DebugPanel;
         public readonly Button MenuButton, DebugButton;
-        /// <summary>Tab overlay: "Benchmark sim speed" (SimBenchmark), inside the readout panel.</summary>
+        /// <summary>The debug readout's box (DebugPanel's text + the developer toggles), grown up from the bottom of the
+        /// debug host.</summary>
+        public readonly VisualElement DebugBox;
+        /// <summary>Tab overlay: "Benchmark sim speed" (SimBenchmark), in the readout's toggle row.</summary>
         public readonly Button BenchButton;
+        /// <summary>"Version  v0 · rung2 + … · build 261118": developer detail, shown only on the debug readout.</summary>
+        public readonly string VersionLine;
         readonly VisualElement _scrim, _sheet, _body, _veil;
+        readonly Button _shapesToggle, _logToggle, _readoutToggle;
         readonly List<Button> _tabs = new();
         int _tab;
         bool _eraseArmed;
@@ -42,16 +51,12 @@ namespace PoOlympic
         float _acc, _frames, _debugNext, _debugDown = -1f;
         float _fps = float.NaN;
 
-        static readonly List<HudAnchors> Live = new();
         const string DebugPref = "poolympic.perfOverlay";
-        /// <summary>AGENTS.md Rule 1 &amp; Prompt 35: YYMMDD build watermark in bottom-right corner (BR).</summary>
+        /// <summary>YYMMDD build stamp (BuildStampPreprocessor), on the debug readout's version line.</summary>
         public static string BuildStamp => (Resources.Load<TextAsset>("BuildStamp")?.text?.Trim() is { Length: 6 } s) ? s : "261118";
         /// <summary>Full-bleed layers (scrim, loading veil): HudLayoutAudit leaves them out of the safe-area check.</summary>
         public const string BleedClass = "ha-bleed";
         const float HoldSeconds = 0.5f, SwipeUnits = 60f;      // panel units: the panel is 1920 tall on every phone
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => Live.Clear();
 
         /// <summary>Normalised safe area (0..1, y up). Screen.safeArea by default; tests set their own.</summary>
         public static Func<Rect> SafeArea = () =>
@@ -59,11 +64,9 @@ namespace PoOlympic
             : new Rect(Screen.safeArea.x / Screen.width, Screen.safeArea.y / Screen.height,
                        Screen.safeArea.width / Screen.width, Screen.safeArea.height / Screen.height);
 
-        /// <summary>Is any frame on a live panel (PerfOverlay then leaves the readout to it).</summary>
-        public static bool AnyAttached
-        {
-            get { Live.RemoveAll(a => a.TopBar.panel == null && a.BottomBar.panel == null); return Live.Count > 0; }
-        }
+        /// <summary>The BL debug button is shown in development builds and the editor only (Tab / F3 and the
+        /// three-finger tap open the readout everywhere).</summary>
+        public static bool DevTools => Debug.isDebugBuild || Application.isEditor;
 
         /// <summary>Debug readout on/off; the same switch as PerfOverlay (and its PlayerPrefs key).</summary>
         public static bool DebugOn
@@ -86,6 +89,7 @@ namespace PoOlympic
             Sub = AddLabel(chip, "ha-sub", sub);
             Fps = AddLabel(TopBar, "ha-fps", "— fps");
             Fps.pickingMode = PickingMode.Ignore;
+            Fps.EnableInClassList("ha-fps--off", !DebugOn);     // hidden, not removed: the top bar keeps its layout
             var right = Add(TopBar, "ha-side", "ha-side-right");
             Extra = Add(right, "ha-extra");
             MenuButton = new Button(ToggleSheet) { tooltip = "Menu" };
@@ -108,11 +112,9 @@ namespace PoOlympic
             foreach (var h in new[] { 16f, 28f, 40f })
                 Add(DebugButton, "ha-dbg-bar").style.height = h;
             BottomBar.Add(DebugButton);
+            if (!DevTools) DebugButton.style.visibility = Visibility.Hidden;   // kept in the bar: nothing beside it moves
             BottomCentre = Add(BottomBar, "ha-bottom-centre");
-            string stamp = string.IsNullOrEmpty(version) || version.StartsWith("v0") ? BuildStamp : version;
-            if (!stamp.StartsWith("v")) stamp = "v" + stamp;
-            Version = new Label(stamp) { tooltip = $"{version} · {BuildStamp}" };   // shown in the sheet's head, not a HUD corner
-            Version.AddToClassList("ha-version");
+            VersionLine = $"Version  {(string.IsNullOrEmpty(version) ? "" : version + " · ")}build {BuildStamp}";
             SwipeUpOpens(BottomBar);
 
             _scrim = Add(overlay, "ha-scrim", BleedClass);
@@ -124,17 +126,40 @@ namespace PoOlympic
                 int tab = i;
                 _tabs.Add(Tab(head, Tabs[i], () => ShowTab(tab)));
             }
-            head.Add(Version);
             Tab(head, "Close", CloseSheet).AddToClassList("ha-tab-done");
             _body = Add(_sheet, "ha-sheet-body");
             _veil = Add(overlay, "ha-veil", BleedClass);
             AddLabel(_veil, "ha-veil-text", "Loading…");
-            DebugPanel = AddLabel(debugHost, "ha-debug", "");
+            DebugBox = Add(debugHost, "ha-debug");
+            DebugBox.pickingMode = PickingMode.Ignore;
+            DebugPanel = AddLabel(DebugBox, "ha-debug-text", "");
             DebugPanel.pickingMode = PickingMode.Ignore;
+            var tools = Add(DebugBox, "ha-debug-tools");
+            tools.pickingMode = PickingMode.Ignore;
+            _shapesToggle = DebugToggle(tools, "Collision shapes (or hold the debug button)", () => GameSettings.ColliderView = !GameSettings.ColliderView);
+            _logToggle = DebugToggle(tools, "Log every action to file", () => GameSettings.LogActions = !GameSettings.LogActions);
+            _readoutToggle = DebugToggle(tools, "Close the debug readout (Tab)", () => DebugOn = !DebugOn);
             BenchButton = new Button(() => { SimBenchmark.Start(); _debugNext = 0f; }) { text = "Benchmark sim speed", tooltip = "Steps this event's MuJoCo world as fast as this device can for a few seconds" };
             BenchButton.AddToClassList("ha-bench");
-            debugHost.Add(BenchButton);       // a sibling: a child would turn the panel's text off for layout
-            Live.Add(this);
+            tools.Add(BenchButton);
+            RefreshDebugTools();
+        }
+
+        Button DebugToggle(VisualElement row, string tip, Action act)
+        {
+            var b = new Button(() => { act(); _debugNext = 0f; RefreshDebugTools(); }) { tooltip = tip };
+            b.AddToClassList("ha-dbg-toggle");
+            row.Add(b);
+            return b;
+        }
+
+        /// <summary>The readout's toggles show their state: "Shapes On", "Log Off", "Debug On".</summary>
+        void RefreshDebugTools()
+        {
+            static void Show(Button b, string cap, bool on) { b.text = $"{cap} {OnOff(on)}"; b.EnableInClassList("ha-dbg-toggle--on", on); }
+            Show(_shapesToggle, "Shapes", GameSettings.ColliderView);
+            Show(_logToggle, "Log", GameSettings.LogActions);
+            Show(_readoutToggle, "Debug", DebugOn);
         }
 
         static Button Tab(VisualElement head, string text, Action act)
@@ -181,8 +206,9 @@ namespace PoOlympic
         static float NextLevel(float v) => Levels[(Array.FindIndex(Levels, l => l <= v + 0.01f) + 1) % Levels.Length];
 
         /// <summary>Every option as a chip: short caption, what it is (tooltip), current value, what a tap does.
-        /// Rows of four: audio · display · display / game · game.</summary>
-        (string cap, string tip, Func<string> value, Action tap)[] Settings() => new (string, string, Func<string>, Action)[]
+        /// Rows of four: audio · display · game. Vibrate only on phones, AI talk only with an API key; the developer
+        /// switches (collision shapes, action log, the readout itself) are on the debug readout.</summary>
+        (string cap, string tip, Func<string> value, Action tap)[] Settings() => new (string cap, string tip, Func<string> value, Action tap)[]
         {
             ("Master", "Master volume", () => Pct(GameSettings.VolMaster), () => GameSettings.VolMaster = NextLevel(GameSettings.VolMaster)),
             ("Crowd", "Crowd volume", () => Pct(GameSettings.VolCrowd), () => GameSettings.VolCrowd = NextLevel(GameSettings.VolCrowd)),
@@ -194,20 +220,16 @@ namespace PoOlympic
             ("Blur", "Focus blur on close-ups", () => OnOff(GameSettings.FocusBlur), () => GameSettings.FocusBlur = !GameSettings.FocusBlur),
             ("Marks", "Impact marks", () => OnOff(GameSettings.ImpactMarks), () => GameSettings.ImpactMarks = !GameSettings.ImpactMarks),
 
-            ("Vibrate", "Vibrate on impacts", () => OnOff(GameSettings.Haptics), () => GameSettings.Haptics = !GameSettings.Haptics),
-            ("Shapes", "Show collision shapes (or hold the debug button)", () => OnOff(GameSettings.ColliderView), () => GameSettings.ColliderView = !GameSettings.ColliderView),
+            (Application.isMobilePlatform ? "Vibrate" : null, "Vibrate on impacts", () => OnOff(GameSettings.Haptics), () => GameSettings.Haptics = !GameSettings.Haptics),
             ("Bets", "Betting slip before heats", () => OnOff(GameSettings.OfferBets), () => GameSettings.OfferBets = !GameSettings.OfferBets),
             ("Weather", "Real weather (wind, rain)", () => OnOff(GameSettings.RealWeather), () => GameSettings.RealWeather = !GameSettings.RealWeather),
-
-            ("AI talk", "AI commentator", () => AiCommentator.HasKey ? OnOff(GameSettings.AiCommentary) : "No key", () => GameSettings.AiCommentary = !GameSettings.AiCommentary),
-            ("Debug", "Debug readout (TAB, or the debug button)", () => OnOff(DebugOn), () => DebugOn = !DebugOn),
-            ("Log", "Log every action to file", () => OnOff(GameSettings.LogActions), () => GameSettings.LogActions = !GameSettings.LogActions),
-            ("Erase", "Erase coins and records", () => _eraseArmed ? "Tap again" : "Save", () =>
+            (AiCommentator.HasKey ? "AI talk" : null, "AI commentator", () => OnOff(GameSettings.AiCommentary), () => GameSettings.AiCommentary = !GameSettings.AiCommentary),
+            ("Erase", "Erase coins, records and the demo season", () => _eraseArmed ? "Tap again" : "Save", () =>
             {
                 if (_eraseArmed) GameSettings.ResetSave(Enumerable.Range(1, 40));
                 _eraseArmed = !_eraseArmed;
             }),
-        };
+        }.Where(s => s.cap != null).ToArray();                  // null caption: not on this device
 
         /// <summary>Open the sheet on a tab (ActionsTab / SettingsTab), over whatever else the overlay holds.</summary>
         public void ShowTab(int tab)
@@ -256,11 +278,13 @@ namespace PoOlympic
                 string v = value();
                 var chip = new Button(() => { tap(); Fill(); }) { tooltip = tip };
                 chip.AddToClassList("ha-set");
-                chip.EnableInClassList("ha-set--off", v is "Off" or "0%" or "No key" or "Save");
+                chip.EnableInClassList("ha-set--off", v is "Off" or "0%" or "Save");
                 AddLabel(chip, "ha-set-cap", cap).pickingMode = PickingMode.Ignore;
                 AddLabel(chip, "ha-set-value", v).pickingMode = PickingMode.Ignore;
                 row.Add(chip);
             }
+            // a short last row keeps the chip width: invisible fillers take the empty places
+            for (int i = all.Length; row != null && i % SettingsPerRow != 0; i++) Add(row, "ha-set", "ha-set--pad");
         }
 
         /// <summary>Docked just above the bottom bar (so inside the safe area wherever the overlay reaches).</summary>
@@ -294,16 +318,15 @@ namespace PoOlympic
             if (PerfOverlay.Instance == null && Application.isPlaying && PerfOverlay.DebugKeyPressed) { DebugOn = !DebugOn; _debugNext = 0f; }
 
             bool on = DebugOn;
-            DebugPanel.EnableInClassList("ha-debug--on", on);
+            DebugBox.EnableInClassList("ha-debug--on", on);
+            Fps.EnableInClassList("ha-fps--off", !on);
             // grow up from BL, above the bottom bar when the host reaches behind it (menu overlay)
-            var host = DebugPanel.parent;
+            var host = DebugBox.parent;
             if (on && host != null && !float.IsNaN(host.layout.height))
             {
                 float barTop = BottomBar.ChangeCoordinatesTo(host, Vector2.zero).y;
-                DebugPanel.style.bottom = Mathf.Max(0f, host.layout.height - barTop) + 16f;
-                float ph = DebugPanel.layout.height;
-                if (!float.IsNaN(ph)) BenchButton.style.bottom = Mathf.Max(0f, host.layout.height - barTop) + 16f + ph + 8f;
-                BenchButton.BringToFront();
+                DebugBox.style.bottom = Mathf.Max(0f, host.layout.height - barTop) + 16f;
+                DebugBox.BringToFront();
             }
             BenchButton.EnableInClassList("ha-bench--on", on && SimBenchmark.Available);   // the menu has no world to step
             DebugButton.EnableInClassList("ha-icon-btn--on", on);
@@ -311,12 +334,13 @@ namespace PoOlympic
             DebugButton.EnableInClassList("ha-debug-btn--shapes", GameSettings.ColliderView);
             if (!on || Time.unscaledTime < _debugNext) return;
             _debugNext = Time.unscaledTime + 0.5f;
+            RefreshDebugTools();
             var n = SafeArea();
             string screen = $"{Screen.width}×{Screen.height} · safe {n.width * 100f:0}×{n.height * 100f:0}%";
             string extra = DebugExtra?.Invoke();
             DebugPanel.text = OverlayLines() + "\n" + (PerfOverlay.Instance != null && !string.IsNullOrEmpty(PerfOverlay.Line)
                 ? PerfOverlay.Line + " · " + screen
-                : screen) + (string.IsNullOrEmpty(extra) ? "" : "\n" + extra);
+                : screen) + "\n" + VersionLine + (string.IsNullOrEmpty(extra) ? "" : "\n" + extra);
         }
 
         /// <summary>The Tab overlay's four readings (Po game standard C12): FPS, episode reward, inference latency

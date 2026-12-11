@@ -15,7 +15,7 @@ namespace PoOlympic
     ///     budget raised to <see cref="FastForwardMaxDelta"/> — the run goes as fast as the CPU steps it.
     ///     Start it with <see cref="SetFastForward"/>, or the command-line flag <see cref="CommandLineFlag"/>.
     /// A freeze (hit-stop, instant replay, pause: timeScale 0) stays a freeze; the code that ends it restores
-    /// <see cref="EffectiveScale"/>.
+    /// <see cref="EffectiveScale"/>, and so does every scene load (MeetLineup.Load clears a pause too).
     /// Not covered: event referees that keep their clocks with Time.deltaTime in Update (PhaseTime in the *Event
     /// scripts) are sampled once per rendered frame, so their decisions land on whichever physics step the frame ends on.
     /// </summary>

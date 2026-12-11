@@ -15,17 +15,19 @@ namespace PoOlympic
     /// renders only into the gap between them (BroadcastCamera.SetViewport). Only the countdown / winner banner, the
     /// menu sheet, the debug readout and the optional betting slip sit over the game.
     /// Consolidated portrait layout (UI consolidation, 2026-09-29 — one viewport, nothing scrolls, no result card):
-    ///   top dock     HudAnchors frame: TL event title + subtitle · TC FPS · TR clock + info line, menu → the bottom
-    ///                sheet (Actions: New heat, Main menu, all 8 / top 4, speed, replay · Settings)
-    ///                standings: place · lane (body chip) · live result · badge (WR / BET) · brain confidence sparkline
-    ///                + % (only under 90 %) · odds (betting on) / the "8 ▾" expand hint; 4 rows (top 3 + the story:
+    ///   top dock     HudAnchors frame: TL event title + subtitle (the menu's 01-16 event number) · TC FPS (debug
+    ///                readout open) · TR clock + info line, menu → the bottom sheet (Actions: New heat, Pause / Resume,
+    ///                Main menu, speed, replay · Settings); Escape / Android back opens and closes the sheet
+    ///                standings: place · lane (body chip) · live result · badge (WR / BET) · brain confidence %
+    ///                (only under 90 %) · odds (betting on) / the "8 ▾" expand hint; 4 rows (top 3 + the story:
     ///                athlete in trouble / your bet), tap for all 8
     ///                result (in place of the old result card): rows 1-3 in gold / silver / bronze, the world-record
     ///                line (new record pulses, else the record to beat), heat bests, bet outcome, gauntlet points
     ///   bottom dock  story strip: the athlete the camera is on (BroadcastDirector.Subject: leader / in trouble / winner)
     ///                with speed · power · confidence, refreshed once a second (feature 7)
-    ///                HudAnchors bottom bar: BL debug · play-by-play ticker (Commentary), which gives way to the primary
-    ///                action at the result (Results, or Next event in a gauntlet) · BR version
+    ///                HudAnchors bottom bar: BL debug (dev builds) · play-by-play ticker (Commentary), which gives way to
+    ///                the primary action at the result (Results, or Next event in a gauntlet)
+    ///   paused       Space or the sheet's Pause: the simulation stops (timeScale 0) and PAUSED stays on the picture
     ///   match card   single event (no gauntlet): one heat, the medal ceremony, then one card over the game with the
     ///                tabs Places (all 8 + record) · Telemetry (each athlete's peaks + heat bests) · Replay; OK goes
     ///                back to the main menu (user, 2026-10-01)
@@ -41,9 +43,8 @@ namespace PoOlympic
         public string title = "EVENT";
         public string subtitle = "Event";
         public int eventNumber;
-        // The brains this scene runs (scenes serialize e.g. "v0 · rung2 + zombie_rung2"). HudAnchors turns an empty
-        // or "v0…" value into the YYMMDD build stamp. Not initialised from HudAnchors.BuildStamp: that is a
-        // Resources.Load, which Unity refuses in a field initializer (it threw on every scene load).
+        // The brains this scene runs (scenes serialize e.g. "v0 · rung2 + zombie_rung2"): developer detail, shown on
+        // the debug readout only (HudAnchors.VersionLine, with the YYMMDD build stamp).
         public string version = "";
         public TextAsset oddsModel;
         public StyleSheet style;
@@ -83,7 +84,7 @@ namespace PoOlympic
         BroadcastCamera _viewCam;
         Label _clock, _info, _banner, _ticker, _coins, _slipTimer;
         List<(int place, string name, string result, bool bad, PolicyRunner runner)> _frozen;   // gauntlet: the scored heat
-        readonly List<(VisualElement row, Label place, Label chip, Label name, Label badge, Label result, Sparkline spark, Label conf, Label odds)> _rows = new();
+        readonly List<(VisualElement row, Label place, Label chip, Label name, Label badge, Label result, Label conf, Label odds)> _rows = new();
         readonly List<StatusBars> _gauges = new();
         readonly List<PolicyRunner> _rowRunner = new();
         VisualElement _story;
@@ -133,6 +134,7 @@ namespace PoOlympic
             _rowRunner.Clear();
             _heatSeen = _settledHeat = -1;
             if (style != null) _root.styleSheets.Add(style);
+            subtitle = DisplaySubtitle(subtitle, eventNumber);    // the scene's "Event 5" → the menu's "Event 03"
             _root.AddToClassList("po-tokens");
             _root.pickingMode = PickingMode.Ignore;
             _safeTop = Add(_root, "bh-safe");                 // status / navigation bar strips: dock colour, not black
@@ -152,9 +154,8 @@ namespace PoOlympic
             _banner = AddLabel(_hole, "bh-banner", "");
             _banner.pickingMode = PickingMode.Ignore;
 
-            // anchors: TL title · TC fps · TR clock + menu · BL debug · BR version
-            _anchors = new HudAnchors(_dockTop, _dockBottom, _frame, _hole, title, subtitle, version.Split('·')[0].Trim());
-            _anchors.Version.tooltip = version;
+            // anchors: TL title · TC fps · TR clock + menu · BL debug
+            _anchors = new HudAnchors(_dockTop, _dockBottom, _frame, _hole, title, subtitle, version);
             _anchors.Focus = () =>
             {
                 var who = _storyFor != null ? _storyFor : Director != null ? Director.Subject : null;
@@ -205,14 +206,20 @@ namespace PoOlympic
         IEnumerable<(string, Action)> MenuItems()
         {
             yield return ("New heat", Restart);
+            if (!DemoMode.Active && !_replay.Playing) yield return (Paused ? "Resume" : "Pause", () => TogglePause());
             if (MeetLineup.MenuAvailable)
                 yield return (MeetSeries.Active ? "Main menu (stops the series)" : Gauntlet.Active ? "Main menu (ends the gauntlet)" : "Main menu",
                     () => { if (MeetSeries.Active) MeetSeries.Stop(); else { Gauntlet.Abandon(); MeetLineup.ReturnToMenu(); } });
-            yield return (_expandPage == 0 ? (_lastRowCount > 8 ? "Standings: 1-8" : "Standings: all 8")
-                : _expandPage == 1 && _lastRowCount > 8 ? "Standings: 9-16" : "Standings: top 4", ToggleStandings);
             if (!DemoMode.Active) yield return ($"Speed: {GameSettings.SpeedLabel}  (tap to change)", GameSettings.NextSpeed);
             if (CanReplay) yield return ("Replay the finish", StartReplay);
-            if (B != null && B.BoardState == BoardPhase.Result) yield return ("Save highlight clip", SaveHighlightFromSheet);
+        }
+
+        /// <summary>"Event 5 · …" (the scene's canonical event number) → "Event 03 · …", the number the menu's tile shows
+        /// (MeetLineup.TryDisplayNumber); unchanged when the menu has not registered its catalogue.</summary>
+        public static string DisplaySubtitle(string subtitle, int eventNumber)
+        {
+            if (string.IsNullOrEmpty(subtitle) || eventNumber <= 0 || !MeetLineup.TryDisplayNumber(eventNumber, out int shown)) return subtitle;
+            return System.Text.RegularExpressions.Regex.Replace(subtitle, @"^Event \d+", $"Event {shown:00}");
         }
 
         // ---------------------------------------------------------------- spectator: focus lock, replay
@@ -244,12 +251,6 @@ namespace PoOlympic
             _replay.Play();
         }
 
-        void SaveHighlightFromSheet()
-        {
-            var rows = _frozen ?? B?.Rows.ToList();
-            SaveHighlightClip(rows, null);
-        }
-
         void SaveHighlightClip(List<(int place, string name, string result, bool bad, PolicyRunner runner)> rows, Button btn)
         {
             var winner = rows != null ? rows.FirstOrDefault(r => r.place == 1) : default;
@@ -269,20 +270,11 @@ namespace PoOlympic
             if (Director != null) Director.Replaying = false;
         }
 
-        /// <summary>Debug readout (TAB / the BL button): what the athlete on camera is doing, in plain words, with the
-        /// numbers that say where the game needs work (brain cost, joints over the speed bar, sliding feet).</summary>
-        public enum AppMode { Watch, Play, Testbed }
-        public static AppMode Mode { get; private set; } = AppMode.Watch;
+        /// <summary>The player paused the event (Space, or the sheet's Pause): timeScale 0 until Resume.</summary>
         public static bool Paused { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetHudStatics()
-        {
-            Mode = AppMode.Watch;
-            Paused = false;
-        }
-
-        public static AppMode CycleAppMode() => Mode = (AppMode)(((int)Mode + 1) % 3);
+        static void ResetHudStatics() => Paused = false;
 
         public static bool TogglePause()
         {
@@ -291,6 +283,11 @@ namespace PoOlympic
             return Paused;
         }
 
+        /// <summary>Forget a pause (MeetLineup.Load: a scene never starts frozen); the caller restores timeScale.</summary>
+        public static void ClearPause() => Paused = false;
+
+        /// <summary>Debug readout (TAB / the BL button): what the athlete on camera is doing, in plain words, with the
+        /// numbers that say where the game needs work (brain cost, joints over the speed bar, sliding feet).</summary>
         string DebugLines()
         {
             var who = _storyFor != null ? _storyFor : Director != null ? Director.Subject : null;
@@ -304,7 +301,7 @@ namespace PoOlympic
             string over = t.OverSpeedShare > 0.05f ? $"{t.OverSpeedShare * 100f:0}% OVER" : $"{t.OverSpeedShare * 100f:0.#}% over";
             string gait = $"{(t.FootLeftOn ? "L" : "·")}{(t.FootRightOn ? "R" : "·")}";
             string recStage = string.IsNullOrEmpty(t.RecoveryStage) ? "" : $" · recovery {t.RecoveryStage}";
-            return $"{NameOf(who)} {Body(who)} · mode {Mode} · cam {BroadcastDirector.Mode} · seed {(who != null ? who.ActiveSeed : 42)} · NaN/Inf {nanInf} · brain {(who.brain != null ? who.brain.name : "none")} v{who.BrainVersion} · " +
+            return $"{NameOf(who)} {Body(who)} · cam {BroadcastDirector.Mode} · seed {(who != null ? who.ActiveSeed : 42)} · NaN/Inf {nanInf} · brain {(who.brain != null ? who.brain.name : "none")} v{who.BrainVersion} · " +
                    $"{who.BrainMs:0.00} ms ({n} brains {brains:0.0} ms/tick) · speed {GameSettings.SpeedLabel}{recStage}\n" +
                    $"balance {balance} · tilt {t.TiltDeg:0}° · effort {t.Effort * 100f:0}% (peak {t.StressJoint} {t.StressMax * 100f:0}%) · tired {t.Fatigue * 100f:0}%\n" +
                    $"steps {t.CadenceSpm:0}/min [{gait}] · foot down {t.GroundContactS:0.00} s · joints {t.JointSpeedMax:0.0} rad/s, {over} {AthleteTelemetry.JointSpeedBar:0} · " +
@@ -376,6 +373,8 @@ namespace PoOlympic
         {
             if (_frame == null) return;
             HandleHotkeys();
+            // paused: the result's countdown (series / demo advance, the watchdog's grace) waits too
+            if (Paused && _resultSince > 0f) _resultSince += Time.unscaledDeltaTime;
             // demo (attract) mode: only the event title, the DEMO caption and the clock stay; the picture gets the rest
             _frame.EnableInClassList("bh-demo", DemoMode.Active);
             _anchors.Tick();
@@ -391,7 +390,13 @@ namespace PoOlympic
         {
             var kb = Keyboard.current;
             if (kb == null) return;
-            if (kb.f1Key.wasPressedThisFrame) { CycleAppMode(); return; }
+            // Escape (Android back arrives as Escape): close the sheet if it is open, else open it
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                if (_anchors.SheetOpen) _anchors.CloseSheet();
+                else _anchors.ShowTab(HudAnchors.ActionsTab);
+                return;
+            }
             if (kb.f2Key.wasPressedThisFrame) { BroadcastDirector.CycleCameraMode(); return; }
             if (kb.f4Key.wasPressedThisFrame)
             {
@@ -443,7 +448,7 @@ namespace PoOlympic
                 _info.text = b.InfoLine;
             }
             // winner banner only for a moment: the result now lives in the standings, the game stays visible
-            _banner.text = _replay.Playing ? "" : _slipOpen || (result && Time.unscaledTime - _resultSince > winnerBannerSeconds) ? "" : b.Banner;
+            _banner.text = Paused ? "PAUSED" : _replay.Playing ? "" : _slipOpen || (result && Time.unscaledTime - _resultSince > winnerBannerSeconds) ? "" : b.Banner;
             if (_replay.Playing) _anchors.Sub.text = $"REPLAY {InstantReplay.Speed:0.#}× · tap the picture to skip";
             // footage: the live phase and the first moments after the line
             var lead = rows.Count > 0 ? rows[0].runner : null;
@@ -524,7 +529,7 @@ namespace PoOlympic
                     btn.AddToClassList("bh-slip-row");
                     Chip(AddLabel(btn, "bh-c-chip", ""), runner);
                     AddLabel(btn, "bh-slip-name", r.name);
-                    AddLabel(btn, "bh-slip-traits", $"STR {runner.strength:0.00} · LAT {runner.latencySubsteps} · NOISE {runner.obsNoise:0.00}");
+                    AddLabel(btn, "bh-slip-traits", Body(runner));      // who it is (the chip shows one letter)
                     AddLabel(btn, "bh-slip-odds", Odds.Format(_oddsBy[runner]));
                     _slipRows.Add(btn);
                 }
@@ -604,14 +609,11 @@ namespace PoOlympic
                 _rowRunner.Add(null);
                 row.RegisterCallback<ClickEvent>(e => { ToggleLock(_rowRunner[index]); e.StopPropagation(); });
                 var badge = AddLabel(row, "bh-c-badge", "");
-                var confBox = Add(row, "bh-c-conf");
-                var spark = new Sparkline { capacity = 50, lineWidth = 2f };
-                confBox.Add(spark);
-                var conf = AddLabel(confBox, "bh-conf-pct", "");
+                var conf = AddLabel(row, "bh-conf-pct", "");
                 var odds = AddLabel(row, "bh-c-odds", "");
                 // the "8 ▼" hint keeps the old tap: all 8 / top 4 (with betting on, this cell shows odds and locks like the row)
                 odds.RegisterCallback<ClickEvent>(e => { if (!Bets) { ToggleStandings(); e.StopPropagation(); } });
-                _rows.Add((row, place, chip, name, badge, res, spark, conf, odds));
+                _rows.Add((row, place, chip, name, badge, res, conf, odds));
             }
             // the last column: odds with betting on, else the expand hint on the last row ("8 ▾" / "1–8 ▾" / "9–16 ▾" / "▴")
             string hint = all.Count <= Mathf.Max(1, collapsedRows) ? ""
@@ -650,8 +652,6 @@ namespace PoOlympic
                 bool hasConf = tel != null && !float.IsNaN(tel.Confidence) && !r.bad && tel.Confidence < 0.9f;
                 ui.conf.text = hasConf ? $"{tel.Confidence * 100f:0}%" : r.bad ? "—" : "";
                 ui.conf.style.color = hasConf ? Sparkline.ColorOf(tel.Confidence) : Sparkline.Muted;
-                if (tel != null) ui.spark.SetValues(tel.ConfidenceHistory);
-                ui.spark.style.visibility = hasConf ? Visibility.Visible : Visibility.Hidden;
                 ui.row.EnableInClassList("bh-row-hot", tension != null && tension.Hot == r.runner && tension.HotDanger >= TensionMeter.HotThreshold && !r.bad);
                 ui.row.EnableInClassList("bh-row-bad", r.bad);
                 ui.row.EnableInClassList("bh-row-first", r.place == 1 && !result);

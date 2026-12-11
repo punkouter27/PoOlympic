@@ -13,7 +13,8 @@ namespace PoOlympic.Tests
     /// <summary>
     /// The whole loop in Play mode, driven through the buttons a player taps:
     ///   menu → PLAY → heat → result → match card (Places / Telemetry) → OK → menu
-    ///   menu → another event → PLAY → result → sheet: New heat → second heat → sheet: Main menu → menu
+    ///   menu → another event → PLAY → result → sheet: New heat → second heat → sheet: Pause (PAUSED) → Resume →
+    ///   Pause → sheet: Main menu → menu (not frozen: a pause never survives a scene load)
     /// Fails on a dead end (every wait has a limit), a load that is dropped or hangs, and on any error, exception or
     /// warning in the console on the way (errors and exceptions fail a Unity test by themselves; warnings are
     /// collected here).
@@ -81,9 +82,19 @@ namespace PoOlympic.Tests
             hud.Anchors.ShowTab(HudAnchors.SettingsTab);            // the settings page mid-heat, then out
             yield return null;
             hud.Anchors.CloseSheet();
+            yield return Sheet(hud, "Pause");                       // pause from the sheet: frozen, PAUSED on the picture
+            Assert.IsTrue(BroadcastHud.Paused, "the sheet's Pause did not pause");
+            Assert.AreEqual(0f, Time.timeScale, "paused but the simulation runs");
+            yield return null;
+            Assert.IsTrue(hud.Frame.Query<Label>(className: "bh-banner").ToList().Any(l => l.text == "PAUSED"), "no PAUSED banner");
+            yield return Sheet(hud, "Resume");
+            Assert.IsFalse(BroadcastHud.Paused, "the sheet's Resume did not resume");
+            Assert.Greater(Time.timeScale, 0f, "resumed but still frozen");
+            yield return Sheet(hud, "Pause");                       // leave while paused: the menu must not load frozen
             yield return Sheet(hud, "Main menu");
             yield return Menu(first: false);
 
+            Assert.IsFalse(BroadcastHud.Paused, "the pause survived the load");
             Assert.AreEqual(1f, Time.timeScale, "back in the menu at another time scale");
             Assert.IsFalse(Gauntlet.Active, "a gauntlet is running after single events");
             Assert.IsEmpty(_warnings, "console warnings on the way:\n  " + string.Join("\n  ", _warnings.Distinct().Take(20)));

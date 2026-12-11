@@ -1,5 +1,5 @@
 /* HudAnchors.cs — the fixed 5-slot frame of every portrait screen:
-   TL title · TC FPS · TR menu · BL debug (performance) · BR version, and the one bottom sheet. */
+   TL title · TC FPS (debug readout open) · TR menu · BL debug (dev builds) · BR free, and the one bottom sheet. */
 @import url("Tokens.uss");
 
 .ha-bar {
@@ -58,6 +58,8 @@
 }
 .ha-fps-mid { color: var(--po-gold); }
 .ha-fps-low { color: var(--po-red); }
+/* only while the debug readout is open: hidden, not removed (the top bar keeps its layout) */
+.ha-fps--off { visibility: hidden; }
 
 /* TR: menu button (three bars) + extras slot */
 .ha-extra { flex-direction: row; align-items: center; flex-shrink: 1; min-width: 0; }
@@ -89,17 +91,6 @@
 /* collision shapes on (hold the button): gold bars */
 .ha-debug-btn--shapes > .ha-dbg-bar { background-color: var(--po-gold); }
 .ha-debug-btn--shapes.ha-icon-btn--on > .ha-dbg-bar { background-color: var(--po-ink); }
-
-/* version: in the sheet's head (the page around the canvas shows it too) */
-.ha-version {
-    flex-shrink: 0;
-    align-self: center;
-    margin: 0 var(--po-pad);
-    font-size: var(--po-text);
-    color: var(--po-muted);
-    -unity-text-align: middle-right;
-    white-space: nowrap;
-}
 
 /* the one modal: a sheet docked above the bottom bar (thumb reach), tabs Actions | Settings | Close */
 .ha-scrim {
@@ -199,23 +190,21 @@
 .ha-set-value { font-size: var(--po-text-m); color: var(--po-ink); white-space: nowrap; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .ha-set--off > .ha-set-cap { color: var(--po-soft); }
 .ha-set--off > .ha-set-value { color: var(--po-fg); }
+/* a short last row: invisible fillers keep the chips the same width */
+.ha-set--pad { visibility: hidden; }
 
 /* loading veil: blocks input while MeetLineup loads a scene */
 .ha-veil { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: var(--po-scrim); display: none; }
 .ha-veil--on { display: flex; }
 .ha-veil-text { font-size: var(--po-text-xl); color: var(--po-gold); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 
-/* debug panel: grows up from BL */
+/* debug readout: grows up from BL (HudAnchors.Tick places it) — the text, then a row of developer toggles */
 .ha-debug {
     position: absolute;
     left: var(--po-gap);
     right: var(--po-gap);
     bottom: var(--po-gap);
     padding: var(--po-s6) var(--po-s14);
-    font-size: var(--po-text);
-    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
-    white-space: normal;
-    color: var(--po-fg);
     background-color: var(--po-dock);
     border-width: var(--po-rule);
     border-color: var(--po-cyan);
@@ -223,12 +212,36 @@
     display: none;
 }
 .ha-debug--on { display: flex; }
+.ha-debug-text {
+    font-size: var(--po-text);
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    white-space: normal;
+    color: var(--po-fg);
+}
+.ha-debug-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; margin-top: var(--po-s4); }
+/* the developer switches (collision shapes, action log, readout off): small, cyan when on */
+.ha-dbg-toggle {
+    height: var(--po-chip);
+    margin: var(--po-s4) 0 0 var(--po-pad-s);
+    padding: 0 var(--po-s14);
+    font-size: var(--po-text);
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    color: var(--po-fg);
+    background-color: var(--po-card);
+    border-width: 0;
+    border-radius: var(--po-radius);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
+}
+.ha-dbg-toggle:hover { scale: 1.02 1.02; }
+.ha-dbg-toggle:active { scale: 0.96 0.96; }
+.ha-dbg-toggle--on { color: var(--po-ink); background-color: var(--po-cyan); }
 
-/* Tab overlay: "Benchmark sim speed" (SimBenchmark), just above the readout panel (HudAnchors.Tick places it) */
+/* Tab overlay: "Benchmark sim speed" (SimBenchmark), at the end of the toggle row (events only) */
 .ha-bench {
-    position: absolute;
-    right: var(--po-gap);
-    height: var(--po-btn);
+    height: var(--po-chip);
+    margin: var(--po-s4) 0 0 var(--po-pad-s);
     display: none;
     padding: 0 var(--po-s14);
     font-size: var(--po-text);

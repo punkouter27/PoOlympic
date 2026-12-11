@@ -70,7 +70,7 @@ namespace PoOlympic
             _banner.style.display = DisplayStyle.None;
             var right = Add(frame, "sb-right");
             Text(right, "sb-title", title);
-            Text(right, "sb-sub", subtitle);
+            Text(right, "sb-sub", BroadcastHud.DisplaySubtitle(subtitle, MeetLineup.EventNumber));   // the menu's event number
             _clock = Text(right, "sb-clock", "");
             _info = Text(right, "sb-info", "");
         }

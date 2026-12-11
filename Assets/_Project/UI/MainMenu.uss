@@ -49,16 +49,12 @@
 .athlete-card:hover { background-color: var(--po-card-hover); scale: 1.015 1.015; }
 .athlete-card:active { scale: 0.97 0.97; }
 /* four roster cards share the row since KIM (2026-10-11): text stays at the 28 px minimum (PortraitLayoutTests), so the
-   cards get tighter padding and lose the "×8" label (the tooltip and the header line "8× NAME" still say it) */
+   cards get tighter padding */
 .athlete-card { padding: 0 var(--po-s4); }
-.athlete-card .athlete-fill { display: none; }
-.athlete-head > .menu-chip { width: 34px; margin-right: var(--po-s4); }
 .athlete-card--gap { margin-right: var(--po-pad); }
 .athlete-head { flex-direction: row; align-items: center; }
-.athlete-head > .menu-chip { margin-right: var(--po-s6); }
 .athlete-name { flex-grow: 1; flex-shrink: 1; min-width: 0; white-space: nowrap; overflow: hidden; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); font-size: var(--po-text-name); color: var(--po-gold); }
 .athlete-stats { font-size: var(--po-text); color: var(--po-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.athlete-fill { flex-shrink: 0; white-space: nowrap; margin-left: var(--po-s2); font-size: var(--po-text); color: var(--po-cyan); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 
 /* ---------- roster grid (RosterGridView, RosterManifest.json): fixed-size slots, rows of 4 (8 wide) ----------
    Every state keeps the same element tree at the same height: a state change never moves anything. */
@@ -81,9 +77,10 @@
     border-radius: var(--po-radius-pill);
     background-color: var(--po-tint-gold);
 }
-.roster-dot { position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; border-radius: var(--po-radius-pill); background-color: var(--po-green); }
-.roster-slot--warning .roster-dot { background-color: var(--po-gold); }
-.roster-slot--invalid .roster-dot { background-color: var(--po-red); }
+/* validation dot: only for a manifest problem (gold Warning, red Invalid); hidden, not removed, when Valid (no shift) */
+.roster-dot { position: absolute; top: 8px; right: 8px; width: 12px; height: 12px; border-radius: var(--po-radius-pill); background-color: var(--po-gold); visibility: hidden; }
+.roster-slot--warning .roster-dot { visibility: visible; }
+.roster-slot--invalid .roster-dot { background-color: var(--po-red); visibility: visible; }
 .roster-slot--invalid { border-color: var(--po-red); }
 .roster-slot--invalid .athlete-stats { color: var(--po-bad); }
 .roster-slot--benched .roster-status { color: var(--po-muted); }
@@ -100,27 +97,8 @@
 .roster-slot--locked .athlete-name { color: var(--po-soft); }
 .roster-slot--loading { background-color: var(--po-tile); border-color: var(--po-hairline); }
 .roster-slot--loading .athlete-name { color: var(--po-muted); }
-.roster-slot--unassigned .roster-dot, .roster-slot--locked .roster-dot, .roster-slot--loading .roster-dot { visibility: hidden; }
 .roster-slot--unassigned:hover, .roster-slot--locked:hover, .roster-slot--loading:hover, .roster-slot--invalid:hover { scale: 1 1; }
 .roster-slot--unassigned:active, .roster-slot--locked:active, .roster-slot--loading:active, .roster-slot--invalid:active { scale: 1 1; }
-
-/* body chips (same colours as the broadcast HUD) */
-.menu-chip {
-    width: 42px;
-    height: 38px;
-    margin-right: var(--po-s10);
-    flex-shrink: 0;
-    -unity-text-align: middle-center;
-    font-size: var(--po-text);
-    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
-    border-radius: var(--po-radius-s);
-    background-color: var(--po-matt);
-    color: var(--po-white);
-}
-.menu-chip--zombie { background-color: var(--po-zombie); color: var(--po-on-zombie); }
-.menu-chip--grandma { background-color: var(--po-grandma); color: var(--po-white); }
-.menu-chip--kim { background-color: var(--po-kim); color: var(--po-on-kim); }
-.menu-chip--tong { background-color: var(--po-tong); color: var(--po-on-tong); }
 
 /* ---------- entrants: one row of 8 (one athlete per lane), tap = next athlete ---------- */
 .slots { flex-direction: row; flex-wrap: wrap; justify-content: space-between; flex-shrink: 0; }
@@ -204,7 +182,7 @@
     border-radius: var(--po-radius-pill);
 }
 
-/* ---------- selected event: rules + world record, or its all-time top 5 (★) ---------- */
+/* ---------- selected event: rules + world record line, or (tap the record line) its all-time top 5 ---------- */
 .detail {
     height: 300px;
     flex-shrink: 0;
@@ -215,20 +193,19 @@
 }
 .detail-head { flex-direction: row; align-items: center; height: 44px; }
 .detail-title { flex-grow: 1; flex-shrink: 1; font-size: var(--po-text-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
-.detail-brain { font-size: var(--po-text); padding: 0 var(--po-s10); border-radius: var(--po-radius-s); color: var(--po-soft); background-color: var(--po-card); }
 .event-rules { font-size: var(--po-text); color: var(--po-body); white-space: normal; flex-grow: 1; flex-shrink: 1; overflow: hidden; margin-top: var(--po-s4); }
 .event-record { font-size: var(--po-text); color: var(--po-gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .record-top { flex-grow: 1; margin-top: var(--po-s4); display: none; }
-.record-top-row { flex-direction: row; height: 44px; align-items: center; }
+.record-top-row { flex-direction: row; height: 38px; align-items: center; }   /* 5 rows + the record line fit the box */
 .record-top-rank { width: 44px; font-size: var(--po-text); color: var(--po-gold); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .record-top-mark { flex-grow: 1; flex-shrink: 1; font-size: var(--po-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .record-top-who { flex-shrink: 1; margin-left: var(--po-pad); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--po-text); color: var(--po-body-hi); }
 .record-top-date { margin-left: var(--po-pad); white-space: nowrap; font-size: var(--po-text); color: var(--po-muted); }
 .record-top-none { font-size: var(--po-text); color: var(--po-muted); }
-.detail--records > .event-rules, .detail--records > .event-record { display: none; }
+.detail--records > .event-rules { display: none; }
 .detail--records > .record-top { display: flex; }
 
-/* ---------- actions: ★ records · gauntlet · play ---------- */
+/* ---------- actions: gauntlet · run all · play ---------- */
 .action-row { flex-direction: row; align-items: center; flex-shrink: 0; }
 .chip-button {
     height: var(--po-btn);
@@ -250,8 +227,6 @@
 }
 .chip-button:hover { background-color: var(--po-card-hover); scale: 1.02 1.02; }
 .chip-button:active { scale: 0.96 0.96; }
-.records-button { width: var(--po-btn); padding: 0; font-size: var(--po-text-xl); letter-spacing: 0; color: var(--po-gold); }
-.records-button--on { color: var(--po-ink); background-color: var(--po-gold); }
 .gauntlet-toggle--on { color: var(--po-ink); background-color: var(--po-cyan); }
 .play-button {
     flex-grow: 1;
@@ -274,8 +249,9 @@
 .play-button:active { scale: 0.97 0.97; }
 .play-button:disabled { opacity: 0.4; }
 
-/* bottom bar centre: the last gauntlet result */
-.menu-last { flex-grow: 1; flex-shrink: 1; font-size: var(--po-text); color: var(--po-cyan); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* bottom bar centre: the final standings of the last gauntlet / RUN ALL series (a few lines: it wraps, capped at
+   six lines so the event grid keeps its room — nothing scrolls) */
+.menu-last { flex-grow: 1; flex-shrink: 1; max-height: 216px; font-size: var(--po-text); color: var(--po-cyan); white-space: normal; overflow: hidden; }
 
 /* the Tab overlay sits in the event detail box (not over the action buttons) */
 .detail { position: relative; }

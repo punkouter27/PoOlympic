@@ -15,16 +15,6 @@ namespace PoOlympic
         public const string MenuScene = "MainMenu";
         public static readonly string[] Roster = { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG" };
 
-        /// <summary>One-line card stats per roster athlete (body + brains).</summary>
-        public static string Stats(string athlete) => athlete switch
-        {
-            "MATT" => "1.84 m · 80 kg\nRung 0/2 · Crawl",
-            "ZOMBIE" => "1.10 m · 22 kg\nRung 0/2 · Crawl",
-            "GRANDMA" => "1.60 m · 65 kg\nRung 0/2",
-            "KIM" => "1.55 m · 54 kg\nRung 0/2 · Crawl",
-            "TONG" => "1.13 m · 20 kg\nRung 0/2",
-            _ => "",
-        };
         public static string[] Athletes { get; private set; } = Enumerable.Repeat(Roster[0], 8).ToArray();
         public static int EventNumber { get; private set; } = 1;
 
@@ -35,6 +25,23 @@ namespace PoOlympic
         }
 
         public static bool MenuAvailable => Application.CanStreamedLevelBeLoaded(MenuScene);
+
+        /// <summary>The number the player sees for each event (the menu tiles' 01-16), by canonical event number:
+        /// registered by the main menu from its catalogue, read by the HUD so one event has one number everywhere.</summary>
+        static readonly Dictionary<int, int> _displayNumbers = new();
+
+        public static void SetDisplayNumbers(IEnumerable<(int number, int shown)> numbers)
+        {
+            _displayNumbers.Clear();
+            foreach (var (number, shown) in numbers) if (number > 0 && shown > 0) _displayNumbers[number] = shown;
+        }
+
+        /// <summary>The menu's number for this canonical event number; false before the menu registered them.</summary>
+        public static bool TryDisplayNumber(int number, out int shown) => _displayNumbers.TryGetValue(number, out shown);
+
+        /// <summary>The final standings of the last gauntlet or RUN ALL series (several lines, "" if none), shown on
+        /// the menu after it returns there.</summary>
+        public static string LastFinal { get; internal set; } = "";
 
         public static void ReturnToMenu()
         {
@@ -60,6 +67,9 @@ namespace PoOlympic
         {
             if (Loading) return false;
             if (!Application.CanStreamedLevelBeLoaded(scene)) { Debug.LogError($"[MeetLineup] scene '{scene}' is not in Build Settings"); return false; }
+            // a paused (or frozen) scene never hands its timeScale 0 to the next one
+            BroadcastHud.ClearPause();
+            Time.timeScale = SimSpeedController.EffectiveScale;
             _loading = true;
             _loadAt = Time.unscaledTime;
             SceneManager.sceneLoaded -= OnLoaded;
@@ -76,6 +86,8 @@ namespace PoOlympic
             Athletes = Enumerable.Repeat(Roster[0], EventCompetition.EntrantCount).ToArray();
             EventNumber = 1;
             _loading = false;
+            _displayNumbers.Clear();
+            LastFinal = "";
         }
     }
 
@@ -154,6 +166,7 @@ namespace PoOlympic
             {
                 LastResult = string.Join("\n", Table().Take(3).Select((x, i) => $"{i + 1}. {x.lane} — {x.points} pts"));
                 if (DemoMode.Active) { DemoMode.SeriesFinished(); return; }   // demo: straight into the next series
+                MeetLineup.LastFinal = "GAUNTLET FINAL STANDINGS\n" + LastResult;
                 Abandon();
                 MeetLineup.ReturnToMenu();
                 return;

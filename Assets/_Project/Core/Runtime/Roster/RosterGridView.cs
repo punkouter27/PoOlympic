@@ -16,8 +16,8 @@ namespace PoOlympic
     ///
     /// Slot states:
     ///   Occupied    name · lanes held in the current field ("×3", or "—") · Elo badge · archetype · validation dot
-    ///               (green Valid, gold Warning, red Invalid; Invalid also says INVALID in words, and the slot is not
-    ///               tappable)
+    ///               (shown only for a manifest problem: gold Warning, red Invalid — hidden, not removed, when Valid;
+    ///               Invalid also says INVALID in words, and the slot is not tappable)
     ///   Unassigned  an open slot: "Open slot" / "Unassigned", hollow
     ///   Locked      an announced athlete not playable yet: its name / "Locked", dimmed, not tappable
     ///   Loading     the manifest is on its way: "Loading…" placeholders

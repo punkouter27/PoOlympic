@@ -1,6 +1,6 @@
 /* D3 broadcast HUD (BroadcastHud.cs) — authored at 1080 px wide, scaled onto the safe area.
-   Consolidated portrait layout (2026-09-29): HudAnchors frame (TL title · TC FPS · TR clock + menu · BL debug ·
-   BR version), standings with the result in place, a one-row story strip; nothing scrolls, no result card.
+   Consolidated portrait layout (2026-09-29): HudAnchors frame (TL title · TC FPS · TR clock + menu · BL debug),
+   standings with the result in place, a one-row story strip; nothing scrolls, no result card.
    Sizes / colours: Tokens.uss (no text under 28 px at 1080 wide ≈ 10 sp on a Pixel 9 Pro, buttons ≥ 104 px). */
 @import url("HudAnchors.uss");
 
@@ -100,9 +100,9 @@
 .bh-row > .bh-badge-wr { background-color: var(--po-green); }
 .bh-c-odds { width: 110px; -unity-text-align: middle-right; color: var(--po-gold); }
 .bh-row > .bh-expand { color: var(--po-cyan); font-size: var(--po-text); }
-.bh-c-conf { width: 190px; flex-direction: row; align-items: center; }
+/* brain confidence: a number only, and only under 90 % */
 .bh-spark { width: 96px; height: 28px; margin-right: var(--po-pad-s); }
-.bh-conf-pct { width: 80px; font-size: var(--po-text); -unity-text-align: middle-right; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
+.bh-row > .bh-conf-pct { width: 80px; font-size: var(--po-text); -unity-text-align: middle-right; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .bh-row-hot { border-width: var(--po-line); border-color: var(--po-red); background-color: var(--po-tint-red); }
 .bh-row-first { background-color: var(--po-tint-gold); }
 .bh-row-bad > Label { color: var(--po-bad); }
@@ -291,7 +291,7 @@
 .bh-slip-row:hover { background-color: var(--po-card-hover); scale: 1.015 1.015; }
 .bh-slip-row:active { scale: 0.98 0.98; }
 .bh-slip-name { width: 90px; font-size: var(--po-text-em); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
-.bh-slip-traits { flex-grow: 1; font-size: var(--po-text); color: var(--po-soft); }
+.bh-slip-traits { flex-grow: 1; font-size: var(--po-text); color: var(--po-soft); }   /* the athlete (body) of the lane */
 .bh-slip-odds { width: 110px; font-size: var(--po-text-h); -unity-text-align: middle-right; color: var(--po-gold); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .bh-slip-bar { flex-direction: row; align-items: center; flex-wrap: wrap; margin-top: var(--po-s10); }
 .bh-slip-timer { font-size: var(--po-text); color: var(--po-soft); margin-top: var(--po-s10); }

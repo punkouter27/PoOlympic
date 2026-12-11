@@ -13,7 +13,8 @@ namespace PoOlympic
     ///     each heat and calls Advance after ResultSeconds;
     ///   - an entrant's points per event (10-8-6-5-4-3-2-1 by place in its heat) add up over the series;
     ///   - ratings move after every event (EventCompetition → <see cref="AgentElo.RecordEvent"/>);
-    ///   - after the last event: back to the menu, which shows the standings; the winner's character gets a series win.
+    ///   - after the last event: back to the menu, which shows the final standings (MeetLineup.LastFinal, several
+    ///     lines); the winner's character gets a series win.
     /// MeetSeriesRunner is the watchdog: a heat that stalls is skipped (no points, the event is not rated).
     /// </summary>
     public static class MeetSeries
@@ -158,6 +159,8 @@ namespace PoOlympic
             int winner = Order(_points).First();
             Champion = _entrants[winner];
             LastResult = Standings(_points, 3, "\n");
+            MeetLineup.LastFinal = $"SERIES FINAL STANDINGS · {Champion} wins\n" + string.Join("\n",
+                Order(_points).Take(3).Select((i, rank) => $"{rank + 1}. {_entrants[i]} #{i + 1:00} — {_points[i]} pts"));
             AgentElo.RecordTournamentWin(Champion);
             ArenaAudio.PlayDetachedCelebration(Champion);
             Debug.Log($"[MeetSeries] finished: {Standings(_points, 3)}");
@@ -231,6 +234,12 @@ namespace PoOlympic
             if (!MeetSeries.Active) return;               // idle until the next series (no Destroy in runtime code)
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             if (SceneManager.GetActiveScene().name == MeetLineup.MenuScene) return;
+            if (BroadcastHud.Paused)                      // the player paused: the limits wait with the heat
+            {
+                _sceneStart += Time.unscaledDeltaTime;
+                _phaseStart += Time.unscaledDeltaTime;
+                return;
+            }
 
             float now = Time.unscaledTime, inScene = now - _sceneStart;
             if (_hud == null) _hud = FindAnyObjectByType<BroadcastHud>();

@@ -26,9 +26,6 @@ namespace PoOlympic.Tests
             Assert.IsTrue(r.Ok, string.Join("\n", r.Errors.Concat(r.Agents.SelectMany(a => a.Issues))));
             CollectionAssert.AreEqual(MeetLineup.Roster, m.agents.Select(a => a.id), "same athletes, same order as the roster");
             Assert.IsTrue(r.Agents.All(a => a.State == RosterManifest.LoadState.Valid));
-            foreach (var a in m.agents)
-                StringAssert.Contains(string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.00} m · {1:0} kg", a.heightM, a.massKg),
-                    MeetLineup.Stats(a.id), $"{a.id}: manifest and card stats agree");
         }
 
         [Test]
@@ -153,8 +150,10 @@ namespace PoOlympic.Tests
                 var loading = Rects();
                 grid.Show(RosterManifest.Validate(m), wide, _ => 1234, _ => 8, _ => "W12");
                 var mixed = Rects();
+                Assert.IsTrue(HudLayoutAudit.Shown(grid.Slots[2].Dot), "an invalid athlete shows its validation dot");
                 grid.Show(RosterManifest.Validate(RosterManifest.LoadDefault()), wide, _ => 999, _ => 2);
                 var full = Rects();
+                Assert.IsFalse(grid.Slots.Any(x => HudLayoutAudit.Shown(x.Dot)), "a valid roster shows no validation dot");
 
                 Assert.AreEqual(MeetLineup.Roster.Length, loading.Count);
                 for (int i = 0; i < loading.Count; i++)

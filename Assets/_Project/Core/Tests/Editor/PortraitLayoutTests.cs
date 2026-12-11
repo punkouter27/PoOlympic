@@ -104,13 +104,20 @@ namespace PoOlympic.Tests
             Rect T(VisualElement e) => e.worldBound;
             Assert.Less(T(a.Title).center.x, midX, $"{what}: title not on the left");
             Assert.Less(T(a.Title).center.y, midY, $"{what}: title not at the top");
+            // the FPS pill keeps its place (hidden, not removed) and shows only with the debug readout
             Assert.AreEqual(midX, T(a.Fps).center.x, tol, $"{what}: FPS not centred");
             Assert.Less(T(a.Fps).center.y, midY, $"{what}: FPS not at the top");
+            Assert.AreEqual(HudAnchors.DebugOn, HudLayoutAudit.Shown(a.Fps), $"{what}: FPS pill shown without the debug readout (or hidden with it)");
             Assert.Greater(T(a.MenuButton).center.x, midX, $"{what}: menu not on the right");
             Assert.Less(T(a.MenuButton).center.y, midY, $"{what}: menu not at the top");
+            // the debug button: development builds and the editor (where these tests run) only
+            Assert.AreEqual(HudAnchors.DevTools, HudLayoutAudit.Shown(a.DebugButton), $"{what}: debug button outside a dev build");
             Assert.Less(T(a.DebugButton).center.x, midX, $"{what}: debug not on the left");
             Assert.Greater(T(a.DebugButton).center.y, midY, $"{what}: debug not at the bottom");
-            Assert.IsFalse(a.TopBar.Contains(a.Version) || a.BottomBar.Contains(a.Version), $"{what}: version drawn in a HUD bar (the page shows it)");
+            var top = a.TopBar;
+            while (top.parent != null) top = top.parent;
+            Assert.IsNull(top.Q(className: "ha-version"), $"{what}: version shown to players (the debug readout has it)");
+            StringAssert.Contains(HudAnchors.BuildStamp, a.VersionLine, $"{what}: no build stamp on the readout's version line");
             Assert.GreaterOrEqual(a.MenuButton.resolvedStyle.height, MinTopButton, $"{what}: menu button under 104");
         }
 
@@ -185,10 +192,16 @@ namespace PoOlympic.Tests
             foreach (var g in rows)                                 // each heat row holds every character at least once
                 CollectionAssert.IsSubsetOf(codes, g.Select(t => t.Query<Label>().ToList()[1].text).ToList(), $"{phone}: a row misses a character");
 
-            Call(menu, "ToggleRecords");                            // ★: marks on the tiles + top 5 in the detail
+            // no ★ button: GAUNTLET · RUN ALL · PLAY; the world-record line (always there) is the records toggle
+            Assert.IsNull(root.Q<Button>("recordsButton"), $"{phone}: the ★ records button is back");
+            Assert.AreEqual(3, root.Q(className: "action-row").Query<Button>().ToList().Count, $"{phone}: action row");
+            var wrLine = root.Q<Label>("eventRecord");
+            Assert.IsTrue(HudLayoutAudit.Shown(wrLine) && wrLine.text.StartsWith("★ WORLD RECORD"), $"{phone}: no world-record line");
+            Call(menu, "ToggleRecords");                            // a tap on the record line: marks on the tiles + top 5 in the detail
             Call(menu, "ToggleGauntlet");
             Layout(doc);
             AssertClean($"{phone} menu (records + gauntlet)", Audit());
+            Assert.IsTrue(HudLayoutAudit.Shown(wrLine), $"{phone}: the record line hides with the top 5 (it toggles them back)");
 
             Call(menu.Anchors, "ToggleSheet");                      // TR button: the bottom sheet, Actions tab
             Layout(doc);
@@ -200,8 +213,10 @@ namespace PoOlympic.Tests
             Layout(doc);
             AssertClean($"{phone} menu (sheet: settings)", Audit());
             AssertSheet($"{phone} menu", menu.Anchors, root, bounds);
+            // 11 player options; Vibrate only on a phone, AI talk only with an API key (Shapes, Debug, Log: the readout)
             var chips = root.Query<Button>(className: "ha-set").ToList();
-            Assert.AreEqual(16, chips.Count, $"{phone}: settings chips");
+            Assert.AreEqual(11 + (Application.isMobilePlatform ? 1 : 0) + (AiCommentator.HasKey ? 1 : 0), chips.Count, $"{phone}: settings chips");
+            Assert.IsFalse(chips.Any(c => c.Q<Label>().text is "Shapes" or "Debug" or "Log"), $"{phone}: a developer switch in Settings");
             foreach (var c in chips)
             {
                 Assert.GreaterOrEqual(c.resolvedStyle.height, MinButton, $"{phone}: settings chip under 104");
@@ -225,6 +240,22 @@ namespace PoOlympic.Tests
             Assert.Greater(sheet.worldBound.center.y, bounds.center.y, $"{what}: sheet not in the lower half");
             foreach (var b in sheet.Query<Button>().ToList())
                 Assert.GreaterOrEqual(b.resolvedStyle.height, MinButton, $"{what}: sheet button '{b.text}' under 104");
+        }
+
+        /// <summary>One event number everywhere: the HUD's "Event 5" (the canonical number the scene serialises) becomes
+        /// the number on the menu tile once the menu has registered its catalogue.</summary>
+        [Test]
+        public void Hud_Subtitle_UsesTheMenusEventNumber()
+        {
+            try
+            {
+                Assert.AreEqual("Event 5", BroadcastHud.DisplaySubtitle("Event 5", 5), "no catalogue yet: unchanged");
+                MeetLineup.SetDisplayNumbers(new[] { (5, 3), (19, 12) });
+                Assert.AreEqual("Event 03", BroadcastHud.DisplaySubtitle("Event 5", 5));
+                Assert.AreEqual("Event 12 · last one standing", BroadcastHud.DisplaySubtitle("Event 19 · last one standing", 19));
+                Assert.AreEqual("Event 03", BroadcastHud.DisplaySubtitle(BroadcastHud.DisplaySubtitle("Event 5", 5), 5), "applied twice");
+            }
+            finally { MeetLineup.SetDisplayNumbers(Array.Empty<(int, int)>()); }
         }
 
         // ------------------------------------------------------------------------------------------ broadcast HUD

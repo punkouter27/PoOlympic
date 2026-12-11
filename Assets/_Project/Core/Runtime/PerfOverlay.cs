@@ -15,11 +15,12 @@ namespace PoOlympic
 {
     /// <summary>
     /// GFX idea 10 — real-time performance telemetry + automatic quality steps.
-    ///   overlay   one line: fps · CPU / GPU frame ms (FrameTimingManager) · sim ms (physics + brains: every
-    ///             MonoBehaviour FixedUpdate of the frame, bracketed in the player loop) · draw calls (editor / dev
-    ///             builds) · Android thermal status + battery °C · quality tier. Toggle: F3, a three-finger tap, or the
-    ///             bottom-left debug button of the HudAnchors frame, which then shows the line in that corner.
-    ///   log       one CSV row per second to persistentDataPath/perf/&lt;scene&gt;_&lt;time&gt;.csv (the Android re-measure).
+    ///   line      one line (<see cref="Line"/>): fps · CPU / GPU frame ms (FrameTimingManager) · sim ms (physics +
+    ///             brains: every MonoBehaviour FixedUpdate of the frame, bracketed in the player loop) · draw calls
+    ///             (editor / dev builds) · Android thermal status + battery °C · quality tier. Shown by the HudAnchors
+    ///             debug readout; toggle: Tab / F3, a three-finger tap, or the frame's bottom-left debug button.
+    ///   log       editor / development builds only: one CSV row per second to
+    ///             persistentDataPath/perf/&lt;scene&gt;_&lt;time&gt;.csv (the Android re-measure).
     ///   auto      on a phone (autoQuality): sustained throttling (thermal ≥ moderate, or fps under 90 % of the target
     ///             for 5 s) steps the tier up, 20 s of cool, full-rate running steps it back down:
     ///               1  render scale −0.1
@@ -31,24 +32,24 @@ namespace PoOlympic
     [DefaultExecutionOrder(200)]
     public class PerfOverlay : MonoBehaviour
     {
+        [Tooltip("Not used any more (the readout is drawn by HudAnchors); kept so the scenes' reference stays valid.")]
         public StyleSheet style;
         public bool autoQuality = true;
-        [Tooltip("Log a CSV row per second (also while the overlay is hidden).")]
+        [Tooltip("Log a CSV row per second (also while the readout is hidden). Editor and development builds only.")]
         public bool logCsv = true;
         public ScreenFeed screens;
 
         public static PerfOverlay Instance { get; private set; }
         public int Tier { get; private set; }
-        public bool Visible { get => _visible; set { _visible = value; ShowLabel(); PlayerPrefs.SetInt(PrefKey, value ? 1 : 0); } }
+        public bool Visible { get => _visible; set { _visible = value; PlayerPrefs.SetInt(PrefKey, value ? 1 : 0); } }
         /// <summary>The latest one-line readout (refreshed once a second, also while hidden): HudAnchors shows it in
-        /// its bottom-left debug slot, and this overlay's own label stays hidden while such a frame is attached.</summary>
+        /// its debug readout.</summary>
         public static string Line { get; private set; } = "";
 
         const string PrefKey = "poolympic.perfOverlay";
         static readonly Stopwatch SimWatch = new();
         static double _simMsAccum;
 
-        Label _label;
         bool _visible;
         readonly FrameTiming[] _timing = new FrameTiming[1];
         ProfilerRecorder _draws;
@@ -67,15 +68,11 @@ namespace PoOlympic
             PatchPlayerLoop();
             var root = GetComponent<UIDocument>().rootVisualElement;
             root.Clear();
-            if (style != null) root.styleSheets.Add(style);
             root.pickingMode = PickingMode.Ignore;
-            _label = new Label("") { pickingMode = PickingMode.Ignore };
-            _label.AddToClassList("perf-line");
-            root.Add(_label);
             _visible = PlayerPrefs.GetInt(PrefKey, 0) == 1;
-            ShowLabel();
             _draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
-            if (logCsv) OpenCsv();
+            // shipped builds write nothing: a new file every scene load filled the phone's storage for no reader
+            if (logCsv && (Application.isEditor || UnityEngine.Debug.isDebugBuild)) OpenCsv();
         }
 
         void OnDisable()
@@ -109,11 +106,6 @@ namespace PoOlympic
         /// without a PerfOverlay (the main menu).</summary>
         public static bool DebugKeyPressed =>
             Keyboard.current != null && (Keyboard.current.tabKey.wasPressedThisFrame || Keyboard.current.f3Key.wasPressedThisFrame);
-
-        void ShowLabel()
-        {
-            if (_label != null) _label.style.display = _visible && !HudAnchors.AnyAttached ? DisplayStyle.Flex : DisplayStyle.None;
-        }
 
         // -------------------------------------------------------------------------------------- sim timing
         struct SimBegin { }
@@ -168,8 +160,6 @@ namespace PoOlympic
             if (autoQuality) AutoQuality(fps);
             Line = $"{fps:0} fps · CPU {cpu:0.0} · GPU {(gpu > 0 ? gpu.ToString("0.0") : "–")} · sim {sim:0.00} ms · " +
                               $"{(draws > 0 ? draws + " draws" : "draws n/a")} · {ThermalText()}{(float.IsNaN(_batteryC) ? "" : $" {_batteryC:0}°C")} · Q{Tier}";
-            _label.text = Line;
-            ShowLabel();
             _csv?.WriteLine(FormattableString.Invariant($"{Time.realtimeSinceStartup:0.0},{fps:0.0},{cpu:0.00},{gpu:0.00},{sim:0.000},{draws},{_thermal},{_batteryC:0.0},{Tier}"));
         }
 
