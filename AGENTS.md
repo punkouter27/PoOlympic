@@ -1,6 +1,6 @@
 # AGENTS.md — PoOlympic
 
-Physics-driven Unity 6 (`6000.6.9f1`, URP, UI Toolkit) athletic stadium simulation driven by embedded MuJoCo `3.11.0` (`Packages/org.mujoco`) and local RL brains trained with MuJoCo Warp / mjlab under `Training/` (inferred via Unity Inference Engine; no PhysX). Shipped as WebGL (Azure Static Web App with `/diag`) and Android. See [README.md](README.md) and `docs/DESIGN.md`.
+Physics-driven Unity 6 (`6000.6.9f1`, URP, UI Toolkit) athletic stadium simulation driven by embedded MuJoCo `3.11.0` (`Packages/org.mujoco`) and local RL brains trained with MuJoCo Warp / mjlab under `Training/` (inferred via Unity Inference Engine; no PhysX). Shipped as WebGL (Azure Static Web App with `/diag`) and Android. See [README.md](README.md).
 
 ## Core Rules
 - **Ownership & no UNITE:** This repo owns all its files; zero cross-repo code sharing. Unreal apps use UNITE; Unity apps do **not** — keep all RL training local in `Training/` and ONNX brains in `Assets/_Project/RL_Models/Brains/`. Never adopt UNITE contracts, sidecars, or `PoPunkouterSoftware` trainers.

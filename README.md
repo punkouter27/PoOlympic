@@ -6,13 +6,17 @@ Engine). No animation and no PhysX.
 
 - Play: https://icy-field-055e0430f.6.azurestaticapps.net · status: https://icy-field-055e0430f.6.azurestaticapps.net/diag
 - Unity 6000.6.9f1 (exact), URP, UI Toolkit, MuJoCo 3.11.0 (`Packages/org.mujoco`, embedded), WebGL + Android.
-- Training: `Training/` (uv project, Python 3.11, MuJoCo Warp + mjlab), see `docs/DESIGN.md` and `docs/tasks.md`.
+- Training: `Training/` (uv project, Python 3.11, MuJoCo Warp + mjlab), tasks registered in `Training/poolympic/tasks/__init__.py`.
 
 ## Run locally
 - Fresh clone: `git lfs pull`, open the folder in Unity 6000.6.9f1, scene `Assets/_Project/Scenes/MainMenu.unity`.
 - Python: `cd Training; uv sync; uv run pytest tests -q -m "not slow"`.
-- `Tab` (or the bottom-left debug button) shows FPS, episode reward, inference latency, curriculum stage and a training-speed benchmark button; after
-  30 s without input the game runs itself (demo mode).
+- `Tab` / `F3` / a three-finger tap (or the bottom-left debug button, development builds only) opens the debug
+  readout: FPS (the top FPS pill shows only then), episode reward, inference latency, curriculum stage, build version,
+  toggles for collision shapes / debug / action log, and a sim-speed benchmark button. After 30 s without input the
+  game runs itself (demo mode).
+- Player controls: the burger (or `Esc` / Android back) opens the sheet: Actions (event: pause/resume, new heat,
+  speed, replay, main menu) and Settings (audio, display, bets, weather, erase). `Space` also pauses.
 
 ## Ratings, statistics and match history
 - Elo (`Core/Runtime/AgentElo.cs` on `Competition/EloMath.cs`): K = 32, new athletes start at **1000** (owner rule
@@ -30,20 +34,18 @@ Engine). No animation and no PhysX.
   K / (athletes − 1), ties ½, an athlete never plays its own copies). A demo event left or skipped records nothing.
 - Main menu: an empty entrant slot reads "BYE". Heats (`MeetSeries`) are unchanged.
 
-## Brackets, match hooks and speed
-- `Competition/BracketScheduler.cs`: single elimination, double elimination (losers' side, grand final with optional
-  reset) and free-for-all heats (balanced, serpentine, top 4 of each 8 advance). Seeding by rating, as given, or a
-  seeded SplitMix64 shuffle; byes go to the top seeds as walkovers. Engine and tests only: not wired into the menu.
+## Match hooks, series and speed
 - `Competition/MatchLifecycle.cs`: `OnMatchStart`, `OnRoundEnd`, `OnMatchComplete`, plain C# events raised by
-  `EventCompetition` and the bracket, independent of rendering and audio (listener errors isolated, nested hooks queued).
-- Speed (`SimSpeedController.cs`, settings sheet): 0.5×, 1×, 2×, 4×, plus a headless fast-forward (20×, cameras off,
+  `EventCompetition`, independent of rendering and audio (listener errors isolated, nested hooks queued).
+- GAUNTLET and RUN ALL end back on the menu with a FINAL STANDINGS block (top 3 and the series champion).
+- Speed (`SimSpeedController.cs`, event Actions sheet): 0.5×, 1×, 2×, 4×, plus a headless fast-forward (20×, cameras off,
   audio paused; `SetFastForward` or the `-poolympic-fastforward` command-line flag). The 5 ms physics step never
   changes; only timeScale and the per-frame catch-up budget do. Event referees still time phases per rendered frame.
 
 ## Roster grid
 `Data/Resources/RosterManifest.json` (schema `po-roster/1`) drives the menu's roster grid (`Roster/RosterGridView.cs`):
 fixed-size slots in rows of 4 (8 wide), each with name, lanes held (×n), Elo badge, archetype and a validation dot
-(Valid / Warning / Invalid, Invalid also in words). Empty slots read Unassigned, Locked (`"locked": true`, an
+shown only for a problem (gold Warning / red Invalid, Invalid also in words; hidden when Valid). Empty slots read Unassigned, Locked (`"locked": true`, an
 announced athlete) or Loading… while the manifest loads; every state has the same element tree and size, so nothing
 moves when the grid fills in. Validation checks ids, names, sizes and that each unlocked athlete is in this build's
 roster (`MeetLineup.Roster`).
@@ -71,7 +73,8 @@ Every event runs exactly 8 athletes, one per lane, in one heat (`EventCompetitio
 two rows of 8 from 2026-11-12). The menu's 8 entrant slots are filled from the roster; with only 4 roster athletes
 the lanes repeat athletes, and each keeps its lane label (MATT `L<n>`, ZOMBIE `Z<n>`, GRANDMA `G<n>`, KIM `K<n>`, TONG `T<n>`), so
 two MATTs read e.g. `L2` and `L6`. All 16 catalogue events are playable, built from the 8-lane roster scenes
-(`Training/assets/*8_roster*`); the `*16_roster` assets stay in the repo, unused by Unity.
+(`Training/assets/*8_roster*`). 16-athlete scenes are not committed: `tests/test_wide_bits.py` composes them in
+memory and `Training/tools/compose_mixed.py` regenerates one when needed.
 **Rebuild the scenes:** PoOlympic › Events › Build All 16 Playable 8-Athlete Events + Menu, then
 PoOlympic › Events › Bake Missing Lightmaps (a rebuilt scene has no bake; ~1 min per scene, blocks the editor).
 
@@ -88,5 +91,5 @@ Solo scenes stay solo: `Event_IronPedestal.unity` (practice, not in the menu) an
 `webgl-*`, which `.github/workflows/webgl.yml` deploys to Azure Static Web Apps. Details: `AGENTS.md`.
 
 ## Docs
-`AGENTS.md` (conventions and repo notes), `docs/` (design, task log, training log), `SCREENSHOTS/` (UI before/after
-reports).
+`AGENTS.md` (conventions and repo notes). Art sources: `SourceArt/<Athlete>/<athlete>.glb` (rigged export) and
+`<athlete>_source.*` (raw source); Unity's copies live in `Assets/_Project/Agents/Characters`.
