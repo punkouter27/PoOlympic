@@ -708,6 +708,26 @@ namespace PoOlympic.Editor
             Debug.Log($"[BakeMissingLightmaps] Finished baking {baked} scene(s).");
         }
 
+        /// <summary>Batch re-bake of chosen event scenes, e.g. after <see cref="HidePhantomObstacles"/> so hidden props stop
+        /// casting baked shadows: Unity -batchmode -executeMethod PoOlympic.Editor.EventScenes.RebakeScenes with
+        /// BAKE_EVENTS="15;16;17;20" (event numbers).</summary>
+        public static void RebakeScenes()
+        {
+            var events = (Environment.GetEnvironmentVariable("BAKE_EVENTS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
+            if (events.Length == 0) throw new InvalidOperationException("set BAKE_EVENTS, e.g. 15;16;17;20");
+            foreach (var e in events)
+            {
+                string scenePath = EventScenePaths[int.Parse(e)];
+                var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+                StadiumShowcase.ApplyLightingSettings(scene);
+                Debug.Log($"[RebakeScenes] Baking {scenePath}...");
+                if (!Lightmapping.Bake()) throw new InvalidOperationException($"Lightmapping.Bake() failed for {scenePath}");
+                EditorSceneManager.SaveScene(scene);
+                Debug.Log($"[RebakeScenes] Done {scenePath} (lightmaps={LightmapSettings.lightmaps.Length})");
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>Stadium obstacle dressing (SourceArt/Stadium/build_venues.py: hurdles, rubble, steps, drop platform) is
         /// visual only and is not where the event's MuJoCo obstacles are (2026-12-12 audit: Events 15, 16, 17, 20 — 0 of
         /// 193 props had a physics twin), so runners went straight through it. The physics obstacles draw themselves
