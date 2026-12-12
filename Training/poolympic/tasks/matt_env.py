@@ -1045,7 +1045,9 @@ def add_hurdles(cfg: ManagerBasedRlEnvCfg, play: bool = False) -> ManagerBasedRl
     if cfg.curriculum:
         cfg.curriculum.pop("command_vel", None)
     obs = cfg.observations
-    obs["actor"].terms["next_hurdle"] = ObservationTermCfg(func=H.obs_next_hurdle, noise=Unoise(n_min=-0.02, n_max=0.02))
+    obs["actor"].terms["next_hurdle"] = ObservationTermCfg(
+        func=H.obs_next_hurdle, noise=Unoise(n_min=-0.02, n_max=0.02)
+    )
     obs["critic"].terms["next_hurdle"] = ObservationTermCfg(func=H.obs_next_hurdle)
     cfg.rewards["hurdle_cleared"] = RewardTermCfg(func=H.hurdle_cleared, weight=2.0)
     cfg.rewards["hurdle_contact"] = RewardTermCfg(func=H.hurdle_contact, weight=-1.0)

@@ -48,7 +48,9 @@ def main(src: str, name: str, clip_obs: float | None = None, dynamic_batch: bool
     std = sd["obs_normalizer._std"][0].numpy()
     obs_dim = mean.shape[0]
     assert obs_dim in (C.OBS_DIM, C.OBS_DIM_V4, C.OBS_DIM_V5, C.OBS_DIM_V6), f"checkpoint has {obs_dim} inputs"
-    version = {C.OBS_DIM_V4: C.SKILL_VERSION, C.OBS_DIM_V5: C.FATIGUE_VERSION, C.OBS_DIM_V6: C.OBSTACLE_VERSION}.get(obs_dim)
+    version = {C.OBS_DIM_V4: C.SKILL_VERSION, C.OBS_DIM_V5: C.FATIGUE_VERSION, C.OBS_DIM_V6: C.OBSTACLE_VERSION}.get(
+        obs_dim
+    )
     mlp = make_mlp(obs_dim)
     mlp.load_state_dict({k[len("mlp.") :]: v for k, v in sd.items() if k.startswith("mlp.")})
     ath = C.Athlete.bind(mujoco.MjModel.from_xml_path(str(C.SCENE_XML)))
