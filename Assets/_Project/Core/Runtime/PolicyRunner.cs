@@ -315,8 +315,11 @@ namespace PoOlympic
             if (!holdDefaultPose && recoverBrain != null && recoverSidecar != null && _recover == null)
             {
                 var sc = JsonUtility.FromJson<BrainSidecar>(recoverSidecar.text);
-                if (sc.fingerprint_sha256 == Contract.fingerprint_sha256 && int.Parse(sc.contract_version, CultureInfo.InvariantCulture) == BrainVersion)
-                    _recover = new PolicyBrain(recoverBrain, _obs.Length);
+                int rv = int.Parse(sc.contract_version, CultureInfo.InvariantCulture);
+                // a v3 get-up brain also serves a v6 hurdle brain: the v6 obs are the v3 obs + the next-hurdle block
+                bool prefix = rv == Contract.contract_version && BrainVersion == Contract.HurdleVersion;
+                if (sc.fingerprint_sha256 == Contract.fingerprint_sha256 && (rv == BrainVersion || prefix))
+                    _recover = new PolicyBrain(recoverBrain, prefix ? Contract.obs_dim : _obs.Length);
                 else Debug.LogWarning($"[PolicyRunner] get-up brain '{sc.name}' does not match {name}'s body / brain version — no fall recovery.");
             }
             _torso = ModelFingerprint.Id(m, (int)MujocoLib.mjtObj.mjOBJ_BODY, athletePrefix + "torso");
@@ -342,7 +345,7 @@ namespace PoOlympic
         {
             var xs = new List<double>();
             var tops = new List<double>();
-            for (int g = 0; g < m->ngeom; g++)
+            for (int g = 0; g < (int)m->ngeom; g++)
             {
                 if (!(ModelFingerprint.Name(m, (int)MujocoLib.mjtObj.mjOBJ_GEOM, g) ?? "").StartsWith("hurdle_")) continue;
                 xs.Add(d->geom_xpos[3 * g]);
@@ -546,7 +549,8 @@ namespace PoOlympic
                 BioLimits?.Tick(m, d, Binding, _baseForceRange, strength);
             if (_skill != null) skill.ToArray(_skill);
             _phase = Contract.AdvancePhase(_phase, bodyCommand, _skill != null ? skill.marchHz : 0.0);
-            ObservationBuilder.Build(Contract, Binding, d->qpos, d->qvel, bodyCommand, _phase, _lastAction, _obs, _skill);
+            ObservationBuilder.Build(Contract, Binding, d->qpos, d->qvel, bodyCommand, _phase, _lastAction, _obs, _skill,
+                                     _skill != null ? 0 : _obs.Length - Contract.obs_dim);
             if (BrainVersion == 5 && BioLimits != null && _obs.Length >= Contract.obs_dim + BioLimitsRunner.GroupCount)
                 for (int g = 0; g < BioLimitsRunner.GroupCount; g++)
                     _obs[Contract.obs_dim + g] = (float)BioLimits.Levels[g];

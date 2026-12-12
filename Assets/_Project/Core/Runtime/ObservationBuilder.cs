@@ -15,8 +15,9 @@ namespace PoOlympic
         public const int SkillDim = 11;
 
         public static void Build(Contract c, AthleteBinding a, double* qpos, double* qvel, Vector3 command,
-                                 double phase, float[] lastAction, float[] obs, float[] skill = null)
+                                 double phase, float[] lastAction, float[] obs, float[] skill = null, int callerTail = 0)
         {
+            // callerTail: inputs after the built ones that the caller fills itself (v5 fatigue, v6 next hurdle)
             int r = a.RootQposAdr, dv = a.RootDofAdr;
             double* quat = qpos + r + 3;
             var R = stackalloc double[9];
@@ -53,7 +54,7 @@ namespace PoOlympic
                 if (skill.Length != SkillDim) throw new ArgumentException($"skill block {skill.Length} != {SkillDim}");
                 for (int i = 0; i < SkillDim; i++) obs[o++] = skill[i];                                       // skill (v4)
             }
-            if (o != obs.Length) throw new InvalidOperationException($"obs buffer {obs.Length} != built {o}");
+            if (o + callerTail != obs.Length) throw new InvalidOperationException($"obs buffer {obs.Length} != built {o} + caller tail {callerTail}");
         }
 
         /// <summary>Append tail observations without reordering existing prefix features; extra tail is zero-initialized.</summary>

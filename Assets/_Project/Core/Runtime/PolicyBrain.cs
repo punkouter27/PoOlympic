@@ -20,9 +20,14 @@ namespace PoOlympic
             _input = new Tensor<float>(new TensorShape(1, obsDim));
         }
 
+        float[] _prefix;
+
+        /// <summary>`obs` may be longer than this brain's input when an additive block follows the v3 obs (a v3 get-up brain
+        /// behind a v6 hurdle brain): the brain then reads its own first obsDim entries.</summary>
         public void Run(float[] obs, float[] ctrl, float[] actionRaw)
         {
-            if (obs.Length != _obsDim) throw new ArgumentException("obs length");
+            if (obs.Length < _obsDim) throw new ArgumentException("obs length");
+            if (obs.Length > _obsDim) { Array.Copy(obs, _prefix ??= new float[_obsDim], _obsDim); obs = _prefix; }
             _input.Upload(obs);
             _worker.Schedule(_input);
             using var c = (_worker.PeekOutput("ctrl") as Tensor<float>).ReadbackAndClone();

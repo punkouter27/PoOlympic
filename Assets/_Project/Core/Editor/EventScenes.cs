@@ -353,6 +353,7 @@ namespace PoOlympic.Editor
                 var view = meet.Camera.AddComponent<RampView>();
                 view.slopeDeg = race.slopeDeg;
             }
+            HidePhantomObstacles(race);
             HandTunedSave.SaveBuilt(meet.Scene, scenePath);
             return $"{scenePath}: {mode}, {race.runners.Count} runners, {race.distance} m, brain {brainFile}";
         }
@@ -514,6 +515,7 @@ namespace PoOlympic.Editor
         static string BrainsLabel(string brainFile) =>
             $"v0 · {Path.GetFileNameWithoutExtension(brainFile)} + " +
             (brainFile == CrawlMattBrain ? $"{Path.GetFileNameWithoutExtension(CrawlZombieBrain)} + {Path.GetFileNameWithoutExtension(CrawlGrandmaBrain)} + {Path.GetFileNameWithoutExtension(CrawlKimBrain)}"
+                : brainFile.StartsWith("hurdle_") ? string.Join(" + ", new[] { "zombie", "grandma", "kim" }.Select(b => Path.GetFileNameWithoutExtension(HurdleOr(b, $"{b}_rung2.onnx"))))
                 : $"{Path.GetFileNameWithoutExtension(DefaultZombieRung2Brain)} + {Path.GetFileNameWithoutExtension(DefaultGrandmaRung2Brain)} + {Path.GetFileNameWithoutExtension(DefaultKimRung2Brain)}");
 
         public sealed class MeetScene
@@ -704,6 +706,52 @@ namespace PoOlympic.Editor
             }
             AssetDatabase.SaveAssets();
             Debug.Log($"[BakeMissingLightmaps] Finished baking {baked} scene(s).");
+        }
+
+        /// <summary>Stadium obstacle dressing (SourceArt/Stadium/build_venues.py: hurdles, rubble, steps, drop platform) is
+        /// visual only and is not where the event's MuJoCo obstacles are (2026-12-12 audit: Events 15, 16, 17, 20 — 0 of
+        /// 193 props had a physics twin), so runners went straight through it. The physics obstacles draw themselves
+        /// (ColorMjGeoms), so hide every such prop inside the race corridor. Poles and rails (Events 10, 11) do sit on
+        /// their physics twins and are kept. Returns the number hidden.</summary>
+        public static int HidePhantomObstacles(TrackRaceEvent race)
+        {
+            var runners = race.runners.Select(r => r.runner).Where(r => r != null).ToArray();
+            if (runners.Length == 0) return 0;
+            float x0 = (float)runners.Min(r => r.laneOriginX), x1 = (float)runners.Max(r => r.laneOriginX);
+            float z0 = (float)runners.Min(r => r.laneOriginY), z1 = (float)runners.Max(r => r.laneOriginY);
+            bool back = race.mode == TrackRaceEvent.Mode.Inverted;
+            var corridor = new Bounds();
+            corridor.SetMinMax(new Vector3(back ? x0 - race.distance - 2f : x0 - 1.5f, -0.5f, z0 - 0.7f),
+                               new Vector3(back ? x1 + 1.5f : x1 + race.distance + 2f, 5f, z1 + 0.7f));
+            var stadium = race.gameObject.scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Stadium");
+            if (stadium == null) return 0;
+            var phantom = new System.Text.RegularExpressions.Regex(@"^E\d+_(Hurdle|HurdleLeg|Rubble|Step|Platform|Landing|DropDeck|DropRamp)(_|$)");
+            int hidden = 0;
+            foreach (var rend in stadium.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!rend.enabled || !phantom.IsMatch(rend.name) || !rend.bounds.Intersects(corridor)) continue;
+                rend.enabled = false;
+                EditorUtility.SetDirty(rend);
+                hidden++;
+            }
+            return hidden;
+        }
+
+        /// <summary>Apply <see cref="HidePhantomObstacles"/> to the saved race scenes in place (keeps their baked lighting).</summary>
+        [MenuItem("PoOlympic/Events/Hide Phantom Stadium Obstacles (saved race scenes)")]
+        public static string HidePhantomObstaclesInSavedScenes()
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var path in EventScenePaths.Values.Distinct())
+            {
+                var scene = EditorSceneManager.OpenScene(path);
+                var race = UnityEngine.Object.FindAnyObjectByType<TrackRaceEvent>();
+                if (race == null) continue;
+                int n = HidePhantomObstacles(race);
+                if (n > 0) EditorSceneManager.SaveScene(scene);
+                sb.AppendLine($"{path}: {n} hidden");
+            }
+            return sb.ToString();
         }
 
         static void ColorMjGeoms(Func<string, bool> match, Material mat)
