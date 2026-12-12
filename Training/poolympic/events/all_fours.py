@@ -34,11 +34,6 @@ SCENE = C.ROOT / "assets" / "scene_crawl8.xml"
 LAYOUT = C.ROOT / "assets" / "crawl8_layout.json"
 DISTANCE, VX, SETUP_S, MAX_S = 30.0, 1.2, 3.0, 60.0
 STAND_DQ_S = 1.0
-# Event 23 The Trench Crawl: same rules over the venue's 16 m under a 12 m ceiling (underside 0.72 m, posts on the lane
-# lines; tools/build_mjcf.trench_props) — MATT's crawl squeezes through, the zombie's is untouched
-TRENCH_SCENE = C.ROOT / "assets" / "scene_trench8.xml"
-TRENCH_LAYOUT = C.ROOT / "assets" / "trench8_layout.json"
-TRENCH_DISTANCE = 16.0
 BAND = (0.25, 0.8)  # crawl pelvis band (m) × λ
 START_Z = 0.22  # prone start pelvis height (m) × λ
 
@@ -97,7 +92,7 @@ def run_race(
     layout_path: Path = LAYOUT,
     distance: float | None = None,
 ) -> CrawlResult:
-    """distance: race length (default DISTANCE = 30 m; Event 23 The Trench Crawl: TRENCH_DISTANCE on TRENCH_SCENE)."""
+    """distance: race length (default DISTANCE = 30 m)."""
     distance = DISTANCE if distance is None else distance
     m = mujoco.MjModel.from_xml_path(str(scene))
     d = mujoco.MjData(m)

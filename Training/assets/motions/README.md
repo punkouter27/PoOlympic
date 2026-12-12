@@ -6,11 +6,8 @@ keys mjlab's `MotionLoader` reads (`fps`, `joint_pos`, `joint_vel`, `body_pos_w`
 Bodies and joints are in the athlete MJCF's order, world and free joint excluded, at the 50 Hz control rate.
 
 Made by `tools/retarget_bvh.py` from a BVH clip (CMU joint names; RGB MoCap BVH exports use the same skeleton family).
-**This is a trial clip: no deployed brain has been trained on it yet.** See "Before training" below.
-
-| file | athlete | source | trim | style numbers |
-|---|---|---|---|---|
-| `grandma_cmu137_29_normal_walk.npz` | GRANDMA | CMU 137_29 "Normal Walk" | 2.0–7.5 s | 0.89 m/s, trunk lean 9° |
+**No clip is checked in:** the trial clip (`grandma_cmu137_29_normal_walk.npz`: GRANDMA, CMU 137_29 "Normal Walk",
+2.0–7.5 s, 0.89 m/s, trunk lean 9°) was removed on 2026-12-12 because nothing loaded it. See "Before training" below.
 
 Re-make it (the BVH file is not in the repo; get it from the CMU mirror below):
 

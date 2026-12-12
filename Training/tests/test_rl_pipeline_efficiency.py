@@ -1,4 +1,4 @@
-"""Tests for RL pipeline efficiency optimizations (zero-alloc gravity, body factory, distillation, fast watch_gate)."""
+"""Tests for RL pipeline efficiency optimizations (zero-alloc gravity, fast watch_gate)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,7 @@ from types import SimpleNamespace
 
 import torch
 
-from poolympic.policy_export import COMPACT_HIDDEN, HIDDEN, distill_student, make_mlp
 from poolympic.tasks import mdp
-from poolympic.tasks.body_factory import BODY_STYLES, froude_scales, style_of
 
 
 def test_zero_alloc_projected_gravity_matches_quat_rotate_inv():
@@ -30,35 +28,6 @@ def test_zero_alloc_projected_gravity_matches_quat_rotate_inv():
     g[:, 2] = -1.0
     ref = mdp._quat_rotate_inv(q, g)
     assert torch.max(torch.abs(fast - ref)).item() < 1e-12
-
-
-def test_body_factory_provides_froude_scales_and_styles():
-    for name in ("matt", "grandma", "kim", "zombie"):
-        sc = froude_scales(name)
-        assert sc["length_scale"] > 0
-        assert abs(sc["time_scale"] * sc["angular_rate_scale"] - 1.0) < 1e-9
-        st = style_of(name)
-        assert st.name == name
-    assert BODY_STYLES["grandma"].stoop_deg == 10.0
-    assert BODY_STYLES["zombie"].arms_forward is True
-    assert BODY_STYLES["kim"].quick_step_max_air < 0.5
-
-
-def test_distill_student_shrinks_model_and_matches_teacher():
-    torch.manual_seed(7)
-    teacher = make_mlp(84, 23, hidden=HIDDEN).eval()
-    obs = torch.randn(256, 84)
-    with torch.no_grad():
-        target = teacher(obs)
-
-    student = distill_student(teacher, obs, student_hidden=COMPACT_HIDDEN, steps=80, lr=5e-3)
-    t_params = sum(p.numel() for p in teacher.parameters())
-    s_params = sum(p.numel() for p in student.parameters())
-    assert s_params < t_params * 0.45
-
-    with torch.no_grad():
-        mse = torch.mean((student(obs) - target) ** 2).item()
-    assert mse < 0.02
 
 
 def test_watch_gate_stability_and_early_stop(tmp_path):

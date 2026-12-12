@@ -21,7 +21,6 @@ from . import contract as C
 
 OPSET = 17
 HIDDEN = (512, 256, 128)
-COMPACT_HIDDEN = (256, 128, 64)
 CLIP_OBS = 100.0
 
 
@@ -32,30 +31,6 @@ def make_mlp(obs_dim: int = C.OBS_DIM, act_dim: int = C.NUM_ACTIONS, hidden: tup
         d = h
     layers.append(nn.Linear(d, act_dim))
     return nn.Sequential(*layers)
-
-
-def distill_student(
-    teacher: nn.Module,
-    obs_samples: torch.Tensor,
-    student_hidden: tuple[int, ...] = COMPACT_HIDDEN,
-    steps: int = 120,
-    lr: float = 3e-3,
-) -> nn.Sequential:
-    """Item #18: Lightweight behavioral-cloning distillation from a 512-256-128 teacher into a compact student MLP."""
-    teacher = teacher.eval()
-    obs_dim = int(obs_samples.shape[1])
-    with torch.no_grad():
-        target = teacher(obs_samples)
-    act_dim = int(target.shape[1])
-    student = make_mlp(obs_dim, act_dim, hidden=student_hidden).to(obs_samples.device)
-    opt = torch.optim.Adam(student.parameters(), lr=lr)
-    loss_fn = nn.MSELoss()
-    for _ in range(max(1, steps)):
-        opt.zero_grad(set_to_none=True)
-        loss = loss_fn(student(obs_samples), target)
-        loss.backward()
-        opt.step()
-    return student.eval()
 
 
 class ExportedPolicy(nn.Module):

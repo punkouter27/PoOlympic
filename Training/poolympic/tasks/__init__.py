@@ -1503,12 +1503,7 @@ SUPERSEDED = frozenset(
         "Matt-Pedestal",
         "Matt-Rung2-Flight",
         "Matt-Rung2-Flight2",
-        # mattbio: Rung S rs_v5-v7 (-> Stance-v8 = rs_v7's env at entropy 0.001, by design), reach v1 (-> Reach2), get-up
-        # reverse curriculum and ladder v2-v2d (-> Getup-Ladder-e)
-        "MattBio-RungS-Stance",
-        "MattBio-RungS-Stance-v6",
-        "MattBio-RungS-Stance-v7",
-        "MattBio-RungS-Reach",
+        # mattbio: get-up reverse curriculum and ladder v2-v2d (-> Getup-Ladder-e)
         "MattBio-Getup-Rev",
         "MattBio-Getup-Ladder",
         "MattBio-Getup-Ladder-b",

@@ -12,8 +12,12 @@ dependencies = [
     "onnxruntime",
     "tensorboard",
     "numpy",
-    "pytest",
+    "scipy",  # tools/retarget_bvh.py
+    "imageio",  # tools/retarget_bvh.py --video
 ]
+
+[dependency-groups]
+dev = ["pytest"]  # uv syncs the dev group by default: `uv run pytest` works
 
 [tool.uv]
 package = true
@@ -36,6 +40,8 @@ name = "pytorch-cu130"
 url = "https://download.pytorch.org/whl/cu130"
 explicit = true
 
+# The one pytest config: run from Training/ (`uv run pytest tests -q -m "not slow"`, CI the same). The `slow` marker
+# is registered in tests/conftest.py.
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

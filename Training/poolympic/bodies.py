@@ -123,7 +123,14 @@ KIM_HEIGHT = 1.550  # SourceArt/Kim/convert_report.json
 TONG_HEIGHT = 1.131  # SourceArt/Tong/convert_report.json
 
 BODIES = {
-    "matt": Body("matt", ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Matt.glb", 52, (1.80, 1.90), MATT_MASS, 1.0),
+    "matt": Body(
+        "matt",
+        ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Matt.glb",
+        52,
+        (1.80, 1.90),
+        MATT_MASS,
+        1.0,
+    ),
     "zombie": Body(
         "zombie",
         ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Zombie.glb",

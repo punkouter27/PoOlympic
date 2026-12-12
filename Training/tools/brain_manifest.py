@@ -1,8 +1,9 @@
 """Production brain manifest: parity/brains/manifest.json — one record per DEPLOYED brain, generated from the files.
 
-Deployed = a brain in parity/brains whose name has no `_itNNN` suffix (rung2.onnx, kim_rung0.onnx, ...) or that has a
-confidence critic next to it (<name>.critic.onnx: critics are exported only for brains the game runs, e.g.
-r0_v2_it1000, r2f_v3_it100, rs_v8_it1199). Per brain: file, body (from the sidecar's model fingerprint), role + events
+Deployed = a brain in Assets/_Project/RL_Models/Brains (what Unity ships) whose name has no `_itNNN` suffix
+(matt_rung2.onnx, kim_rung0.onnx, ...) or that has a confidence critic next to it (<name>.critic.onnx: critics are
+exported only for brains the game runs). The manifest itself stays in the local parity/brains working folder, where
+Unity's ParityHarness reads it to pick the brains it syncs. Per brain: file, body (from the sidecar's model fingerprint), role + events
 (ROLES below — the one hand-kept table), source run + iteration (sidecar checkpoint path), contract version, sha256,
 fingerprint, critic, and the G1 / probe result of that checkpoint when a parity/watch*.jsonl or eval JSON has it.
 
@@ -21,12 +22,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PARITY = ROOT.parent / "parity"
-BRAINS = PARITY / "brains"
-MANIFEST = BRAINS / "manifest.json"
+BRAINS = ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains"
+MANIFEST = PARITY / "brains" / "manifest.json"
 BODIES = ("matt", "mattbio", "zombie", "grandma", "kim", "tong")
 LOCO = [5, 9, 10, 11, 12, 19, 22]  # Gust Gauntlet, Inverted Sprint, Crab, Slalom, Turntable, Terminal Velocity, Brake
-# brain file stem -> (role, events it drives, body when the fingerprint cannot tell). Roles are what tools/fit_odds.py and
-# the event scenes ask for: one brain per (role, body).
+# brain file stem -> (role, events it drives, body when the fingerprint cannot tell). Roles are what the event scenes
+# ask for: one brain per (role, body).
 ROLES = {
     "matt_rung2": ("rung2", LOCO, "matt"),
     "zombie_rung2": ("rung2", LOCO, "zombie"),
@@ -46,6 +47,11 @@ ROLES = {
     "slope_zombie": ("slope", [14], "zombie"),
     "slope_grandma": ("slope", [14], "grandma"),
     "slope_kim": ("slope", [14], "kim"),
+    "slope_tong": ("slope", [14], "tong"),
+    "hurdle_matt": ("hurdle", [20], "matt"),
+    "hurdle_zombie": ("hurdle", [20], "zombie"),
+    "hurdle_grandma": ("hurdle", [20], "grandma"),
+    "hurdle_kim": ("hurdle", [20], "kim"),
     "matt_flight": ("flight", [13], "matt"),
     "getup_tong": ("getup", [27], "tong"),
     "getup_kim": ("getup", [27], "kim"),
@@ -171,6 +177,7 @@ def main() -> int:
     if a.check:
         return check()
     man = build()
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(json.dumps(man, indent=1) + "\n")
     for b in man["brains"]:
         gate = {k: v for k, v in (b["gate"] or {}).items() if k != "source"}
