@@ -50,15 +50,11 @@ MUJOCO_LOG.TXT
 # Android Gradle / CMake intermediates of the Unity build
 .utmp/
 
-# per-tick action logs (ActionLog.cs, watch_gate.py --log-actions): large, regenerated
-parity/actions/
-
 # WebGL build: Burst output Unity writes beside the project
 /Data/
 
 # parity/: local working folder of the training / gate tools (reports, candidate brains, reference trajectories,
-# captures). New files ignored since 2026-11-20; files tracked before that (brains, references) still are.
-# There is no archive-261120 release (checked 2026-11-22).
+# captures). Nothing in it is tracked.
 /parity/
 # CI's CPU venv for the fast pytest tier
 Training/.ci-venv/
