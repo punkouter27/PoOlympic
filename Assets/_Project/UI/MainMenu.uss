@@ -329,6 +329,11 @@
 .sr-c-wins { width: 80px; flex-shrink: 0; -unity-text-align: middle-right; }
 .sr-c-elo { width: 184px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--po-soft); }
 .sr-c-delta { width: 64px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--po-muted); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
+.menu-root--wide .sr-card { max-width: 1400px; }
+.menu-root--wide .sr-c-pts { width: 96px; }
+.menu-root--wide .sr-c-wins { width: 120px; }
+.menu-root--wide .sr-c-elo { width: 260px; }
+.menu-root--wide .sr-c-delta { width: 96px; }
 .sr-row > .sr-up { color: var(--po-green); }
 .sr-row > .sr-down { color: var(--po-red); }
 .sr-row--gold { border-left-width: var(--po-bar); border-left-color: var(--po-medal-gold); background-color: var(--po-medal-gold-tint); }

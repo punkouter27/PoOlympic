@@ -33,7 +33,7 @@ namespace PoOlympic.Editor
         const string Mats = "Assets/_Project/Environments/Materials/Showcase";
         const string BoardRT = Mats + "/ScreenBoard.renderTexture", FeedRT = Mats + "/ScreenFeed.renderTexture";
         const string ScreenPanel = "Assets/_Project/UI/ScreenPanelSettings.asset";
-        const string BoardStyle = "Assets/_Project/UI/ScreenBoard.uss", PerfStyle = "Assets/_Project/UI/PerfOverlay.uss";
+        const string BoardStyle = "Assets/_Project/UI/ScreenBoard.uss";
         const string Theme = "Assets/_Project/UI/PoOlympicTheme.tss";
         const string MixerPath = "Assets/_Project/Environments/Audio/PoOlympicMix.mixer";
         const string LightingPath = "Assets/_Project/Data/Settings/StadiumLighting.lighting";
@@ -91,10 +91,8 @@ namespace PoOlympic.Editor
             var crowdMats = new Dictionary<string, Material>();
             foreach (var n in new[] { "Crowd_Blue", "Crowd_White" })          // refresh textures of already-dressed scenes
                 if (AssetDatabase.LoadAssetAtPath<Material>($"{Mats}/{n}_Live.mat") != null) CrowdMaterial(n, null);
-            var beam = AssetDatabase.LoadAssetAtPath<Material>(Mats + "/LightBeam.mat");
             var wide = AssetDatabase.LoadAssetAtPath<Material>(Mats + "/ScreenLive_Wide.mat");
-            var cube = AssetDatabase.LoadAssetAtPath<Material>(Mats + "/ScreenLive_Cube.mat");
-            int crowd = 0, beams = 0, screens = 0;
+            int crowd = 0, screens = 0;
             foreach (var r in stadium.GetComponentsInChildren<Renderer>(true))
             {
                 var mats = r.sharedMaterials;
@@ -109,8 +107,7 @@ namespace PoOlympic.Editor
                         if (!crowdMats.TryGetValue(n, out var cm)) crowdMats[n] = cm = CrowdMaterial(n, m);
                         mats[i] = cm; changed = true; crowd++;
                     }
-                    else if (n == "Light_Beam") { mats[i] = beam; changed = true; beams++; }
-                    else if (n == "Screen_Live" && liveScreens) { mats[i] = r.name.StartsWith("VideoCube") || HasParent(r.transform, "VideoCube") ? cube : wide; changed = true; screens++; }
+                    else if (n == "Screen_Live" && liveScreens) { mats[i] = wide; changed = true; screens++; }
                 }
                 if (changed) { r.sharedMaterials = mats; EditorUtility.SetDirty(r); }
                 string on = r.name;
@@ -127,7 +124,7 @@ namespace PoOlympic.Editor
                 if (t.name.StartsWith("Podium_Flag_")) t.gameObject.SetActive(false);
             GiFlags(stadium);
             int probes = LightProbes(stadium);
-            return $"crowd {crowd}, beams {beams}, screens {screens}, probes {probes}";
+            return $"crowd {crowd}, screens {screens}, probes {probes}";
         }
 
         static bool HasParent(Transform t, string prefix)
@@ -463,13 +460,9 @@ namespace PoOlympic.Editor
             audio.photoFinishLine = C(an + "photo_finish.wav");
             EditorUtility.SetDirty(audio);
 
-            // performance overlay
+            // performance telemetry + auto-quality controller
             var perfGo = Child(root, "PerfOverlay");
-            var pdoc = perfGo.AddComponent<UIDocument>();
-            pdoc.panelSettings = hud.GetComponent<UIDocument>().panelSettings;
-            pdoc.sortingOrder = 10;
             var perf = perfGo.AddComponent<PerfOverlay>();
-            perf.style = AssetDatabase.LoadAssetAtPath<StyleSheet>(PerfStyle);
             perf.screens = screens;
             PlayerSettings.enableFrameTimingStats = true;
             EditorUtility.SetDirty(hud);
@@ -501,10 +494,6 @@ namespace PoOlympic.Editor
             var board = RT(BoardRT, 1280, 448);
             RT(FeedRT, 560, 300);
             ScreenMaterial("ScreenLive_Wide", board, Vector2.one, Vector2.zero);
-            ScreenMaterial("ScreenLive_Cube", board, new Vector2(CubeCropU, 1f), new Vector2((1f - CubeCropU) / 2f, 0f));
-            var beamPath = Mats + "/LightBeam.mat";
-            if (AssetDatabase.LoadAssetAtPath<Material>(beamPath) == null)
-                AssetDatabase.CreateAsset(new Material(Shader.Find("PoOlympic/LightBeam") ?? throw new InvalidOperationException("PoOlympic/LightBeam missing")), beamPath);
             if (AssetDatabase.LoadAssetAtPath<PanelSettings>(ScreenPanel) == null)
             {
                 var ps = ScriptableObject.CreateInstance<PanelSettings>();

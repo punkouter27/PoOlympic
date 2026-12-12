@@ -123,10 +123,10 @@ KIM_HEIGHT = 1.550  # SourceArt/Kim/convert_report.json
 TONG_HEIGHT = 1.131  # SourceArt/Tong/convert_report.json
 
 BODIES = {
-    "matt": Body("matt", ROOT.parent / "SourceArt" / "Matt" / "matt.glb", 52, (1.80, 1.90), MATT_MASS, 1.0),
+    "matt": Body("matt", ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Matt.glb", 52, (1.80, 1.90), MATT_MASS, 1.0),
     "zombie": Body(
         "zombie",
-        ROOT.parent / "SourceArt" / "Zombie" / "zombie.glb",
+        ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Zombie.glb",
         22,
         (1.10, 1.17),
         22.0,
@@ -154,7 +154,7 @@ BODIES = {
     # was below the gravity gradient of her trunk (~150 Nm/rad): the trunk folded forward in 0.8 s, nothing to learn from.
     "grandma": Body(
         "grandma",
-        ROOT.parent / "SourceArt" / "Grandma" / "grandma.glb",
+        ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Grandma.glb",
         22,
         (1.57, 1.63),
         65.0,
@@ -176,7 +176,7 @@ BODIES = {
     # stiffness, full self-collision. Stance: MATT's upright athletic one.
     "kim": Body(
         "kim",
-        ROOT.parent / "SourceArt" / "Kim" / "kim.glb",
+        ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Kim.glb",
         22,
         (1.52, 1.58),
         54.0,
@@ -195,7 +195,7 @@ BODIES = {
     # 2.5 m/s (Froude would give 3.0: a toddler's envelope is lower, and a smaller envelope is easier to learn).
     "tong": Body(
         "tong",
-        ROOT.parent / "SourceArt" / "Tong" / "tong.glb",
+        ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Tong.glb",
         22,
         (1.10, 1.16),
         20.0,

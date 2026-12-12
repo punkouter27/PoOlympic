@@ -34,13 +34,11 @@ namespace PoOlympic.Tests
             Assert.Greater(ambDay, ambCer);
         }
 
-        /// <summary>Photo-finish strip, telemetry and highlight-clip exports (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void Exporters_PhotoFinishStripTelemetryAndHighlightClip()
+        public void Exporters_PhotoFinishStripAndTelemetry()
         {
             PhotoFinishRecorderWritesSlicesWithoutError();
             TelemetryExporterBookmarksPeakTensionAndEmitsJsonl();
-            HighlightClipExporterWritesPhotoFinishCardTelemetryAndReplayMeta();
         }
 
         void PhotoFinishRecorderWritesSlicesWithoutError()
@@ -99,12 +97,10 @@ namespace PoOlympic.Tests
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
-        /// <summary>Biomechanics limits and live odds (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void Biomech_BioLimitsMatchPythonAndLiveOddsNormalize()
+        public void Biomech_BioLimitsMatchPython()
         {
             BioLimitsRunnerMatchesPythonBiomechFormulas();
-            LiveOddsEngineProbabilitiesNormalizeAndFavorLeader();
         }
 
         void BioLimitsRunnerMatchesPythonBiomechFormulas()
@@ -125,22 +121,6 @@ namespace PoOlympic.Tests
             Assert.AreEqual(3, BioLimitsRunner.GroupOf("hip_y_l"));
             Assert.AreEqual(4, BioLimitsRunner.GroupOf("knee_r"));
             Assert.AreEqual(5, BioLimitsRunner.GroupOf("ankle_y_l"));
-        }
-
-        void LiveOddsEngineProbabilitiesNormalizeAndFavorLeader()
-        {
-            var signals = new List<LiveOddsEngine.LaneSignal>
-            {
-                new("MATT", progress: 0.90f, confidence: 0.95f, fatigue: 0.15f, elo: 1050f, eliminated: false),
-                new("KIM",  progress: 0.45f, confidence: 0.80f, fatigue: 0.40f, elo: 1000f, eliminated: false),
-                new("ZOMBIE", progress: 0.10f, confidence: 0.0f, fatigue: 0.90f, elo: 950f, eliminated: true),
-            };
-            var probs = new float[3];
-            LiveOddsEngine.ComputeProbabilities(signals, probs);
-
-            Assert.AreEqual(1f, probs[0] + probs[1] + probs[2], 1e-5f);
-            Assert.Greater(probs[0], probs[1]);
-            Assert.AreEqual(0f, probs[2], 1e-6f);
         }
 
         [Test]
@@ -199,9 +179,6 @@ namespace PoOlympic.Tests
                 string line = LocalRivalryCommentator.Rewrite("TEST_A takes Event 1!", leader: "TEST_A", challenger: "TEST_B", leaderFatigue: 0.2f, isWin: true);
                 StringAssert.Contains("3 straight", line);
                 Assert.LessOrEqual(line.Length, LocalRivalryCommentator.MaxLineChars);
-
-                Assert.AreEqual("KIM rockets away!",
-                    AiCommentator.ParseOpenAi("{\"choices\":[{\"message\":{\"content\":\"\\\"KIM rockets\\naway!\\\"\"}}]}"));
             }
             finally { LocalRivalryCommentator.ClearAll(); }
         }
@@ -227,41 +204,6 @@ namespace PoOlympic.Tests
                 StringAssert.Contains("\"featuredAthlete\":\"KIM\"", lines[0]);
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
-        }
-
-        void HighlightClipExporterWritesPhotoFinishCardTelemetryAndReplayMeta()
-        {
-            var go = new GameObject("highlight_export_test");
-            string tmpDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PoOlympicHighlightTest_" + Guid.NewGuid().ToString("N"));
-            try
-            {
-                var pf = go.AddComponent<PhotoFinishRecorder>();
-                pf.stripWidth = 64;
-                pf.stripHeight = 32;
-                pf.AllocateStrip();
-                for (int i = 0; i < 12; i++)
-                    pf.RecordSlice(new[] { 0.4f - i * 0.06f, 0.5f - i * 0.06f }, markFinishLine: i == 6);
-
-                var exp = go.AddComponent<TelemetryExporter>();
-                exp.BeginHeat("Event_LowHurdleDash");
-                exp.RecordSample(1.2f, 0.88f, 4.4f, 0.3f, 0, 0.72f, "KIM");
-
-                var replay = new InstantReplay();
-                var res = HighlightClipExporter.ExportHighlight(
-                    "LOW HURDLE DASH", "Event 20", 1, "K1", "7.42 s", pf, exp, replay, tmpDir);
-
-                Assert.IsTrue(res.SavedToDisk);
-                Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(res.OutputFolder, "highlight_card.json")));
-                Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(res.OutputFolder, "photo_finish.png")));
-                Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(res.OutputFolder, "telemetry.jsonl")));
-                Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(res.OutputFolder, "replay_meta.json")));
-                StringAssert.Contains("\"hasPhotoFinishPng\": true", res.CardJson);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(go);
-                if (System.IO.Directory.Exists(tmpDir)) System.IO.Directory.Delete(tmpDir, true);
-            }
         }
     }
 }

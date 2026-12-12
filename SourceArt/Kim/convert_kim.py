@@ -31,7 +31,7 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "kim_source.glb")
-OUT = os.path.join(HERE, "kim.glb")
+OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "_Project", "Agents", "Characters", "Kim.glb"))
 HEIGHT_M = 1.55
 HIP_HALF_FRAC = 0.053        # hip joint half-spacing / height (16.4 cm apart at 1.55 m; the rig's left hip is 0.053)
 SPLIT_BAND = 0.02            # m (source scale): Spine1 <-> Spine2 weight blend half-width

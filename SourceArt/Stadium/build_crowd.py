@@ -237,7 +237,7 @@ def run(export=True):
     moved = [k for k, v in before_anchors.items() if k in after and after[k] != v and not k.startswith(tuple(f"E{n:02d}_" for n in CROWD))]
     assert not moved, moved
     assert len(after) == len(before_anchors), (len(after), len(before_anchors))
-    for path in (os.path.join(HERE, "venues.json"), UNITY_VENUES):
+    for path in (UNITY_VENUES,):
         layout = json.load(open(path))
         for k, ev in V["LAYOUT"]["events"].items():
             layout["events"][k] = ev

@@ -3,25 +3,9 @@ using UnityEngine;
 
 namespace PoOlympic.Tests
 {
-    /// <summary>Real weather and the slalom tactician's speed command —
-    /// the parts that need no running scene.</summary>
+    /// <summary>Slalom tactician and pack-brawl steering checks.</summary>
     public class SpectacleTests
     {
-        [Test]
-        public void WindDragPointsDownwindAndIsCapped()
-        {
-            Weather.Set("Test", windMps: 30f, gustMps: 30f, fromDeg: 0f, rainMm: 0f, tempC: 10f);   // from the north = headwind
-            var f = Weather.WindForce(0.0, 1.0);
-            double capped = 0.5 * Weather.AirDensity * Weather.DragArea * Weather.MaxWind * Weather.MaxWind;
-            Assert.AreEqual(-capped, f.x, 1e-6, "a north wind pushes against the running direction (+x), at the capped speed");
-            Assert.AreEqual(0.0, f.y, 1e-6);
-            Weather.Set("Test", 5f, 10f, 90f, 2f, 10f);                                             // from the east
-            f = Weather.WindForce(Weather.GustPeriod / 4.0, 1.0);                                   // the top of a gust
-            Assert.AreEqual(0.5 * Weather.AirDensity * Weather.DragArea * 49.0, f.y, 1e-6, "an east wind pushes to +y (left); gusts stop at 1.4 × the mean");
-            StringAssert.Contains("crosswind", Weather.Headline);
-            StringAssert.Contains("wet track", Weather.Headline);
-        }
-
         [Test]
         public void SlalomSteerKeepsTheYawLimitWhenTheTacticianEasesOff()
         {

@@ -36,7 +36,7 @@ HERE = (
     else os.path.dirname(bpy.data.filepath) or os.getcwd()
 )
 SRC = os.path.join(HERE, "zombie_source.fbx")
-OUT = os.path.join(HERE, "zombie.glb")
+OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "_Project", "Agents", "Characters", "Zombie.glb"))
 
 # CC_Base -> Mixamo (the names body_specs() / fit_geoms() use). Hands have no finger bones on this rig.
 BONE_MAP = {

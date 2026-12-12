@@ -42,46 +42,6 @@ namespace PoOlympic.Editor
             return "plugins configured";
         }
 
-        public const string ParityScene = "Assets/_Project/Scenes/Parity_Device.unity";
-        public const string ParityApkPath = "Builds/Android/PoOlympic_parity.apk";
-        public const string ParityPackageId = "com.poolympic.parity";
-        public const string ParityRecordName = "pedestal_rung0_android";
-
-        /// <summary>
-        /// ARM↔desktop parity + mobile perf APK (own package id, the game stays installed): Parity_Device.unity = the solo
-        /// pedestal scene with the event controller off, the PolicyRunner on the standard parity script recording 250
-        /// ticks (= training/parity reference "pedestal_rung0"), plus DeviceProbe, which then loads the Steeplechase heat
-        /// for the perf sample. Results: /sdcard/Android/data/com.poolympic.parity/files/ (adb pull).
-        /// </summary>
-        [MenuItem("PoOlympic/Android/Build parity + perf APK")]
-        public static string BuildParityApk()
-        {
-            if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
-            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(EventScenes.IronPedestalScene);
-            var runner = UnityEngine.Object.FindAnyObjectByType<PolicyRunner>();
-            runner.useStandardParityScript = true;
-            runner.recordName = ParityRecordName;
-            runner.recordTicks = 250;
-            UnityEngine.Object.FindAnyObjectByType<IronPedestalEvent>().gameObject.SetActive(false);
-            var hud = GameObject.Find("EventHUD");
-            if (hud != null) hud.SetActive(false);
-            new GameObject("DeviceProbe").AddComponent<DeviceProbe>();
-            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, ParityScene);
-
-            string id = PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android), product = PlayerSettings.productName;
-            try
-            {
-                PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, ParityPackageId);
-                PlayerSettings.productName = "PoOlympics Parity";
-                return BuildScenes(new[] { ParityScene, EventScenes.SteepleScene }, ParityApkPath);
-            }
-            finally
-            {
-                PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, id);
-                PlayerSettings.productName = product;
-            }
-        }
-
         [MenuItem("PoOlympic/Android/Build APK (arm64)")]
         public static string Build()
         {

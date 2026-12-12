@@ -20,15 +20,12 @@ namespace PoOlympic.Editor
     /// </summary>
     public static unsafe class ParityHarness
     {
-        public const string TestbedScene = "Assets/_Project/Scenes/Testbed_ZeroBrain.unity";
-        /// <summary>Solo testbed per athlete body (Phase Z7): the scene whose compiled model the body's references
-        /// were recorded on (Training/assets/scene_&lt;body&gt;.xml).</summary>
-        public static string TestbedSceneOf(string body) =>
-            body == "matt" ? TestbedScene : body == "mattbio" ? StanceTestbed.ScenePath : SoloTestbed.ScenePathOf(body);
+        public const string TestbedScene = "Assets/_Project/Scenes/Event_IronPedestal.unity";
+        /// <summary>Event scene holding the body's compiled model.</summary>
+        public static string TestbedSceneOf(string body) => EventScenes.EventScenePaths[1];
 
-        /// <summary>Unity scene holding the reference's MJCF: the solo pedestal (Event 1 practice scene) or the body's testbed.</summary>
-        public static string SceneFor(RefMeta meta, string body) =>
-            meta.scene == "scene_pedestal.xml" ? EventScenes.IronPedestalScene : TestbedSceneOf(body);
+        /// <summary>Unity scene holding the reference's MJCF.</summary>
+        public static string SceneFor(RefMeta meta, string body) => TestbedSceneOf(body);
         public const string ModelsFolder = "Assets/_Project/RL_Models";
         public const double G2Tol = 1e-5, G3Tol = 1e-4, G4Tol = 1e-3;
         public const int G4Ticks = 50;

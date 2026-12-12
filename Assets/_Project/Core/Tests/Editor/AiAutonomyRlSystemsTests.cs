@@ -4,10 +4,9 @@ namespace PoOlympic.Tests
 {
     /// <summary>
     /// Verification suite for the AI, Autonomy &amp; RL Systems:
-    ///   1. Rule-Based Logic (KinematicSafetyShield, CommentaryFirewall)
+    ///   1. Rule-Based Logic (KinematicSafetyShield)
     ///   2. Budgeted critic inference (BroadcastUtilityScorer)
     ///   3. Lightweight Memory (InstantReplay fp16)
-    ///   4. Background ML / Azure-First &amp; Google-Secondary Cloud Intelligence (AiCommentator)
     /// </summary>
     public class AiAutonomyRlSystemsTests
     {
@@ -37,33 +36,6 @@ namespace PoOlympic.Tests
             Assert.AreEqual(1, shield.ClampedCount);
         }
 
-        /// <summary>Commentary firewall and AI provider order (one test: the EditMode suite is capped at 100).</summary>
-        [Test]
-        public void Commentary_FirewallBudgetsAndProviderOrder()
-        {
-            CommentaryFirewallCachesAndEnforcesDramaAndTokenBudget();
-            AiCommentatorPrioritizesAzureThenGoogleGemini();
-        }
-
-        void CommentaryFirewallCachesAndEnforcesDramaAndTokenBudget()
-        {
-            var fw = new CommentaryFirewall(maxCacheEntries: 16, minDramaThreshold: 0.7f, tokenRefillSeconds: 10f, maxBurstTokens: 2);
-            string key = CommentaryFirewall.BuildKey("Event_8", "KIM takes the lead");
-            Assert.IsFalse(fw.TryGetCached(key, out _));
-            fw.Store(key, "KIM surges ahead!");
-            Assert.IsTrue(fw.TryGetCached(key, out string hit));
-            Assert.AreEqual("KIM surges ahead!", hit);
-            Assert.AreEqual(1, fw.CacheHits);
-
-            // Low-drama call blocked by firewall
-            Assert.IsFalse(fw.ShouldEscalateToCloud(1f, dramaScore: 0.3f));
-            // Two high-drama bursts permitted, third throttled until token refills
-            Assert.IsTrue(fw.ShouldEscalateToCloud(1f, dramaScore: 0.9f));
-            Assert.IsTrue(fw.ShouldEscalateToCloud(2f, dramaScore: 0.9f));
-            Assert.IsFalse(fw.ShouldEscalateToCloud(3f, dramaScore: 0.9f));
-            Assert.IsTrue(fw.ShouldEscalateToCloud(15f, dramaScore: 0.9f));
-        }
-
         [Test]
         public void BroadcastUtilityScorerBudgetsCriticInference()
         {
@@ -82,28 +54,6 @@ namespace PoOlympic.Tests
                 float dec = InstantReplay.DecodeHalf(h);
                 Assert.AreEqual((float)v, dec, 0.02f);
             }
-        }
-
-        void AiCommentatorPrioritizesAzureThenGoogleGemini()
-        {
-            Assert.AreEqual(AiCommentator.CloudProvider.AzureProxy,
-                AiCommentator.ResolveProvider(hasAzureProxy: true, hasAzureFoundry: true, hasGemini: true, hasLocalEdge: true));
-            Assert.AreEqual(AiCommentator.CloudProvider.AzureFoundry,
-                AiCommentator.ResolveProvider(hasAzureProxy: false, hasAzureFoundry: true, hasGemini: true, hasLocalEdge: true));
-            Assert.AreEqual(AiCommentator.CloudProvider.GoogleGemini,
-                AiCommentator.ResolveProvider(hasAzureProxy: false, hasAzureFoundry: false, hasGemini: true, hasLocalEdge: true));
-            Assert.AreEqual(AiCommentator.CloudProvider.LocalEdgeLlm,
-                AiCommentator.ResolveProvider(hasAzureProxy: false, hasAzureFoundry: false, hasGemini: false, hasLocalEdge: true));
-
-            string azReq = AiCommentator.AzureBody("MATT wins!", "Event 1");
-            StringAssert.Contains(AiCommentator.AzureDefaultModel, azReq);
-            Assert.AreEqual("MATT rules the beam!",
-                AiCommentator.ParseOpenAi("{\"choices\":[{\"message\":{\"content\":\"\\\"MATT rules\\nthe beam!\\\"\"}}]}"));
-
-            string gemReq = AiCommentator.GeminiBody("KIM surges!", "Event 8");
-            StringAssert.Contains("systemInstruction", gemReq);
-            Assert.AreEqual("KIM flies down lane 3!",
-                AiCommentator.ParseGemini("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"\\\"KIM flies\\ndown lane 3!\\\"\"}]}}]}"));
         }
     }
 }

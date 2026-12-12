@@ -29,20 +29,13 @@ namespace PoOlympic.Editor
             return BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
         }
 
-        /// <summary>Copies a generated file (default scene_matt.xml) verbatim into Assets/_Project/RL_Models and returns
-        /// (asset path, sha256).</summary>
+        /// <summary>Resolves a generated file (default scene_matt.xml) directly from Training/assets without copying
+        /// duplicates into Assets/_Project/RL_Models, returning (full path, sha256).</summary>
         public static (string path, string sha) SyncModel(string sourceRelative = SourceRelative)
         {
             var src = Path.Combine(ProjectRoot, sourceRelative);
             if (!File.Exists(src)) throw new FileNotFoundException("Generated file not found — run Training/tools/build_mjcf.py", src);
-            Directory.CreateDirectory(Path.Combine(ProjectRoot, ModelsFolder));
-            var file = Path.GetFileName(src);
-            var dst = Path.Combine(ProjectRoot, ModelsFolder, file);
-            File.Copy(src, dst, overwrite: true);
-            var sha = Sha256(dst);
-            if (sha != Sha256(src)) throw new IOException("copy hash mismatch");
-            AssetDatabase.ImportAsset($"{ModelsFolder}/{file}");
-            return (dst, sha);
+            return (src, Sha256(src));
         }
 
         [MenuItem("PoOlympic/Import Athlete Scene (MJCF)")]

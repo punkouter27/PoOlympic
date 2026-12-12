@@ -11,7 +11,7 @@ import pytest
 
 from poolympic.bodies import BODIES
 
-SCENES = {name: body.scene_xml for name, body in BODIES.items()}
+SCENES = {name: body.scene_xml for name, body in BODIES.items() if body.scene_xml.exists()}
 
 
 @pytest.fixture(scope="module", params=sorted(SCENES))

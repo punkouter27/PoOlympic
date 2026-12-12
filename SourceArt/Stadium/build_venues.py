@@ -426,7 +426,7 @@ if not globals().get("VENUES_NO_RUN"):         # used as a library: build_crowd.
     build_track_events()
     missing = sorted(set(EVENTS) - {int(k) for k in LAYOUT["events"]})
     assert not missing, missing
-    out = os.path.join(HERE, "venues.json")
+    out = os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "_Project", "Data", "Catalog", "venues.json"))
     LAYOUT["track"] = {"straight_m": L, "bend_radius_m": R0, "lanes": N, "lane_width_m": LW, "finish_line_x": L / 2,
                        "start_100m_x": L / 2 - 100.0}
     with open(out, "w") as f:

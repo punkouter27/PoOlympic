@@ -7,27 +7,22 @@
     <link rel="icon" href="data:,">
     <title>{{{ PRODUCT_NAME }}}</title>
     <style>
-      /* PoOlympic's page around the Unity player. The page chrome is drawn here, once, OUTSIDE the canvas, so it can
-         never cover the game's HUD: a 44 px top bar (name, fullscreen, status), the canvas filling the rest of the
-         window at any aspect (landscape or portrait, no letterbox), and a 20 px strip with the version vYYMMDD
-         (PRODUCT_VERSION = PlayerSettings.bundleVersion, stamped by scripts/publish_webgl.ps1). */
-      :root { --bg: #0b0f17; --surface: #121826; --line: #1f2937; --text: #e6e9f2; --muted: #9aa3b5; --accent: #6366f1;
-              --bar: 44px; --strip: 20px; }
+      /* Full-bleed WebGL player with a minimal floating corner pill (version, fullscreen, /diag). */
+      :root { --bg: #0b0f17; --surface: rgba(18, 24, 38, 0.78); --line: #1f2937; --text: #e6e9f2; --muted: #9aa3b5; --accent: #6366f1; }
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
                    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-      body { display: flex; flex-direction: column; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-      .po-bar { flex: 0 0 var(--bar); display: flex; align-items: center; justify-content: space-between; gap: 8px;
-                padding: 0 8px 0 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
-      .po-brand { font-weight: 600; font-size: 15px; letter-spacing: 0.02em; color: var(--text); text-decoration: none; white-space: nowrap; }
-      .po-actions { display: flex; gap: 6px; }
-      .po-btn { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 6px; cursor: pointer;
-                border: 1px solid var(--line); background: var(--bg); color: var(--text); text-decoration: none; font-size: 16px; padding: 0; }
-      .po-btn:hover, .po-btn:focus-visible { border-color: var(--accent); outline: none; }
-      #frame { position: relative; flex: 1 1 auto; min-height: 0; }
+      body { height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+      #frame { position: relative; width: 100%; height: 100%; }
       #unity-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: var(--bg); outline: none; touch-action: none; }
-      .po-strip { flex: 0 0 var(--strip); display: flex; align-items: center; justify-content: flex-end; padding: 0 10px;
-                  font-size: 12px; color: var(--muted); background: var(--surface); border-top: 1px solid var(--line); }
+      .po-pill { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); z-index: 10;
+                 display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px;
+                 background: var(--surface); border: 1px solid var(--line); backdrop-filter: blur(6px); opacity: 0.55; transition: opacity 0.15s; }
+      .po-pill:hover, .po-pill:focus-within { opacity: 1; }
+      .po-version { font-size: 11px; color: var(--muted); white-space: nowrap; }
+      .po-btn { width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 999px; cursor: pointer;
+                border: 1px solid var(--line); background: var(--bg); color: var(--text); text-decoration: none; font-size: 13px; padding: 0; }
+      .po-btn:hover, .po-btn:focus-visible { border-color: var(--accent); outline: none; }
       #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
                  font: 600 14px/1 Inter, system-ui, sans-serif; letter-spacing: 0.12em; color: var(--text); }
       #bar { width: min(60%, 360px); height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
@@ -37,19 +32,16 @@
     </style>
   </head>
   <body>
-    <header class="po-bar">
-      <a class="po-brand" href="/">{{{ PRODUCT_NAME }}}</a>
-      <div class="po-actions">
-        <button class="po-btn" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
-        <a class="po-btn" href="/diag" aria-label="System status" title="System status (/diag)">⚙</a>
-      </div>
-    </header>
     <main id="frame">
       <canvas id="unity-canvas" tabindex="-1"></canvas>
       <div id="loading"><div>LOADING</div><div id="bar"><div id="fill"></div></div></div>
       <div id="error"></div>
     </main>
-    <footer class="po-strip"><span class="po-version">v{{{ PRODUCT_VERSION }}}</span></footer>
+    <div class="po-pill" aria-label="Player controls">
+      <span class="po-version">v{{{ PRODUCT_VERSION }}}</span>
+      <button class="po-btn" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
+      <a class="po-btn" href="/diag" aria-label="System status" title="System status (/diag)">⚙</a>
+    </div>
     <script>
       var canvas = document.getElementById("unity-canvas");
       var loading = document.getElementById("loading");
@@ -76,7 +68,6 @@
         companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
-        // the canvas backbuffer follows its CSS size (the window less the bar and strip) at the screen's pixel ratio
         matchWebGLToCanvasSize: true,
         showBanner: function (message, type) {
           if (type === "error") showError(message);

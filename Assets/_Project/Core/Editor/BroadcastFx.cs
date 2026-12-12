@@ -8,7 +8,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.VFX;
 
 namespace PoOlympic.Editor
 {
@@ -32,7 +31,6 @@ namespace PoOlympic.Editor
         public const string FxPrefabs = "Assets/_Project/Environments/Prefabs/Fx";
         public const string AudioFolder = "Assets/_Project/Environments/Audio";
         public const string ConfidenceModel = "Assets/_Project/RL_Models/confidence_model.json";
-        public const string SparksVfx = FxFolder + "/Sparks.vfx";   // from the VFX Graph sample "Visual Effect Graph Additions"
         const string NoiseProfile = "Packages/com.unity.cinemachine/Presets/Noise/Handheld_normal_mild.asset";
         const string RootName = "BroadcastFX";
 
@@ -169,7 +167,6 @@ namespace PoOlympic.Editor
             fx.footDust = Pool<ParticleSystem>(fxGo, FxPrefabs + "/FootDust.prefab", 12);
             fx.slamDust = Pool<ParticleSystem>(fxGo, FxPrefabs + "/SlamDust.prefab", 4);
             fx.shockwaves = Pool<ParticleSystem>(fxGo, FxPrefabs + "/Shockwave.prefab", 4);
-            fx.sparks = Pool<VisualEffect>(fxGo, FxPrefabs + "/SparksVfx.prefab", 3);
             fx.sparksFallback = Pool<ParticleSystem>(fxGo, FxPrefabs + "/SparksFallback.prefab", 3);
             fx.marks = Pool<ParticleSystem>(fxGo, FxPrefabs + "/ScuffMark.prefab", 12);
             fx.decals = Pool<DecalProjector>(fxGo, FxPrefabs + "/ScuffDecal.prefab", 16);
@@ -283,9 +280,6 @@ namespace PoOlympic.Editor
             var windVis = Child(root, "WindFieldVisuals").AddComponent<WindFieldVisuals>();
             windVis.director = director;
 
-            var odds = Child(root, "LiveOddsEngine").AddComponent<LiveOddsEngine>();
-            odds.board = hud.board;
-
             var granularGo = Child(root, "GranularContactSynth");
             granularGo.AddComponent<AudioSource>();
             var granular = granularGo.AddComponent<GranularContactSynth>();
@@ -300,7 +294,6 @@ namespace PoOlympic.Editor
             var exporter = Child(root, "TelemetryExporter").AddComponent<TelemetryExporter>();
             exporter.board = hud.board;
             exporter.tension = tension;
-            exporter.odds = odds;
 
             var race = hud.board as TrackRaceEvent;
             if (race != null)
@@ -498,13 +491,6 @@ namespace PoOlympic.Editor
                 g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                           new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
                 c.color = g;
-            });
-            var sparks = AssetDatabase.LoadAssetAtPath<VisualEffectAsset>(SparksVfx);
-            MakePrefab("SparksVfx", go =>
-            {
-                var v = go.AddComponent<VisualEffect>();
-                v.visualEffectAsset = sparks;
-                v.initialEventName = "";                 // idle until ImpactFx plays it
             });
             AssetDatabase.SaveAssets();
         }

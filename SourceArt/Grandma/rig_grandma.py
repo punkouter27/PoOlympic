@@ -38,7 +38,7 @@ HERE = (
     else os.path.dirname(bpy.data.filepath) or os.getcwd()
 )
 SRC = os.path.join(HERE, "grandma_source.glb")
-OUT = os.path.join(HERE, "grandma.glb")
+OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "_Project", "Agents", "Characters", "Grandma.glb"))
 REPORT = os.path.join(HERE, "rig_report.json")
 HEIGHT_M = 1.60
 

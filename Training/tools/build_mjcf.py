@@ -811,7 +811,7 @@ SHAKER = {"half": 0.8, "h": 0.1, "mass": 150.0, "stiffness": 36300.0, "damping":
 NL = chr(10)
 
 
-VENUES_JSON = ROOT.parent / "SourceArt" / "Stadium" / "venues.json"
+VENUES_JSON = ROOT.parent / "Assets" / "_Project" / "Data" / "Catalog" / "venues.json"
 
 
 def venue_lane_origins(event: int, reference_lane: int, extra_yaw_deg: float = 0.0) -> list[np.ndarray]:

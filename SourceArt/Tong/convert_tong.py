@@ -34,7 +34,7 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
 SRC = os.path.join(HERE, "tong_source.fbx")
-OUT = os.path.join(HERE, "tong.glb")
+OUT = os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "_Project", "Agents", "Characters", "Tong.glb"))
 ACTION = "Armature|0_T-Pose"
 
 BONE_MAP = {

@@ -135,17 +135,6 @@ if bodies.current().name == "matt":
         runner_cls=SymmetricRunner,
     )
 
-    from .stance_env import matt_stance_env_cfg
-
-    # Rung S (contract v4 stance skills, events 2/3/4/6/7): warm start = rung2 (r2_v8) expanded by tools/expand_obs.py
-    register_mjlab_task(
-        task_id="PoOlympic-Matt-RungS-Stance",
-        env_cfg=matt_stance_env_cfg(),
-        play_env_cfg=matt_stance_env_cfg(play=True),
-        rl_cfg=matt_ppo_v5_cfg("matt_stance", max_iterations=1000),  # 8192 envs: ~2x samples per iteration
-        runner_cls=SymmetricRunner,
-    )
-
     from .crawl_env import matt_crawl2_env_cfg, matt_crawl3_env_cfg, matt_crawl_env_cfg
 
     register_mjlab_task(
@@ -342,24 +331,11 @@ if bodies.current().name == "mattbio":
         matt_getup_rev_env_cfg,
     )
     from .matt_env import matt_ppo_v5_cfg, matt_rung0_v5_env_cfg, matt_rung2_flight_v5_env_cfg, matt_rung2_v5_env_cfg
-    from .stance_env import (
-        matt_stance_env_cfg,
-        matt_stance_reach2_env_cfg,
-        matt_stance_reach_env_cfg,
-        matt_stance_v6_env_cfg,
-        matt_stance_v7_env_cfg,
-    )
     from .symmetry import SymmetricRunner
 
     for task_id, fn, exp, its, runner in (
-        ("PoOlympic-MattBio-RungS-Reach", matt_stance_reach_env_cfg, "mattbio_stance", 1200, SymmetricRunner),
-        ("PoOlympic-MattBio-RungS-Reach2", matt_stance_reach2_env_cfg, "mattbio_stance", 1200, SymmetricRunner),
         ("PoOlympic-MattBio-Rung0-Stand", matt_rung0_v5_env_cfg, "mattbio_rung0", 400, MjlabOnPolicyRunner),
         ("PoOlympic-MattBio-Rung2-Omni", matt_rung2_v5_env_cfg, "mattbio_rung2", 800, SymmetricRunner),
-        ("PoOlympic-MattBio-RungS-Stance", matt_stance_env_cfg, "mattbio_stance", 1000, SymmetricRunner),
-        ("PoOlympic-MattBio-RungS-Stance-v6", matt_stance_v6_env_cfg, "mattbio_stance", 1000, SymmetricRunner),
-        ("PoOlympic-MattBio-RungS-Stance-v7", matt_stance_v7_env_cfg, "mattbio_stance", 1500, SymmetricRunner),
-        ("PoOlympic-MattBio-RungS-Stance-v8", matt_stance_v7_env_cfg, "mattbio_stance", 1200, SymmetricRunner),
         ("PoOlympic-MattBio-Rung2-Flight", matt_rung2_flight_v5_env_cfg, "mattbio_rung2", 400, SymmetricRunner),
         ("PoOlympic-MattBio-Getup-Rev", matt_getup_rev_env_cfg, "mattbio_getup", 1500, MjlabOnPolicyRunner),
         ("PoOlympic-MattBio-Getup-Ladder", matt_getup_ladder_env_cfg, "mattbio_getup", 1500, MjlabOnPolicyRunner),
@@ -371,58 +347,7 @@ if bodies.current().name == "mattbio":
         ("PoOlympic-MattBio-Crawl", matt_crawl_v5_env_cfg, "mattbio_crawl", 600, MjlabOnPolicyRunner),
     ):
         rl = matt_ppo_v5_cfg(exp, max_iterations=its)
-        if task_id.endswith("Stance-v7"):
-            rl.algorithm.entropy_coef = 0.0025  # rs_v3-v6 passed this on the CLI; the queue has no train-args field
-        if task_id.endswith("Stance-v8") or task_id.endswith(("RungS-Reach", "RungS-Reach2")):
-            # rs_v8 = rs_v7's env, entropy 0.0025 -> 0.001 (+ plain_init --max-std 0.3): the action std rose 0.44 -> 0.54
-            # over rs_v6 + rs_v7 while track_ang fell 0.98 -> 0.71; on GRANDMA's Rung 2 this change stopped both.
-            rl.algorithm.entropy_coef = 0.001
         register_mjlab_task(task_id=task_id, env_cfg=fn(), play_env_cfg=fn(play=True), rl_cfg=rl, runner_cls=runner)
-
-    # 2026-10-12: per-event specialists (user decision 2026-10-01: one stance brain per event). rs_v9 (Stance-v8 on from
-    # the deployed rs_v8 it 1199, rebuilt with tools/onnx_to_checkpoint.py) peaked at march 9/10 + torso 8/10 (it 450 /
-    # 600) and then lost the march (0/10 at it 1050): the five skills share one network and trade against each other.
-    # Same env, 65 % of the commands on ONE skill (locomotion 15 %, the other four 5 % each so they are not forgotten
-    # outright), entropy 0.001. Warm start: rs_v9 it 600 (plain_init --max-std 0.3).
-    def _specialist(mode: int):
-        def make(play: bool = False):
-            cfg = matt_stance_v7_env_cfg(play=play)
-            probs = [0.15, 0.05, 0.05, 0.05, 0.05, 0.05]
-            probs[mode] = 0.65
-            cfg.commands["athlete"].mode_probs = tuple(probs)
-            return cfg
-
-        return make
-
-    # 2026-10-13: Event 3 specialist on event-like squat reps (stance_env.matt_stance_squat_env_cfg)
-    from .stance_env import matt_stance_squat_env_cfg
-
-    _rq = matt_ppo_v5_cfg("mattbio_stance", max_iterations=600)
-    _rq.algorithm.entropy_coef = 0.001
-    register_mjlab_task(
-        task_id="PoOlympic-MattBio-RungS-Squat",
-        env_cfg=matt_stance_squat_env_cfg(),
-        play_env_cfg=matt_stance_squat_env_cfg(play=True),
-        rl_cfg=_rq,
-        runner_cls=SymmetricRunner,
-    )
-    from .stance_env import matt_stance_squat2_env_cfg
-
-    register_mjlab_task(
-        task_id="PoOlympic-MattBio-RungS-Squat2",
-        env_cfg=matt_stance_squat2_env_cfg(),
-        play_env_cfg=matt_stance_squat2_env_cfg(play=True),
-        rl_cfg=_rq,
-        runner_cls=SymmetricRunner,
-    )
-
-    for task_id, mode in (("PoOlympic-MattBio-RungS-March", 3), ("PoOlympic-MattBio-RungS-Torso", 4)):
-        fn = _specialist(mode)
-        rl = matt_ppo_v5_cfg("mattbio_stance", max_iterations=600)
-        rl.algorithm.entropy_coef = 0.001
-        register_mjlab_task(
-            task_id=task_id, env_cfg=fn(), play_env_cfg=fn(play=True), rl_cfg=rl, runner_cls=SymmetricRunner
-        )
 
 if bodies.current().name == "kim":
     # KIM (2026-10-10): the GRANDMA chain on her body — Rung 0 / 1, Rung 2 (base -> cap -> bands), crawl, get-up ladder
@@ -465,16 +390,7 @@ if bodies.current().name == "kim":
     # MATT's extra skills on her body (2026-10-11): Rung S stance skills (squat / flamingo / march / torso / reach: the
     # rs_v7 recipe on her Rung 2 base, contract v4, 8192 envs) and the Event 13 flight brain
     from .kim_env import kim_rung2_flight_env_cfg
-    from .matt_env import matt_ppo_v5_cfg
-    from .stance_env import matt_stance_v7_env_cfg
 
-    register_mjlab_task(
-        task_id="PoOlympic-Kim-RungS-Stance",
-        env_cfg=matt_stance_v7_env_cfg(),
-        play_env_cfg=matt_stance_v7_env_cfg(play=True),
-        rl_cfg=_low_entropy(matt_ppo_v5_cfg("kim_stance", max_iterations=1500)),
-        runner_cls=SymmetricRunner,
-    )
     register_mjlab_task(
         task_id="PoOlympic-Kim-Rung2-Flight",
         env_cfg=kim_rung2_flight_env_cfg(),

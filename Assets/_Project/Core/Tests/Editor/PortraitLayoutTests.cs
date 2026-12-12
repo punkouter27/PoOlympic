@@ -187,7 +187,7 @@ namespace PoOlympic.Tests
             var rows = entrants.GroupBy(t => Mathf.RoundToInt(t.worldBound.yMin)).OrderBy(g => g.Key).ToList();
             Assert.AreEqual(1, rows.Count, $"{phone}: entrant rows");
             Assert.IsTrue(rows.All(g => g.Count() == EventCompetition.HeatSize), $"{phone}: 8 entrants in the row");
-            var codes = MeetLineup.Roster.Select(MainMenuController.ShortName).ToArray();
+            var codes = w > h * 1.2f ? MeetLineup.Roster : MeetLineup.Roster.Select(MainMenuController.ShortName).ToArray();
             foreach (var t in entrants)
             {
                 Assert.GreaterOrEqual(t.layout.height, MinButton, $"{phone}: entrant slot under 104 tall");   // --po-btn, snapped to the pixel grid (one device pixel of slack, like every other 104 check)
@@ -206,7 +206,7 @@ namespace PoOlympic.Tests
             Assert.IsNull(root.Q<Button>("recordsButton"), $"{phone}: the ★ records button is back");
             Assert.AreEqual(3, root.Q(className: "action-row").Query<Button>().ToList().Count, $"{phone}: action row");
             var wrLine = root.Q<Label>("eventRecord");
-            Assert.IsTrue(HudLayoutAudit.Shown(wrLine) && wrLine.text.StartsWith("★ WORLD RECORD"), $"{phone}: no world-record line");
+            Assert.IsTrue(HudLayoutAudit.Shown(wrLine) && wrLine.text.StartsWith("WR"), $"{phone}: no world-record line");
             Call(menu, "ToggleRecords");                            // a tap on the record line: marks on the tiles + top 5 in the detail
             Call(menu, "ToggleGauntlet");
             Layout(doc);
@@ -223,9 +223,9 @@ namespace PoOlympic.Tests
             Layout(doc);
             AssertClean($"{phone} menu (sheet: settings)", Audit());
             AssertSheet($"{phone} menu", menu.Anchors, root, bounds);
-            // 11 player options; Vibrate only on a phone, AI talk only with an API key (Shapes, Debug, Log: the readout)
+            // 4 core player options on desktop (+ Haptics on mobile)
             var chips = root.Query<Button>(className: "ha-set").ToList();
-            Assert.AreEqual(11 + (Application.isMobilePlatform ? 1 : 0) + (AiCommentator.HasKey ? 1 : 0), chips.Count, $"{phone}: settings chips");
+            Assert.AreEqual(4 + (Application.isMobilePlatform ? 1 : 0), chips.Count, $"{phone}: settings chips");
             Assert.IsFalse(chips.Any(c => c.Q<Label>().text is "Shapes" or "Debug" or "Log"), $"{phone}: a developer switch in Settings");
             foreach (var c in chips)
             {
@@ -386,12 +386,6 @@ namespace PoOlympic.Tests
             foreach (var b in match.Query<Button>().ToList())
                 Assert.GreaterOrEqual(b.resolvedStyle.height, MinButton, $"match card button '{b.text}' under 104");
             AssertClean($"{phone} HUD match card", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
-            // result, telemetry and replay are one card: the Telemetry tab swaps the 8 rows in place
-            Click(match.Query<Button>().ToList().First(b => b.text == "Telemetry"));
-            Settle(hud, doc);
-            Assert.AreEqual(EventCompetition.HeatSize, ShownRows(), "match card telemetry rows");
-            Assert.IsTrue(match.Query<Label>().ToList().Any(l => HudLayoutAudit.Shown(l) && l.text.Contains("no telemetry")), "telemetry tab not shown");
-            AssertClean($"{phone} HUD match card (telemetry)", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
             Assert.IsNotNull(match.Query<Button>().ToList().FirstOrDefault(b => b.text == "Replay"), "no Replay on the match card");
 
             Call(hud.Anchors, "ToggleSheet");                       // the one sheet comes up over the card
