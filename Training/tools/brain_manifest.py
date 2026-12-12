@@ -46,6 +46,7 @@ ROLES = {
     "slope_zombie": ("slope", [14], "zombie"),
     "slope_grandma": ("slope", [14], "grandma"),
     "slope_kim": ("slope", [14], "kim"),
+    "slope_tong": ("slope", [14], "tong"),  # = ts15c_v3_it299 (2026-12-12), 8/8 up 15 deg in 19.8 s
     "r2f_v3_it100": ("flight", [13], "matt"),
     "rs_v8_it1199": ("stance", [7], "matt"),
     "rs_v6_it2550": ("stance", [6], "matt"),
