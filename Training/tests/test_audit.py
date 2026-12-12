@@ -217,7 +217,15 @@ def test_mirror_of_fatigue_and_privileged_blocks():
     from poolympic.tasks import mdp
     from poolympic.tasks import symmetry as S
 
-    assert set(S.TAILS) == {84, 95, 90, 84 + mdp.PRIV_DIM, 90 + mdp.PRIV_DIM}
+    assert set(S.TAILS) == {
+        84,
+        95,
+        90,
+        84 + mdp.PRIV_DIM,
+        90 + mdp.PRIV_DIM,
+        C.OBS_DIM_V6,  # contract v6 actor: next-hurdle block
+        84 + mdp.PRIV_DIM + C.OBSTACLE_DIM,  # its privileged critic
+    }
     torch.manual_seed(0)
     for dim in S.TAILS:
         x = torch.randn(7, dim)
