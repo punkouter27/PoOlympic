@@ -1013,3 +1013,40 @@ def add_slope(
     if cfg.curriculum:
         cfg.curriculum.pop("command_vel", None)
     return cfg
+
+
+def add_hurdles(cfg: ManagerBasedRlEnvCfg, play: bool = False) -> ManagerBasedRlEnvCfg:
+    """Event 20 Low Hurdle Dash (2026-12-11): a body's Rung 2 recipe on an endless hurdle track (tasks/hurdle_mdp.py) +
+    the contract v6 next-hurdle block at the end of the actor and critic inputs (warm start: the deployed Rung 2 brain
+    with 2 zero-weight input columns, tools/expand_obs.py --actor-zeros 2 --critic-zeros 2). Forward running only
+    (40-100 % of the flat top speed, half the resamples in the top 60-100 % band), yaw from the race lane-keeping law,
+    start facing the track (±0.2 rad). Rewards: +2 per hurdle cleared, -1 per tick touching one; a fall still ends the
+    episode (-200). play: every hurdle at the event's 0.30 m."""
+    from . import hurdle_mdp as H
+
+    cfg.scene.entities = {**cfg.scene.entities, **{n: H.hurdle_entity_cfg(i) for i, n in enumerate(H.HURDLE_NAMES)}}
+    cfg.scene.sensors = tuple(cfg.scene.sensors) + H.hurdle_contact_sensors()
+    course = H.HurdleCourseCfg()
+    if play:
+        course.level_start = course.level_max = H.EVENT_TOP
+        course.top_fraction = (1.0, 1.0)
+    cfg.commands = {"hurdles": course, **cfg.commands}  # first: it sets the athlete's yaw-rate command
+    cmd = cfg.commands["athlete"]
+    top = cmd.ranges.lin_vel_x[1]
+    cmd.ranges = mdp.AthleteCommandCfg.Ranges(
+        lin_vel_x=(0.4 * top, top), lin_vel_y=(0.0, 0.0), ang_vel_z=(0.0, 0.0), heading=None
+    )
+    cmd.rel_standing_envs = 0.0
+    cmd.sprint_fraction, cmd.sprint_vx, cmd.sprint_wz = 0.5, (0.6 * top, top), 0.0
+    cmd.crab_fraction, cmd.bands = 0.0, ()
+    if hasattr(cmd, "spin_fraction"):
+        cmd.spin_fraction = 0.0
+    cfg.events["reset_base"].params["pose_range"]["yaw"] = (-0.2, 0.2)
+    if cfg.curriculum:
+        cfg.curriculum.pop("command_vel", None)
+    obs = cfg.observations
+    obs["actor"].terms["next_hurdle"] = ObservationTermCfg(func=H.obs_next_hurdle, noise=Unoise(n_min=-0.02, n_max=0.02))
+    obs["critic"].terms["next_hurdle"] = ObservationTermCfg(func=H.obs_next_hurdle)
+    cfg.rewards["hurdle_cleared"] = RewardTermCfg(func=H.hurdle_cleared, weight=2.0)
+    cfg.rewards["hurdle_contact"] = RewardTermCfg(func=H.hurdle_contact, weight=-1.0)
+    return cfg

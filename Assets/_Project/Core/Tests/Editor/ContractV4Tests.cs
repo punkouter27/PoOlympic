@@ -21,6 +21,15 @@ namespace PoOlympic.Tests
             Assert.AreEqual(84, c.ObsDimFor(3));
             Assert.AreEqual(95, c.ObsDimFor(4));
             Assert.AreEqual(c.obs_dim, c.skill_block.offset);
+            // v6 next-hurdle block (contract.py hurdle_obs cases): +2 inputs, nearest hurdle ahead or < 0.4 m behind
+            Assert.AreEqual(86, c.ObsDimFor(Contract.HurdleVersion));
+            double[] hx = { 3.0, 6.0, 1.6 }, ht = { 0.30, 0.30, 0.25 };
+            Contract.HurdleObs(0.0, hx, ht, out var d, out var h);
+            Assert.AreEqual((1.6, 0.25), (d, h));
+            Contract.HurdleObs(1.9, hx, ht, out d, out h);
+            Assert.AreEqual(-0.3, d, 1e-12);
+            Contract.HurdleObs(10.0, hx, ht, out d, out h);
+            Assert.AreEqual((Contract.HurdleRange, 0.0), (d, h));
         }
 
         [Test]

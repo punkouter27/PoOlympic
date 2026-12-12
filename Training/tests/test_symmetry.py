@@ -68,6 +68,10 @@ def test_mirror_is_an_involution():
     a = torch.randn(7, C.NUM_ACTIONS)
     assert torch.allclose(S.mirror_obs(S.mirror_obs(x)), x)
     assert torch.allclose(S.mirror_actions(S.mirror_actions(a)), a)
+    for n in (C.OBS_DIM_V6, C.OBS_DIM + 8 + C.OBSTACLE_DIM):  # v6 next-hurdle block: unchanged by the mirror
+        x = torch.randn(7, n)
+        assert torch.allclose(S.mirror_obs(S.mirror_obs(x)), x)
+        assert torch.equal(S.mirror_obs(x)[:, -C.OBSTACLE_DIM :], x[:, -C.OBSTACLE_DIM :])
 
 
 def _partner_body(name: str) -> str:

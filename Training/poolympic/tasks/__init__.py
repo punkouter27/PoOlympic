@@ -1032,6 +1032,47 @@ if bodies.current().name in ("matt", "zombie", "grandma", "kim"):
 
     _slope()
 
+if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
+    # 2026-12-11 Event 20 Low Hurdle Dash: every deployed brain falls at the first 0.30 m hurdle (CPU heats: 16 / 16 fell,
+    # the Steeplechase flight brain too) — none had seen an obstacle or could sense one. The deployed Rung 2 recipe on an
+    # endless hurdle track + the contract v6 next-hurdle block (matt_env.add_hurdles). Warm start: rung2.onnx
+    # (onnx_to_checkpoint) grown by 2 zero inputs (expand_obs --actor-zeros 2 --critic-zeros 2).
+    def _hurdles():
+        from .matt_env import add_hurdles, matt_ppo_cfg, matt_rung2_sym5_env_cfg
+        from .symmetry import SymmetricRunner
+
+        body = bodies.current().name
+        if body == "matt":
+            base = matt_rung2_sym5_env_cfg
+        elif body == "grandma":  # g2ramp_v2 = grandma_rung2
+            from .grandma_env import grandma_rung2_ramp_env_cfg as base
+        elif body == "zombie":  # z2_v11 = zombie_rung2
+            from .zombie_env import zombie_rung2_wobble_env_cfg as base
+        elif body == "tong":  # t2_v5 = tong_rung2
+            from .tong_env import tong_rung2_turn2_env_cfg as base
+        else:  # KIM's deployed recipe (k2ramp_ss_v1 = Kim-Rung2-Ramp-SprintSharp: ramp recipe + sharp linear tracking)
+            from .kim_env import kim_rung2_bands3_env_cfg
+            from .matt_env import add_ramp_recipe
+
+            def base(play: bool = False):
+                cfg = add_ramp_recipe(kim_rung2_bands3_env_cfg(play=play))
+                cfg.rewards["track_lin"].weight, cfg.rewards["track_lin_coarse"].weight = 5.0, 2.0
+                return cfg
+
+        rl = matt_ppo_cfg(f"{body}_hurdles", max_iterations=800)
+        rl.algorithm.entropy_coef, rl.save_interval = 0.001, 50
+        cfg = add_hurdles(base())
+        cfg.scene.num_envs = 4096
+        register_mjlab_task(
+            task_id=f"PoOlympic-{body.capitalize()}-Hurdles",
+            env_cfg=cfg,
+            play_env_cfg=add_hurdles(base(play=True), play=True),
+            rl_cfg=rl,
+            runner_cls=SymmetricRunner,
+        )
+
+    _hurdles()
+
 if bodies.current().name in ("matt", "grandma"):
     # 2026-10-13 crawl in a pack. Events 8 / 23 (12 heats each, mixed lineups): MATT does not finish 11 of 72 crawls and
     # GRANDMA 3 of 20 trench crawls — they tumble against the neighbour (lanes 1.1 m) and do not come back; with

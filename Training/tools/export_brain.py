@@ -47,8 +47,8 @@ def main(src: str, name: str, clip_obs: float | None = None, dynamic_batch: bool
     mean = sd["obs_normalizer._mean"][0].numpy()
     std = sd["obs_normalizer._std"][0].numpy()
     obs_dim = mean.shape[0]
-    assert obs_dim in (C.OBS_DIM, C.OBS_DIM_V4, C.OBS_DIM_V5), f"checkpoint has {obs_dim} inputs"
-    version = {C.OBS_DIM_V4: C.SKILL_VERSION, C.OBS_DIM_V5: C.FATIGUE_VERSION}.get(obs_dim)
+    assert obs_dim in (C.OBS_DIM, C.OBS_DIM_V4, C.OBS_DIM_V5, C.OBS_DIM_V6), f"checkpoint has {obs_dim} inputs"
+    version = {C.OBS_DIM_V4: C.SKILL_VERSION, C.OBS_DIM_V5: C.FATIGUE_VERSION, C.OBS_DIM_V6: C.OBSTACLE_VERSION}.get(obs_dim)
     mlp = make_mlp(obs_dim)
     mlp.load_state_dict({k[len("mlp.") :]: v for k, v in sd.items() if k.startswith("mlp.")})
     ath = C.Athlete.bind(mujoco.MjModel.from_xml_path(str(C.SCENE_XML)))
@@ -60,6 +60,8 @@ def main(src: str, name: str, clip_obs: float | None = None, dynamic_batch: bool
     contract = C.export_contract(fingerprint_sha256=sha)
     if version == C.FATIGUE_VERSION:  # in this brain's metadata only: contract.json is not changed
         contract = {**contract, "fatigue_block": C.fatigue_block()}
+    if version == C.OBSTACLE_VERSION:  # likewise: the next-hurdle block (Event 20 brains)
+        contract = {**contract, "obstacle_block": C.obstacle_block()}
     meta = standard_metadata(contract, name, version)
     try:  # relative to the repo root (a clone elsewhere still resolves it)
         meta["poolympic.checkpoint"] = ckpt.resolve().relative_to(ROOT.parent).as_posix()

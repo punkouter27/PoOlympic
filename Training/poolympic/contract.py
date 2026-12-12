@@ -125,6 +125,44 @@ def fatigue_block() -> dict:
     }
 
 
+# ---------------------------------------------------------------- contract v6 (opt-in): next-hurdle block
+# 2026-12-11, Event 20 Low Hurdle Dash. v6 = v3 + OBSTACLE_DIM values appended after the 84 v3 obs (the v4 / v5 pattern:
+# every v3 offset is unchanged, older brains keep their inputs, the brain's input size picks the layout). Hurdles are
+# boxes across the track, perpendicular to the lane direction (world +x). The block = (d, h) of the nearest hurdle whose
+# centre is less than HURDLE_BEHIND behind the pelvis: d = hurdle centre x - pelvis x (m, along the lane), h = its top
+# height above the ground (m). No such hurdle within HURDLE_RANGE ahead -> (HURDLE_RANGE, 0). Metres, not body-scaled.
+OBSTACLE_VERSION = 6
+OBSTACLE_LAYOUT = [("next_hurdle", 2)]  # (distance ahead m, top height m)
+OBSTACLE_DIM = sum(s for _, s in OBSTACLE_LAYOUT)
+OBS_DIM_V6 = OBS_DIM + OBSTACLE_DIM
+HURDLE_BEHIND = 0.4
+HURDLE_RANGE = 4.0
+
+
+def hurdle_obs(pelvis_x: float, hurdle_x, hurdle_top) -> np.ndarray:
+    """The v6 block from the pelvis x and the hurdles' centre x / top height (any order)."""
+    best = (HURDLE_RANGE, 0.0)
+    for x, h in zip(hurdle_x, hurdle_top):
+        rel = float(x) - pelvis_x
+        if -HURDLE_BEHIND < rel < best[0]:
+            best = (rel, float(h))
+    return np.array(best, dtype=np.float64)
+
+
+def obstacle_block() -> dict:
+    """The v6 block for a brain's metadata: layout + every constant a runtime needs to reproduce it."""
+    return {
+        "version": OBSTACLE_VERSION,
+        "offset": OBS_DIM,
+        "size": OBSTACLE_DIM,
+        "obs_dim": OBS_DIM_V6,
+        "layout": [n for n, _ in OBSTACLE_LAYOUT],
+        "behind_m": HURDLE_BEHIND,
+        "range_m": HURDLE_RANGE,
+        "rule": "nearest hurdle with -behind < (centre x - pelvis x) < range; none -> (range, 0); lane direction = world +x",
+    }
+
+
 @dataclass(frozen=True)
 class SkillCommand:
     """One stance-skill request; to_array() is the SKILL_DIM obs block. Zero = no skill (v3 behaviour)."""
@@ -287,6 +325,7 @@ def build_obs(
     last_action: np.ndarray,
     skill: np.ndarray | None = None,
     fatigue: np.ndarray | None = None,
+    obstacle: np.ndarray | None = None,
 ) -> np.ndarray:
     """84-dim (v3) observation, computed in float64 then cast to float32 (the ONNX input dtype). skill: the v4 block
     (SKILL_DIM values, SkillCommand.to_array) appended after the v3 terms -> OBS_DIM_V4. fatigue: the v5 block
@@ -323,6 +362,10 @@ def build_obs(
         fatigue = np.asarray(fatigue, dtype=np.float64)
         assert fatigue.shape == (FATIGUE_DIM,)
         obs = np.concatenate([obs, fatigue])
+    if obstacle is not None:  # v6 next-hurdle block (hurdle_obs)
+        obstacle = np.asarray(obstacle, dtype=np.float64)
+        assert obstacle.shape == (OBSTACLE_DIM,)
+        obs = np.concatenate([obs, obstacle])
     return obs.astype(np.float32)
 
 

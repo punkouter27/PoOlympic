@@ -233,6 +233,11 @@ namespace PoOlympic.Editor
 
         /// <summary>A body without a slope brain races with its flat-ground Rung 2 brain (it does not get far up a 15° ramp).</summary>
         static string RampOr(string slopeBrain, string fallback) => File.Exists(Path.Combine("Assets/_Project/RL_Models/Brains", slopeBrain)) ? slopeBrain : fallback;
+
+        /// <summary>Event 20 (Low Hurdle Dash): each body's contract v6 hurdle brain (tasks PoOlympic-<Body>-Hurdles, 2 extra inputs
+        /// for the next hurdle) when one exists, else its Rung 2 brain. 2026-12-12: MATT clears the 0.30 m hurdles (64/64 CPU
+        /// heats); KIM, grandma and zombie trained to 0.24 / 0.19 / 0.17 m and still fall; TONG has none yet.</summary>
+        static string HurdleOr(string body, string fallback) => RampOr($"hurdle_{body}.onnx", fallback);
         // Event 27 (The Resurrection Dash): Rung 2 brains + each body's get-up brain (BroadcastFx.Install wires them)
         public const string ResurrectionScene = "Assets/_Project/Scenes/Event_ResurrectionDash.unity";
 
@@ -263,8 +268,14 @@ namespace PoOlympic.Editor
                        : mode == TrackRaceEvent.Mode.Ramp ? new System.Collections.Generic.Dictionary<string, string> { { "matt", RampOr(RampMattBrain, DefaultRung2Brain) },
                                                                                                { "zombie", RampOr(RampZombieBrain, DefaultZombieRung2Brain) },
                                                                                                { "grandma", RampOr(RampGrandmaBrain, DefaultGrandmaRung2Brain) }, { "kim", RampOr(RampKimBrain, DefaultKimRung2Brain) } }
+                       : eventNum == 20 ? new System.Collections.Generic.Dictionary<string, string> { { "matt", HurdleOr("matt", DefaultRung2Brain) },
+                                                                                               { "zombie", HurdleOr("zombie", DefaultZombieRung2Brain) },
+                                                                                               { "grandma", HurdleOr("grandma", DefaultGrandmaRung2Brain) },
+                                                                                               { "kim", HurdleOr("kim", DefaultKimRung2Brain) },
+                                                                                               { "tong", HurdleOr("tong", DefaultTongRung2Brain) } }
                        : null;
             if (crawl) brainFile = CrawlMattBrain;
+            if (eventNum == 20) brainFile = HurdleOr("matt", brainFile);
             if (steeple) brainFile = FlightMattBrain;
             // Event 27 runs on the Terminal Velocity back straightaway
             int venue = mode == TrackRaceEvent.Mode.Resurrection ? 19 : eventNum;

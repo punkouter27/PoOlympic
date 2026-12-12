@@ -1,0 +1,12 @@
+<!-- Training prop for the hurdle tasks (poolympic/tasks/hurdle_mdp.py): one hurdle, a mocap box moved every control tick. The
+     body itself is the mocap body: under mjlab's auto mocap wrapper its geom was welded to the world (weldid 0) and never
+     collided. Same contact bits / friction / depth as the event's hurdle_XX geoms
+     (Training/assets/scene_hurdles8_roster.xml: box 0.04 x 5.5 x 0.15 half-size); 0.25 m half-height so its top can be
+     set anywhere up to 0.5 m by sinking it into the ground (static-static contacts are never generated). -->
+<mujoco model="hurdle">
+  <worldbody>
+    <body name="hurdle" pos="0 0 -1" mocap="true">
+      <geom name="hurdle_geom" type="box" size="0.04 2.0 0.25" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" rgba="0.92 0.24 0.22 1" />
+    </body>
+  </worldbody>
+</mujoco>

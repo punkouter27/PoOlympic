@@ -83,12 +83,17 @@ def _tails() -> dict:
     assert len(_PRIV_PERM) == PRIV_DIM
     fat = (list(range(_S, _S + C.FATIGUE_DIM)), [1] * C.FATIGUE_DIM)
     priv = lambda o: ([o + p for p in _PRIV_PERM], _PRIV_SIGN)  # noqa: E731
+    hur = lambda o: list(range(o, o + C.OBSTACLE_DIM))  # noqa: E731
     return {
         C.OBS_DIM: ([], []),
         C.OBS_DIM_V4: (SKILL_IDX, SKILL_SIGN),
         C.OBS_DIM_V5: fat,
         _S + PRIV_DIM: priv(_S),
         C.OBS_DIM_V5 + PRIV_DIM: (fat[0] + priv(C.OBS_DIM_V5)[0], fat[1] + _PRIV_SIGN),
+        # contract v6 next-hurdle block (distance, height): the same seen from either side -> unchanged; the critic of a
+        # privileged-critic recipe holds it after the privileged block (86 actor · 94 critic)
+        C.OBS_DIM_V6: (hur(_S), [1] * C.OBSTACLE_DIM),
+        _S + PRIV_DIM + C.OBSTACLE_DIM: (priv(_S)[0] + hur(_S + PRIV_DIM), _PRIV_SIGN + [1] * C.OBSTACLE_DIM),
     }
 
 

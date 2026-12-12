@@ -261,7 +261,8 @@ namespace PoOlympic
             if (sc.fingerprint_sha256 != Contract.fingerprint_sha256)
                 throw new InvalidOperationException($"Brain '{sc.name}' was trained on model {sc.fingerprint_sha256[..12]}…, contract is {Contract.fingerprint_sha256[..12]}… — refusing to run.");
             BrainVersion = int.Parse(sc.contract_version, CultureInfo.InvariantCulture);
-            bool ok = BrainVersion == Contract.contract_version || (BrainVersion == 4 && Contract.SupportsSkills) || BrainVersion == 5;
+            bool ok = BrainVersion == Contract.contract_version || (BrainVersion == 4 && Contract.SupportsSkills) || BrainVersion == 5
+                      || BrainVersion == Contract.HurdleVersion;
             if (!ok) throw new InvalidOperationException($"Brain '{sc.name}' contract version {sc.contract_version} does not match contract {Contract.contract_version}" +
                                                         (Contract.SupportsSkills ? " (+ skill block v4)" : ""));
             if (int.Parse(sc.decimation) != Contract.decimation || Math.Abs(double.Parse(sc.timestep, CultureInfo.InvariantCulture) - Contract.timestep) > 0)
@@ -284,6 +285,7 @@ namespace PoOlympic
             int n = Contract.num_actions;
             _obs = new float[Contract.ObsDimFor(BrainVersion)];
             _skill = BrainVersion == 4 && Contract.SupportsSkills ? new float[ObservationBuilder.SkillDim] : null;
+            if (BrainVersion == Contract.HurdleVersion) CacheHurdles(m, d);
             _ctrlF = new float[n];
             _actionRaw = new float[n];
             _lastAction = new float[n];
@@ -330,6 +332,25 @@ namespace PoOlympic
             _substep = 0;
             _phase = 0;
             Initialized = true;
+        }
+
+        double[] _hurdleX, _hurdleTop;
+
+        /// <summary>Contract v6 brains (Event 20): the scene's static hurdle boxes (geoms named hurdle_*), world centre x and top
+        /// height, read once after the init mj_forward. Mirrors Training/poolympic/events/iron_pedestal.py _Lane.</summary>
+        void CacheHurdles(MujocoLib.mjModel_* m, MujocoLib.mjData_* d)
+        {
+            var xs = new List<double>();
+            var tops = new List<double>();
+            for (int g = 0; g < m->ngeom; g++)
+            {
+                if (!(ModelFingerprint.Name(m, (int)MujocoLib.mjtObj.mjOBJ_GEOM, g) ?? "").StartsWith("hurdle_")) continue;
+                xs.Add(d->geom_xpos[3 * g]);
+                tops.Add(d->geom_xpos[3 * g + 2] + m->geom_size[3 * g + 2]);
+            }
+            if (xs.Count == 0) Debug.LogWarning($"[PolicyRunner] {name}: hurdle brain but no hurdle_* geoms in the scene");
+            _hurdleX = xs.ToArray();
+            _hurdleTop = tops.ToArray();
         }
 
         /// <summary>
@@ -529,6 +550,12 @@ namespace PoOlympic
             if (BrainVersion == 5 && BioLimits != null && _obs.Length >= Contract.obs_dim + BioLimitsRunner.GroupCount)
                 for (int g = 0; g < BioLimitsRunner.GroupCount; g++)
                     _obs[Contract.obs_dim + g] = (float)BioLimits.Levels[g];
+            if (_hurdleX != null)
+            {
+                Contract.HurdleObs(d->qpos[Binding.RootQposAdr], _hurdleX, _hurdleTop, out double dist, out double top);
+                _obs[Contract.obs_dim] = (float)dist;
+                _obs[Contract.obs_dim + 1] = (float)top;
+            }
             int relaxFor = RelaxTicks + RelaxStepTicks * Math.Min(_attempt, RelaxMaxSteps);
             bool relax = lieStill || (Recovering && _cycleTick < relaxFor);
             if (Recovering && ++_cycleTick >= relaxFor + RetryTicks - RelaxTicks) { _cycleTick = 0; _attempt++; }

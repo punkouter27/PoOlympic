@@ -112,6 +112,15 @@ def test_obs_v4_appends_skill_block(ath, model):
     skill = C.SkillCommand(pelvis_height=-0.2, lift_foot="l", hand=(0.4, 0.3, 0.2), arm=-1).to_array()
     obs = C.build_obs(ath, qpos, qvel, np.zeros(3), 0.25, np.zeros(23), skill)
     assert np.array_equal(obs[:84], v3) and np.allclose(obs[84:], skill.astype(np.float32))
+    # v6 (Event 20): the next-hurdle block, appended the same way; nearest hurdle less than HURDLE_BEHIND behind
+    hx, top = [5.0, 8.8, 12.6], [0.3, 0.3, 0.25]
+    assert C.hurdle_obs(0.0, hx, top).tolist() == [C.HURDLE_RANGE, 0.0]  # 5 m ahead: out of range
+    assert C.hurdle_obs(2.0, hx, top).tolist() == pytest.approx([3.0, 0.3])
+    assert C.hurdle_obs(5.3, hx, top).tolist() == pytest.approx([-0.3, 0.3])  # still over it
+    assert C.hurdle_obs(5.5, hx, top).tolist() == pytest.approx([3.3, 0.3])  # past it: the next one
+    assert C.hurdle_obs(11.0, hx, top).tolist() == pytest.approx([1.6, 0.25])
+    v6 = C.build_obs(ath, qpos, qvel, np.zeros(3), 0.25, np.zeros(23), obstacle=C.hurdle_obs(2.0, hx, top))
+    assert v6.shape == (C.OBS_DIM_V6,) and np.array_equal(v6[:84], v3)
 
 
 def test_march_cadence_drives_clock():

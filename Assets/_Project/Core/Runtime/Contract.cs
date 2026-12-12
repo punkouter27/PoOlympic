@@ -90,10 +90,28 @@ namespace PoOlympic
         public bool SupportsSkills => skill_block != null && skill_block.version > contract_version && skill_block.size == ObservationBuilder.SkillDim
                                       && skill_block.offset == obs_dim;
 
-        /// <summary>Policy input size for a brain of `brainVersion`: v3 obs (84), v4 (+ skill block = 95), or v5 (+ fatigue block = 90).</summary>
+        /// <summary>Policy input size for a brain of `brainVersion`: v3 obs (84), v4 (+ skill block = 95), v5 (+ fatigue block = 90)
+        /// or v6 (+ next-hurdle block = 86).</summary>
         public int ObsDimFor(int brainVersion) =>
             brainVersion == 5 ? obs_dim + BioLimitsRunner.GroupCount :
+            brainVersion == HurdleVersion ? obs_dim + HurdleDim :
             brainVersion >= 4 && SupportsSkills ? skill_block.obs_dim : obs_dim;
+
+        /// <summary>Contract v6 next-hurdle block (Training/poolympic/contract.py OBSTACLE_*, hurdle_obs): the nearest hurdle whose
+        /// centre is less than HurdleBehind behind the pelvis and less than HurdleRange ahead along world +x:
+        /// (centre x − pelvis x, top height) in metres, not body-scaled; none → (HurdleRange, 0).</summary>
+        public const int HurdleVersion = 6, HurdleDim = 2;
+        public const double HurdleBehind = 0.4, HurdleRange = 4.0;
+
+        public static void HurdleObs(double pelvisX, double[] hurdleX, double[] hurdleTop, out double dist, out double top)
+        {
+            dist = HurdleRange; top = 0.0;
+            for (int i = 0; i < hurdleX.Length; i++)
+            {
+                double rel = hurdleX[i] - pelvisX;
+                if (-HurdleBehind < rel && rel < dist) { dist = rel; top = hurdleTop[i]; }
+            }
+        }
 
         public string BodyName => string.IsNullOrEmpty(body) ? "matt" : body;
 

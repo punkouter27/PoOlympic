@@ -76,6 +76,17 @@ class HeatResult:
         return [l.lane for l in self.lanes if l.place == 1]
 
 
+def _inputs(sess) -> int:
+    n = getattr(sess, "_poolympic_inputs", None)
+    if n is None:
+        n = sess.get_inputs()[0].shape[1]
+        try:
+            sess._poolympic_inputs = n
+        except AttributeError:
+            pass
+    return n
+
+
 class _Lane:
     def __init__(
         self,
@@ -109,6 +120,9 @@ class _Lane:
         self.phase = 0.0
         self.skill: np.ndarray | None = None  # contract v4 skill block (Rung S brains, event 3); None = v3 obs
         self.bio: biomech.BioLimits | None = None  # contract v5 brains (make_lanes): fatigue block + force limits
+        # contract v6 brains (86 inputs, Event 20): the scene's hurdles (static hurdle_XX boxes: centre x, top height)
+        hz = [g for g in range(m.ngeom) if (m.geom(g).name or "").startswith("hurdle_")]
+        self.hurdles = ([float(m.geom_pos[g][0]) for g in hz], [float(m.geom_pos[g][2] + m.geom_size[g][2]) for g in hz])
         self.last = np.zeros(C.NUM_ACTIONS)
         self.ctrl_now = self.ath.default_pos.copy()
         self.ctrl_prev = self.ath.default_pos.copy()
@@ -146,6 +160,7 @@ class _Lane:
             self.last,
             self.skill,
             None if self.bio is None else self.bio.tick(self.m, d),
+            C.hurdle_obs(float(d.qpos[self.ath.root_qposadr]), *self.hurdles) if _inputs(sess) == C.OBS_DIM_V6 else None,
         )
         if self.traits.obs_noise > 0:  # the skill block is a command: no noise (as in training)
             obs = obs.copy()
