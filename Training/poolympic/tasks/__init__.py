@@ -985,8 +985,10 @@ if bodies.current().name in ("matt", "zombie", "grandma", "kim"):
 
     _crowd()
 
+if bodies.current().name in ("matt", "zombie", "grandma", "kim", "tong"):
     # 2026-10-13 Rung 4 slope (event 14 The Alpine Ramp, 15 deg): each roster body's deployed Rung 2 recipe on a tilted-
     # gravity ramp (matt_env.add_slope). Two steps from the walking brain: Slope8 (8 deg), then Slope15 from it.
+    # 2026-12-11 TONG (parked from the Alpine Ramp since 2026-12-07: no slope brain): its deployed Rung 2 = Turn2 (t2_v5).
     def _slope():
         from .matt_env import add_slope, matt_ppo_cfg
         from .symmetry import SymmetricRunner
@@ -998,11 +1000,29 @@ if bodies.current().name in ("matt", "zombie", "grandma", "kim"):
             from .zombie_env import zombie_rung2_polish_env_cfg as base
         elif body.name == "grandma":
             from .grandma_env import grandma_rung2_bands_env_cfg as base
+        elif body.name == "tong":
+            from .tong_env import tong_rung2_turn2_env_cfg as turn2
+
+            # TONG's Turn2 draws 75 % of its commands from flat-ground bands (sprints 1.6-2.5 m/s, backward runs, side
+            # steps, hard running turns) that add_slope does not scale: on the ramp ts11c_v1 learned to stand still
+            # (it 100: 0/8 up 11.5 deg, peak 0.01 m/s; flat 4/4). The slope tasks drop the bands.
+            # Without the bands ts11c_v2 still stood still at it 100 (0/8 at 11.5 and 15 deg; track_lin 0.14 of 2 vs
+            # upright 0.94 of 1): Turn2's yaw weight 3 > speed weight 2 pays for turning on the spot. On the ramp the
+            # speed counts most: track_lin 4, yaw 1 (coarse 0.5), and almost no stand-still commands (2 %).
+            def base(play: bool = False):
+                cfg = turn2(play=play)
+                cmd = cfg.commands["athlete"]
+                cmd.bands = ()
+                cmd.rel_standing_envs = 0.02
+                cfg.rewards["track_lin"].weight = 4.0
+                cfg.rewards["track_ang"].weight = 1.0
+                cfg.rewards["track_ang_coarse"].weight = 0.5
+                return cfg
         else:
             from .kim_env import kim_rung2_bands2_env_cfg as base
         for deg, its in ((8, 400), (15, 1000)):
             rl = matt_ppo_cfg(f"{body.name}_slope", max_iterations=its)
-            rl.algorithm.entropy_coef, rl.save_interval = 0.001, 100
+            rl.algorithm.entropy_coef, rl.save_interval = 0.001, 25 if body.name == "tong" else 100
             cfg = add_slope(base(), deg)
             cfg.scene.num_envs = 4096
             register_mjlab_task(
@@ -1013,13 +1033,17 @@ if bodies.current().name in ("matt", "zombie", "grandma", "kim"):
                 runner_cls=SymmetricRunner,
             )
         # 2026-10-14 climb ladder (KIM's Slope15 learned to stand still): 11.5 deg between, climb commands
+        # 2026-12-11 TONG's walking brain climbs 3 deg (4/4) but stalls at 5 (peak 0.25 m/s, 0/4) and stands at 8;
+        # Slope11c straight from it learned to stand still (ts11c_v1-v3). TONG gets 5 and 8 deg rungs first.
+        gentle = (("Slope5c", 5, 300, 0.3), ("Slope8c", 8, 300, 0.3)) if body.name == "tong" else ()
         for name, deg, its, top in (
+            *gentle,
             ("Slope11c", 11.5, 400, 0.3),
             ("Slope15c", 15, 800, 0.3),
             ("Slope15s", 15, 800, 0.15),
         ):
             rl = matt_ppo_cfg(f"{body.name}_slope", max_iterations=its)
-            rl.algorithm.entropy_coef, rl.save_interval = 0.001, 100
+            rl.algorithm.entropy_coef, rl.save_interval = 0.001, 25 if body.name == "tong" else 100
             cfg = add_slope(base(), deg, climb=True, top=top)
             cfg.scene.num_envs = 4096
             register_mjlab_task(

@@ -225,7 +225,8 @@ namespace PoOlympic.Editor
         // Event 14 (The Alpine Ramp): each body's slope brain (tasks PoOlympic-<Body>-Rung4-Slope15) on the track scene with
         // gravity tilted by 15 deg (TrackRaceEvent.Mode.Ramp); the stadium is turned so its ramp lies on the flat track
         public const string RampScene = "Assets/_Project/Scenes/Event_AlpineRamp.unity";
-        public const string RampMattBrain = "slope_matt.onnx", RampZombieBrain = "slope_zombie.onnx", RampGrandmaBrain = "slope_grandma.onnx", RampKimBrain = "slope_kim.onnx";
+        public const string RampMattBrain = "slope_matt.onnx", RampZombieBrain = "slope_zombie.onnx", RampGrandmaBrain = "slope_grandma.onnx", RampKimBrain = "slope_kim.onnx",
+                            RampTongBrain = "slope_tong.onnx";
         public const float RampFootX = 2.0f + 0.2f;   // m to shift the stadium back: its ramp foot is 2 m past the venue lane anchor (build_venues.py E14) and goes 0.2 m behind the start line (the athletes start 0.2 m up it)
 
         [MenuItem("PoOlympic/Events/Build Event 14 — The Alpine Ramp")]
@@ -267,7 +268,8 @@ namespace PoOlympic.Editor
                                                                                                { "tong", DefaultTongRung2Brain } }
                        : mode == TrackRaceEvent.Mode.Ramp ? new System.Collections.Generic.Dictionary<string, string> { { "matt", RampOr(RampMattBrain, DefaultRung2Brain) },
                                                                                                { "zombie", RampOr(RampZombieBrain, DefaultZombieRung2Brain) },
-                                                                                               { "grandma", RampOr(RampGrandmaBrain, DefaultGrandmaRung2Brain) }, { "kim", RampOr(RampKimBrain, DefaultKimRung2Brain) } }
+                                                                                               { "grandma", RampOr(RampGrandmaBrain, DefaultGrandmaRung2Brain) }, { "kim", RampOr(RampKimBrain, DefaultKimRung2Brain) },
+                                                                                               { "tong", RampOr(RampTongBrain, DefaultTongRung2Brain) } }
                        : eventNum == 20 ? new System.Collections.Generic.Dictionary<string, string> { { "matt", HurdleOr("matt", DefaultRung2Brain) },
                                                                                                { "zombie", HurdleOr("zombie", DefaultZombieRung2Brain) },
                                                                                                { "grandma", HurdleOr("grandma", DefaultGrandmaRung2Brain) },
@@ -279,9 +281,10 @@ namespace PoOlympic.Editor
             if (steeple) brainFile = FlightMattBrain;
             // Event 27 runs on the Terminal Velocity back straightaway
             int venue = mode == TrackRaceEvent.Mode.Resurrection ? 19 : eventNum;
-            // TONG has no slope brain (no slope_tong.onnx): its Rung 2 brain slides back down the 15 deg ramp (2026-12-07), so
-            // it sits Event 14 out. Train one, add it to the Ramp brains above and drop this line to bring TONG back.
-            var parkedBodies = mode == TrackRaceEvent.Mode.Ramp ? new[] { "tong" } : null;
+            // TONG runs Event 14 on slope_tong (2026-12-12, ts15c_v3 it 299 after a 5 -> 8 -> 11.5 -> 15 deg ladder: 8/8 up 15 deg,
+            // 19.8 s); without that file its Rung 2 brain slides back down the ramp, so it sits the event out
+            var parkedBodies = mode == TrackRaceEvent.Mode.Ramp && !File.Exists(Path.Combine("Assets/_Project/RL_Models/Brains", RampTongBrain))
+                ? new[] { "tong" } : null;
             var meet = BuildMeetScene(source, layout, venue, reversed ? 7 - AthleteLane : AthleteLane, reversed ? 180f : 0f, brainFile, brains, parkedBodies);
             var race = new GameObject("TrackRaceEvent").AddComponent<TrackRaceEvent>();
             race.mode = mode;

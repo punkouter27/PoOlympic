@@ -7,11 +7,14 @@ name: Deploy WebGL
 #                         release's commit stamped into every response as X-Commit, then check that the live page is this
 #                         build (X-Commit = that commit, its vYYMMDD) and that /diag answers with the same stamp.
 #   workflow_dispatch   -> the same for an existing webgl-* release (empty tag = the newest).
+#   workflow_dispatch with unity_build = true -> TRIAL instead of the deploy: build the WebGL player on a GitHub-hosted
+#                         runner with GameCI (game-ci/unity-builder) and upload it as a workflow artifact. Deploys nothing.
 #
-# The WebGL player is built LOCALLY with the exact pinned Unity (Unity cannot be licensed in CI) by
-# scripts/publish_webgl.ps1, which runs the EditMode tests first and publishes the zip as a webgl-* release.
+# The WebGL player is built LOCALLY with the exact pinned Unity by scripts/publish_webgl.ps1, which runs the EditMode
+# tests first and publishes the zip as a webgl-* release. The unity_build trial checks whether CI can build it instead.
 #
-# Repo secret: AZURE_STATIC_WEB_APPS_API_TOKEN (the game's Static Web App deployment token).
+# Repo secrets: AZURE_STATIC_WEB_APPS_API_TOKEN (the game's Static Web App deployment token); for the unity_build trial
+# UNITY_EMAIL, UNITY_PASSWORD and UNITY_LICENSE (the .ulf of a Personal licence) or UNITY_SERIAL (Plus/Pro).
 on:
   push:
     branches: [master]
@@ -23,6 +26,10 @@ on:
       tag:
         description: webgl-* release tag to deploy (empty = newest)
         required: false
+      unity_build:
+        description: "Trial: build WebGL in CI with GameCI instead of deploying (deploys nothing)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,9 +64,68 @@ jobs:
           uv pip install --python .ci-venv --no-deps -e .
           .ci-venv/bin/python -m pytest tests -q -m "not slow"
 
+  # Trial (manual run with unity_build = true): can a GitHub-hosted runner build the player? Only the LFS files under
+  # Assets/ are pulled (SourceArt/ is not needed), and both they and Library/ are cached to spare LFS bandwidth and
+  # import time on the next run.
+  unity-webgl:
+    if: github.event_name == 'workflow_dispatch' && inputs.unity_build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space (the Unity image is several GB)
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          swap-storage: false
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: List the LFS files the build needs
+        run: git lfs ls-files -l -I "Assets/**" | cut -d' ' -f1 | sort > .lfs-assets-id
+      - uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-assets-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-assets-
+      - name: Pull those LFS files
+        run: git lfs pull --include="Assets/**"
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-webgl-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: library-webgl-
+      - name: Build WebGL (GameCI)
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          targetPlatform: WebGL
+          buildMethod: PoOlympic.Editor.WebGLBuild.Build
+          allowDirtyBuild: true # .lfs-assets-id (the LFS cache key) is an untracked file in the workspace
+      - name: Check the build
+        run: |
+          test -f Builds/WebGL/index.html || { echo "No Builds/WebGL/index.html"; exit 1; }
+          grep -o 'class="po-version">v[0-9]\{6\}' Builds/WebGL/index.html || { echo "index.html has no vYYMMDD stamp"; exit 1; }
+          du -sh Builds/WebGL
+          # Static Web Apps Free caps an app at 250 MB; the athletes' textures are shrunk for this (WebGLBuild.ShrinkGlbTextures)
+          size=$(du -sm Builds/WebGL | cut -f1)
+          test "$size" -lt 250 || { echo "Build is $size MB, over the Static Web Apps Free 250 MB cap"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webgl-ci-trial
+          path: Builds/WebGL
+          retention-days: 7
+
   deploy:
     needs: python
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'webgl-'))
+    if: (github.event_name == 'workflow_dispatch' && !inputs.unity_build) || (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'webgl-'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
