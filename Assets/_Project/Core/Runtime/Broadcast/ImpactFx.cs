@@ -12,7 +12,7 @@ namespace PoOlympic
     ///   foot strike  dust puff scaled by running speed (runners above footDustMinSpeed; one puff per athlete per 0.2 s)
     ///   body slam    a non-foot body part lands on a surface with ≥ slamMinWeights body weights → dust ring + shockwave;
     ///                big slams also shake the camera (Cinemachine impulse) and freeze the frame (hit-stop)
-    ///   cube hit     a pool cube strikes an athlete → sparks (VFX Graph; Shuriken fallback without compute shaders),
+    ///   cube hit     a pool cube strikes an athlete → sparks (Shuriken),
     ///                shake + hit-stop above cubeHitStopWeights
     /// Hit-stop (not while a heat is live, hitStopWhileLive — the race never slows down) = Time.timeScale 0 for
     /// hitStopSeconds of real time: physics (FixedUpdate) simply pauses, fixedDeltaTime

@@ -13,10 +13,10 @@ namespace PoOlympic
     ///   editor only: the Tab overlay, growing up from the corner) · BR free (the game name and version are drawn by
     ///   the web page around the canvas; the build version is on the debug readout).
     ///   `BottomCentre` is free for the owner (ticker, primary action, last result).
-    /// One modal (2026-10-11): a bottom sheet docked above the bottom bar (thumb reach) with two tabs — Actions (the
-    /// owner's items) and Settings (about a dozen chips, one page) — opened by the TR button, a swipe up from the bottom
-    /// bar (or, in an event, Escape / Android back), closed by Close, a tap outside (the scrim also covers the owner's
-    /// own cards) or Escape.
+    /// One modal (2026-10-11; one page since 2026-12-12): a bottom sheet docked above the bottom bar (thumb reach) —
+    /// the owner's actions, then the player settings (five chips at most) — opened by the TR button, a swipe up from
+    /// the bottom bar (or, in an event, Escape / Android back), closed by a tap outside (the scrim also covers the
+    /// owner's own cards), an action, or Escape.
     /// A veil blocks input while MeetLineup loads a scene.
     /// The debug readout shows PerfOverlay's line and shares its on/off state (Tab / F3, three-finger tap, the BL
     /// button); without a PerfOverlay it shows fps + screen / safe area. Under its text: the developer toggles
@@ -38,12 +38,10 @@ namespace PoOlympic
         public readonly string VersionLine;
         readonly VisualElement _scrim, _sheet, _body, _veil;
         readonly Button _shapesToggle, _logToggle, _readoutToggle;
-        readonly List<Button> _tabs = new();
-        int _tab;
-        bool _eraseArmed;
+        bool _withSettings, _eraseArmed;
         /// <summary>Extra lines for the debug readout (BroadcastHud: the athlete on camera); null / "" = none.</summary>
         public Func<string> DebugExtra;
-        /// <summary>Cards the debug readout never covers (BroadcastHud: the betting slip, the match card). While one is
+        /// <summary>Cards the debug readout never covers (BroadcastHud: the match card). While one is
         /// shown the readout docks in the larger free band above or below it, compact: one line per reading, as many
         /// lines as the band holds (the full text comes back when the card closes).</summary>
         public readonly List<VisualElement> DebugAvoid = new();
@@ -110,7 +108,7 @@ namespace PoOlympic
         public HudAnchors(VisualElement top, VisualElement bottom, VisualElement overlay, VisualElement debugHost,
                           string title, string sub, string version)
         {
-            TopBar = Add(top, "ha-bar", "ha-bar-top");
+            TopBar = Add(top, "ha-bar", "ha-bar--top");
             var left = Add(TopBar, "ha-side");
             var chip = Add(left, "ha-title-chip");
             Title = AddLabel(chip, "ha-title", title);
@@ -118,14 +116,14 @@ namespace PoOlympic
             Fps = AddLabel(TopBar, "ha-fps", "— fps");
             Fps.pickingMode = PickingMode.Ignore;
             Fps.EnableInClassList("ha-fps--off", !DebugOn);     // hidden, not removed: the top bar keeps its layout
-            var right = Add(TopBar, "ha-side", "ha-side-right");
+            var right = Add(TopBar, "ha-side", "ha-side--right");
             Extra = Add(right, "ha-extra");
-            MenuButton = new Button(ToggleSheet) { tooltip = "Menu" };
+            MenuButton = new Button(ToggleSheet) { tooltip = "Menu and settings" };
             MenuButton.AddToClassList("ha-icon-btn");
             for (int i = 0; i < 3; i++) Add(MenuButton, "ha-burger-bar").pickingMode = PickingMode.Ignore;
             right.Add(MenuButton);
 
-            BottomBar = Add(bottom, "ha-bar", "ha-bar-bottom");
+            BottomBar = Add(bottom, "ha-bar", "ha-bar--bottom");
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             // tap = the readout, hold = the collision shapes
             DebugButton = new Button(() =>
@@ -139,7 +137,7 @@ namespace PoOlympic
             DebugButton.AddToClassList("ha-icon-btn");
             DebugButton.AddToClassList("ha-debug-btn");
             foreach (var h in new[] { 16f, 28f, 40f })
-                Add(DebugButton, "ha-dbg-bar").style.height = h;
+                Add(DebugButton, "ha-debug-bar").style.height = h;
             BottomBar.Add(DebugButton);
 #endif
             BottomCentre = Add(BottomBar, "ha-bottom-centre");
@@ -149,13 +147,6 @@ namespace PoOlympic
             _scrim = Add(overlay, "ha-scrim", BleedClass);
             _scrim.RegisterCallback<ClickEvent>(_ => CloseSheet());
             _sheet = Add(overlay, "ha-sheet");
-            var head = Add(_sheet, "ha-sheet-head");
-            for (int i = 0; i < Tabs.Length; i++)
-            {
-                int tab = i;
-                _tabs.Add(Tab(head, Tabs[i], () => ShowTab(tab)));
-            }
-            Tab(head, "Close", CloseSheet).AddToClassList("ha-tab-done");
             _body = Add(_sheet, "ha-sheet-body");
             _veil = Add(overlay, "ha-veil", BleedClass);
             AddLabel(_veil, "ha-veil-text", "Loading…");
@@ -179,7 +170,7 @@ namespace PoOlympic
         Button DebugToggle(VisualElement row, string tip, Action act)
         {
             var b = new Button(() => { act(); _debugNext = 0f; RefreshDebugTools(); }) { tooltip = tip };
-            b.AddToClassList("ha-dbg-toggle");
+            b.AddToClassList("ha-debug-toggle");
             row.Add(b);
             return b;
         }
@@ -187,18 +178,10 @@ namespace PoOlympic
         /// <summary>The readout's toggles show their state: "Shapes On", "Log Off", "Debug On".</summary>
         void RefreshDebugTools()
         {
-            static void Show(Button b, string cap, bool on) { b.text = $"{cap} {OnOff(on)}"; b.EnableInClassList("ha-dbg-toggle--on", on); }
+            static void Show(Button b, string cap, bool on) { b.text = $"{cap} {OnOff(on)}"; b.EnableInClassList("ha-debug-toggle--on", on); }
             Show(_shapesToggle, "Shapes", GameSettings.ColliderView);
             Show(_logToggle, "Log", GameSettings.LogActions);
             Show(_readoutToggle, "Debug", DebugOn);
-        }
-
-        static Button Tab(VisualElement head, string text, Action act)
-        {
-            var b = new Button(act) { text = text };
-            b.AddToClassList("ha-tab");
-            head.Add(b);
-            return b;
         }
 
         /// <summary>A drag up that starts on the bar opens the sheet. The release lands wherever the finger is, so it
@@ -214,20 +197,18 @@ namespace PoOlympic
                 for (root = bar; root.parent != null;) root = root.parent;
                 root.RegisterCallback<PointerUpEvent>(u =>
                 {
-                    if (y0 - u.position.y > SwipeUnits && !SheetOpen) ShowTab(ActionsTab);   // NaN (no press on the bar): false
+                    if (y0 - u.position.y > SwipeUnits && !SheetOpen) OpenSheet();   // NaN (no press on the bar): false
                     y0 = float.NaN;
                 }, TrickleDown.TrickleDown);
             }, TrickleDown.TrickleDown);
         }
 
-        /// <summary>The Actions tab's items, evaluated each time it shows (labels can show state, e.g. "Show all 8").</summary>
+        /// <summary>The sheet's actions, evaluated each time it shows (labels can show state, e.g. "Pause" / "Resume").</summary>
         public void SetMenu(Func<IEnumerable<(string label, Action act)>> items) => _items = items ?? _items;
 
-        // ---------------------------------------------------------------- the one sheet: Actions | Settings
+        // ---------------------------------------------------------------- the one sheet: actions, then settings
         public bool SheetOpen => _sheet.ClassListContains("ha-sheet--open");
 
-        static readonly string[] Tabs = { "Actions", "Settings" };
-        public const int ActionsTab = 0, SettingsTab = 1;
         static readonly float[] Levels = { 1f, 0.75f, 0.5f, 0.25f, 0f };
         const int SettingsPerRow = 4;
 
@@ -250,10 +231,11 @@ namespace PoOlympic
             }),
         }.Where(s => s.cap != null).ToArray();
 
-        /// <summary>Open the sheet on a tab (ActionsTab / SettingsTab), over whatever else the overlay holds.</summary>
-        public void ShowTab(int tab)
+        /// <summary>Open the sheet over whatever else the overlay holds: the owner's actions, then the settings chips
+        /// (withSettings false: the actions alone, e.g. a "Yes, restart" question).</summary>
+        public void OpenSheet(bool withSettings = true)
         {
-            _tab = Mathf.Clamp(tab, 0, Tabs.Length - 1);
+            _withSettings = withSettings;
             _eraseArmed = false;
             _help = null;
             Fill();
@@ -272,28 +254,25 @@ namespace PoOlympic
             MenuButton.RemoveFromClassList("ha-icon-btn--on");
         }
 
-        void ToggleSheet() { if (SheetOpen) CloseSheet(); else ShowTab(ActionsTab); }
+        void ToggleSheet() { if (SheetOpen) CloseSheet(); else OpenSheet(); }
 
         void Fill()
         {
-            for (int i = 0; i < _tabs.Count; i++) _tabs[i].EnableInClassList("ha-tab--on", i == _tab);
             _body.Clear();
-            if (_tab == ActionsTab)
+            foreach (var (label, act) in _items())
             {
-                foreach (var (label, act) in _items())
-                {
-                    var a = act;
-                    var b = new Button(() => { CloseSheet(); a?.Invoke(); }) { text = label };
-                    b.AddToClassList("ha-sheet-item");
-                    _body.Add(b);
-                }
-                return;
+                var a = act;
+                var b = new Button(() => { CloseSheet(); a?.Invoke(); }) { text = label };
+                b.AddToClassList("ha-sheet-item");
+                _body.Add(b);
             }
+            if (!_withSettings) return;
+            var box = Add(_body, "ha-set-box");
             var all = Settings();
             VisualElement row = null;
             for (int i = 0; i < all.Length; i++)
             {
-                if (i % SettingsPerRow == 0) row = Add(_body, "ha-set-row");
+                if (i % SettingsPerRow == 0) row = Add(box, "ha-set-row");
                 var (cap, tip, value, tap) = all[i];
                 string v = value();
                 var chip = new Button(() => { tap(); _help = tip; Fill(); }) { tooltip = tip };
@@ -307,7 +286,7 @@ namespace PoOlympic
             // a short last row keeps the chip width: invisible fillers take the empty places
             for (int i = all.Length; row != null && i % SettingsPerRow != 0; i++) Add(row, "ha-set", "ha-set--pad");
             // what the chip tapped last does (the tooltip, for touch screens); before a tap, how the chips work
-            AddLabel(_body, "ha-set-help", _help ?? "Tap a setting to change it; what it does shows here.");
+            AddLabel(box, "ha-set-help", _help ?? "Tap a setting to change it; what it does shows here.");
         }
 
         /// <summary>The Settings help line: the tip of the chip tapped last (null = the general hint).</summary>
@@ -333,8 +312,8 @@ namespace PoOlympic
                 _acc = _frames = 0f;
                 Fps.text = $"{_fps:0} fps";
                 float target = PerfOverlay.TargetFps;
-                Fps.EnableInClassList("ha-fps-mid", _fps < target * 0.9f && _fps >= target * 0.5f);
-                Fps.EnableInClassList("ha-fps-low", _fps < target * 0.5f);
+                Fps.EnableInClassList("ha-fps--mid", _fps < target * 0.9f && _fps >= target * 0.5f);
+                Fps.EnableInClassList("ha-fps--low", _fps < target * 0.5f);
             }
             if (SheetOpen) PlaceSheet();
             bool loading = MeetLineup.Loading;

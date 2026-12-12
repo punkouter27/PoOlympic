@@ -178,25 +178,13 @@ namespace PoOlympic.Tests
         }
 
         [Test]
-        public void AgentElo_UpdatesAndIgnoresByeAndPersists()
+        public void AgentElo_IgnoresByeAndCountsTournamentWins()
         {
             AgentElo.Reset();
             Assert.AreEqual(1000, AgentElo.GetRoundedElo("MATT"));
             Assert.AreEqual(1000, AgentElo.GetRoundedElo("KIM"));
             Assert.IsTrue(AgentElo.IsBye("BYE"));
             Assert.IsTrue(AgentElo.IsBye(""));
-
-            var (wElo, lElo, delta) = AgentElo.RecordMatch("MATT", "KIM");
-            Assert.Greater(delta, 0f);
-            Assert.AreEqual(AgentElo.DefaultElo + delta, wElo, 0.01f);
-            Assert.AreEqual(AgentElo.DefaultElo - delta, lElo, 0.01f);
-            Assert.AreEqual(wElo, AgentElo.GetElo("MATT"), 0.01f);
-            Assert.AreEqual(lElo, AgentElo.GetElo("KIM"), 0.01f);
-
-            // BYE match must not change ELO
-            var (_, _, byeDelta) = AgentElo.RecordMatch("MATT", "BYE");
-            Assert.AreEqual(0f, byeDelta);
-            Assert.AreEqual(wElo, AgentElo.GetElo("MATT"), 0.01f);
 
             AgentElo.RecordTournamentWin("MATT");
             Assert.AreEqual(1, AgentElo.GetEntry("MATT").tournamentsWon);

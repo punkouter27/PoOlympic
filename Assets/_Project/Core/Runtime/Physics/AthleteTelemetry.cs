@@ -52,8 +52,6 @@ namespace PoOlympic
 
         [Tooltip("Confidence model (Models/confidence_model.json, tools/fit_confidence.py).")]
         public TextAsset confidenceModel;
-        [Tooltip("Seconds of confidence history kept for the HUD sparklines.")]
-        public float historySeconds = 8f;
 
         public PolicyRunner Runner { get; private set; }
         public bool Ready { get; private set; }
@@ -80,7 +78,6 @@ namespace PoOlympic
         /// <summary>P(still on its feet in 2 s) from the brain critic; NaN when the brain has no calibrated critic.</summary>
         public float Confidence { get; private set; } = float.NaN;
         public float MinConfidence { get; private set; } = 1f;
-        public readonly List<float> ConfidenceHistory = new();
         public Vector3 PelvisPosition { get; private set; }
         /// <summary>Mean |actuator force| / limit over all joints, ~0.25 s smoothed: how hard the whole body works (0..1).</summary>
         public float Effort { get; private set; }
@@ -213,7 +210,6 @@ namespace PoOlympic
         {
             PeakSpeedMps = PeakPowerW = 0f;
             MinConfidence = 1f;
-            ConfidenceHistory.Clear();
             _strikes.Clear();
             CadenceSpm = GroundContactS = 0f;
             _criticSeen = Runner != null ? Runner.CriticEvaluations : 0;
@@ -460,9 +456,6 @@ namespace PoOlympic
             var cmd = Runner.command;
             Confidence = _conf.Probability(v, CriticDrop, Mathf.Sqrt(cmd.x * cmd.x + cmd.y * cmd.y));
             MinConfidence = Mathf.Min(MinConfidence, Confidence);
-            ConfidenceHistory.Add(Confidence);
-            int keep = Mathf.CeilToInt(historySeconds / (Runner.criticEvery * (float)(_dt * Runner.Contract.decimation)));
-            while (ConfidenceHistory.Count > keep) ConfidenceHistory.RemoveAt(0);
         }
     }
 

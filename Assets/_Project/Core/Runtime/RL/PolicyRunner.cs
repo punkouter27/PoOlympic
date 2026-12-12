@@ -73,12 +73,12 @@ namespace PoOlympic
         public float obsNoise;
         public int noiseSeed;
 
-        [Header("Biomechanics (Item #9: Contract v5 Hill torque-speed + 6-group fatigue)")]
+        [Header("Biomechanics (Contract v5 Hill torque-speed + 6-group fatigue)")]
         [Tooltip("Enable physics-side Hill torque-speed decay and 6-group leaky fatigue (auto-enabled for v5 brains).")]
         public bool useBioLimits;
         public BioLimitsRunner BioLimits { get; private set; }
 
-        [Header("Autonomy Safety & Compute Budget (Items #2 & #7)")]
+        [Header("Autonomy Safety & Compute Budget")]
         [Tooltip("Enable kinematic joint-range & NaN/slew safety shield before mjData.ctrl (safe for INT8/OOD policies).")]
         public bool enableSafetyShield;
         public float maxControlDeltaRad = 0f;
@@ -120,7 +120,6 @@ namespace PoOlympic
         public bool Initialized { get; private set; }
         public Contract Contract { get; private set; }
         public AthleteBinding Binding { get; private set; }
-        public float[] LastObs => _obs;
         /// <summary>Contract version of the loaded brain (sidecar): 3 = 84 obs, 4 = + stance-skill block.</summary>
         public int BrainVersion { get; private set; } = 3;
         /// <summary>Latest critic value (NaN without a critic) and how many times it has been evaluated.</summary>
@@ -179,7 +178,6 @@ namespace PoOlympic
         void OnEnable() { if (!_live.Contains(this)) _live.Add(this); }
         void OnDisable() => _live.Remove(this);
         public int ActiveSeed { get; private set; } = 42;
-        public void ResetTelemetry() => NanInfCount = 0;
 
         /// <summary>Hot-swap the loaded ONNX policy at runtime or toggle fallback pose hold when no alternate asset is provided.</summary>
         public bool HotSwapBrain(ModelAsset nextBrain = null, TextAsset nextSidecar = null)
@@ -597,7 +595,7 @@ namespace PoOlympic
             {
                 var tel = GetComponent<AthleteTelemetry>();
                 float conf = tel != null ? tel.Confidence : float.NaN;
-                stride = BroadcastUtilityScorer.ComputeCriticStride(false, false, conf);
+                stride = CriticCadence.Stride(false, false, conf);
             }
             if (_critic != null && !Recovering && (ControlTick + _criticStagger) % stride == 0)
             {
@@ -650,8 +648,6 @@ namespace PoOlympic
         // ---------------------------------------------------------------- recording (G5 closed-loop comparison)
         /// <summary>Editor: the repo's parity/ folder; player builds (Android parity APK): the app's persistent data.</summary>
         public static string RecordDir => Application.isEditor ? Path.Combine(Application.dataPath, "..", "parity") : Application.persistentDataPath;
-        public string RecordPath => _recPath;
-        public bool RecordingDone => !string.IsNullOrEmpty(recordName) && _recFrames >= recordTicks;   // flushed at recordTicks
         string _recPath;
         int[] _recQ, _recV; // recorded qpos / qvel addresses: own joints + own cube slots, in joint order
 

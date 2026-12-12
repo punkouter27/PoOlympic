@@ -5,19 +5,18 @@ using UnityEngine.Rendering;
 namespace PoOlympic
 {
     /// <summary>
-    /// Items #1 (MegaLights / URP Forward+ Many-Light Rig) &amp; #2 (Lumen Lite / APV &amp; Atmosphere Scenario Blending).
-    /// Render-only automated stadium lighting director:
+    /// Render-only automated stadium lighting director (URP Forward+ many-light rig, APV / atmosphere scenario blending):
     ///   - Orchestrates dynamic floodlight dimming, a tracking winner/leader spotlight, and a pooled Forward+ array of
     ///     transient camera-flash point lights synced to <see cref="CrowdDirector.FlashLevel"/>.
-    ///   - Automatically blends lighting mood scenarios (DayClear / OvercastRain / NightFloodlight / CeremonyDim) from
-    ///     live <see cref="Weather"/> and <see cref="IBroadcastBoard.BoardState"/>, invoking URP Adaptive Probe Volumes
-    ///     scenario blending when configured and smoothly tinting <see cref="StadiumAtmosphere"/> as universal fallback.
+    ///   - Automatically blends lighting mood scenarios (DayClear / NightFloodlight / CeremonyDim) from live
+    ///     <see cref="IBroadcastBoard.BoardState"/>, invoking URP Adaptive Probe Volumes scenario blending when
+    ///     configured and smoothly tinting <see cref="StadiumAtmosphere"/> as universal fallback.
     /// Zero PhysX, read-only on simulation state.
     /// </summary>
     [DefaultExecutionOrder(165)]
     public sealed class StadiumLightingDirector : MonoBehaviour
     {
-        public enum LightingMood { DayClear, OvercastRain, NightFloodlight, CeremonyDim }
+        public enum LightingMood { DayClear, NightFloodlight, CeremonyDim }
 
         public MonoBehaviour board; // IBroadcastBoard
         public StadiumAtmosphere atmosphere;
@@ -25,7 +24,7 @@ namespace PoOlympic
         public BroadcastDirector director;
         public TensionMeter tension;
 
-        [Header("Forward+ Spotlight & Flash Array (Item #1)")]
+        [Header("Forward+ Spotlight & Flash Array")]
         [Tooltip("Tracking spotlight that follows the leader / winner / podium.")]
         public Light heroSpot;
         [Tooltip("Pooled Forward+ point lights flashed across the stands on records and results.")]
@@ -36,10 +35,9 @@ namespace PoOlympic
         public float spotIntensityLive = 12f;
         public float spotIntensityCeremony = 26f;
 
-        [Header("Scenario Blending (Item #2 — APV / Atmosphere)")]
+        [Header("Scenario Blending (APV / Atmosphere)")]
         public float moodBlendSpeed = 1.6f;
         public string apvDayScenario = "DayClear";
-        public string apvRainScenario = "OvercastRain";
         public string apvCeremonyScenario = "CeremonyDim";
 
         public LightingMood ActiveMood { get; private set; } = LightingMood.DayClear;
@@ -126,17 +124,15 @@ namespace PoOlympic
         }
 
         /// <summary>Pure mood selection function (deterministic and unit-testable).</summary>
-        public static LightingMood ResolveMood(BoardPhase phase, bool ceremonyActive, bool wetWeather, float tensionLevel)
+        public static LightingMood ResolveMood(BoardPhase phase, bool ceremonyActive, float tensionLevel)
         {
             if (ceremonyActive) return LightingMood.CeremonyDim;
-            if (wetWeather) return LightingMood.OvercastRain;
             if (phase == BoardPhase.Result || tensionLevel >= 0.85f) return LightingMood.NightFloodlight;
             return LightingMood.DayClear;
         }
 
         public static (Color sky, Color eq, Color ground, float ambient) MoodPalette(LightingMood mood) => mood switch
         {
-            LightingMood.OvercastRain => (new Color(0.24f, 0.27f, 0.32f), new Color(0.22f, 0.24f, 0.27f), new Color(0.15f, 0.16f, 0.18f), 0.82f),
             LightingMood.NightFloodlight => (new Color(0.22f, 0.25f, 0.34f), new Color(0.26f, 0.26f, 0.30f), new Color(0.18f, 0.17f, 0.16f), 0.92f),
             LightingMood.CeremonyDim => (new Color(0.12f, 0.14f, 0.20f), new Color(0.14f, 0.14f, 0.18f), new Color(0.10f, 0.10f, 0.12f), 0.60f),
             _ => (new Color(0.34f, 0.34f, 0.36f), new Color(0.30f, 0.29f, 0.28f), new Color(0.20f, 0.19f, 0.17f), 1.0f),
@@ -150,7 +146,7 @@ namespace PoOlympic
             bool ceremony = director != null && director.ceremony != null && director.ceremony.ShowPodium;
             float t = tension != null ? tension.Tension : 0f;
 
-            var targetMood = ResolveMood(phase, ceremony, false, t);
+            var targetMood = ResolveMood(phase, ceremony, t);
             if (targetMood != ActiveMood)
             {
                 _prevMood = ActiveMood;
@@ -194,7 +190,6 @@ namespace PoOlympic
             {
                 string want = ActiveMood switch
                 {
-                    LightingMood.OvercastRain => apvRainScenario,
                     LightingMood.CeremonyDim => apvCeremonyScenario,
                     _ => apvDayScenario,
                 };

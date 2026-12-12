@@ -20,12 +20,6 @@ namespace PoOlympic.Editor
     /// </summary>
     public static unsafe class ParityHarness
     {
-        public const string TestbedScene = "Assets/_Project/Scenes/Event_IronPedestal.unity";
-        /// <summary>Event scene holding the body's compiled model.</summary>
-        public static string TestbedSceneOf(string body) => EventScenes.EventScenePaths[1];
-
-        /// <summary>Unity scene holding the reference's MJCF.</summary>
-        public static string SceneFor(RefMeta meta, string body) => TestbedSceneOf(body);
         public const string ModelsFolder = "Assets/_Project/RL_Models";
         public const double G2Tol = 1e-5, G3Tol = 1e-4, G4Tol = 1e-3;
         public const int G4Ticks = 50;
@@ -73,10 +67,15 @@ namespace PoOlympic.Editor
                     want.Add(m.Groups[1].Value);
             foreach (var f in Directory.GetFiles(Path.Combine(models, "Brains"), "*.onnx"))
                 want.Add(Path.GetFileNameWithoutExtension(f));
+            // critics: only calibrated ones (a confidence_model.json entry, tools/fit_confidence.py), without their
+            // provenance sidecars (nothing in Unity reads <brain>.critic.onnx.json)
+            var conf = AssetDatabase.LoadAssetAtPath<TextAsset>(BroadcastFx.ConfidenceModel);
             foreach (var f in Directory.Exists(brains) ? Directory.GetFiles(brains) : Array.Empty<string>())
             {
-                var stem = Path.GetFileName(f).Split(new[] { ".critic.onnx", ".onnx" }, StringSplitOptions.None)[0];
-                if (want.Contains(stem)) File.Copy(f, Path.Combine(models, "Brains", Path.GetFileName(f)), true);
+                var file = Path.GetFileName(f);
+                var stem = file.Split(new[] { ".critic.onnx", ".onnx" }, StringSplitOptions.None)[0];
+                if (file.EndsWith(".critic.onnx.json") || (file.EndsWith(".critic.onnx") && BrainConfidence.Find(conf, stem) == null)) continue;
+                if (want.Contains(stem)) File.Copy(f, Path.Combine(models, "Brains", file), true);
             }
             AssetDatabase.Refresh();
         }
@@ -91,7 +90,7 @@ namespace PoOlympic.Editor
         {
             var reference = LoadReference(name);
             var body = string.IsNullOrEmpty(reference.meta.body) ? "matt" : reference.meta.body;
-            if (openScene) EditorSceneManager.OpenScene(SceneFor(reference.meta, body), OpenSceneMode.Single);
+            if (openScene) EditorSceneManager.OpenScene(EventScenes.IronPedestalScene, OpenSceneMode.Single);   // the roster scene holds the body's model
             var contract = LoadContract(body);
             if (reference.meta.fingerprint_sha256 != contract.fingerprint_sha256)
                 throw new InvalidOperationException("reference was recorded on a different model than the contract");

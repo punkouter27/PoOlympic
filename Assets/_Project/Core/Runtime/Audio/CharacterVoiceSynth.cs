@@ -507,11 +507,11 @@ namespace PoOlympic
             return false;
         }
 
-        // ------------------------------------------------------------------------------------------ crowd chants (Item #14)
+        // ------------------------------------------------------------------------------------------ crowd chants
         static readonly Dictionary<string, AudioClip> ChantCache = new();
 
         /// <summary>
-        /// Item #14 (Procedural Stadium Crowd Chant Synthesizer):
+        /// Procedural stadium crowd chant synthesizer.
         /// Generates a rhythmic multi-voice stadium crowd chant (chorus of detuned formant voices + clap pulse)
         /// for any athlete ID ("MATT!", "GRAND-MA!", "ZOM-BIE!", "KIM!") without external WAVs.
         /// </summary>

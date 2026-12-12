@@ -108,10 +108,8 @@ namespace PoOlympic
         public float minPositionDamping = 0.6f, minAimDamping = 0.5f;
         [Tooltip("Hand-held noise caps (amplitude 0 = tripod).")]
         public float handheldAmplitude = 0.15f, handheldFrequency = 0.5f;
-        [Tooltip("Camera shake from body slams (Cinemachine impulse gain; 0 = none). The player's Camera shake setting " +
-                 "(GameSettings.CameraShake, off by default) adds up to shakeSettingGain on top.")]
+        [Tooltip("Camera shake from body slams (Cinemachine impulse gain; 0 = none).")]
         public float impactShakeGain = 0f;
-        public float shakeSettingGain = 0.5f;
 
         [Header("Tension framing (GameSettings.TensionZoom / FocusBlur)")]
         [Tooltip("Close-ups narrow their lens by this share as the athlete on camera gets into trouble (eased over zoomSeconds).")]
@@ -253,7 +251,7 @@ namespace PoOlympic
 
         void ApplyShake()
         {
-            float gain = Mathf.Max(impactShakeGain, GameSettings.CameraShake * shakeSettingGain);
+            float gain = impactShakeGain;
             foreach (var c in new[] { wide, headOn, high, hot, winner, podium, leaderClose })
                 if (c != null && c.TryGetComponent<CinemachineImpulseListener>(out var shake)) shake.Gain = gain;
         }

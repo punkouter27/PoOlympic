@@ -59,7 +59,6 @@ namespace PoOlympic.Editor
             return st;
         }
 
-        public const string IronPedestalHeatScene = IronPedestalScene;
         public const string ZombieAsset = "Assets/_Project/Agents/Characters/Zombie.glb";
         public const string GrandmaAsset = "Assets/_Project/Agents/Characters/Grandma.glb";   // SourceArt/Grandma/grandma.glb (rig_grandma.py)
         // Roster scenes (Training/tools/compose_mixed.py <scene> roster): MATT (L<k>_) + zombie (Z<k>_) in every lane;
@@ -69,7 +68,6 @@ namespace PoOlympic.Editor
         public const string DefaultZombieRung2Brain = "zombie_rung2.onnx";
         public const string DefaultZombieRung0Brain = "zombie_rung0.onnx";
         // GRANDMA (Phase G): Rung 0 = g0_v2 it 1499 (G1 10/10); Rung 2 = g2ramp_v2 it 300 (G1 100/100, zero falls).
-        // Its ramp critic is incompatible with the actor interface, so confidence telemetry remains uncalibrated.
         // Crawl = crawl_grandma (Event 8).
         public const string DefaultGrandmaRung0Brain = "grandma_rung0.onnx";
         public const string DefaultGrandmaRung2Brain = "grandma_rung2.onnx";
@@ -203,8 +201,8 @@ namespace PoOlympic.Editor
             bc.focusOffset = new Vector3(0f, 0f, 0.35f);     // centre of the row (lanes 1..8 at Unity z = -2.1 .. +2.8)
             bc.offset = new Vector3(4.6f, 2.4f, -6.4f);      // front-left end of the beam: the row recedes in a 9:16 frame
             AddBroadcast(heat, "IRON PEDESTAL", "Event 1 · last one standing", 1, version, cam, BroadcastDirector.Kind.Arena, Vector3.right);
-            HandTunedSave.SaveBuilt(scene, IronPedestalHeatScene);
-            return $"{IronPedestalHeatScene}: {heat.runners.Count} athletes ({string.Join(",", lineup.Distinct())} in every lane), brains {string.Join(" / ", brains.Values)}";
+            HandTunedSave.SaveBuilt(scene, IronPedestalScene);
+            return $"{IronPedestalScene}: {heat.runners.Count} athletes ({string.Join(",", lineup.Distinct())} in every lane), brains {string.Join(" / ", brains.Values)}";
         }
 
         public const string TrackSource = "Training/assets/scene_track8_roster.xml";
@@ -632,7 +630,7 @@ namespace PoOlympic.Editor
         /// <summary>Retained event number → built event scene (all 16 retained catalog events playable!).</summary>
         public static readonly System.Collections.Generic.Dictionary<int, string> EventScenePaths = new()
         {
-            { 1, IronPedestalHeatScene },   // official 8-runner heat (solo practice: Event_IronPedestal.unity)
+            { 1, IronPedestalScene },       // official 8-runner heat
             { 5, GauntletScene },
             { 8, AllFoursScene },
             { 9, "Assets/_Project/Scenes/Event_InvertedSprint.unity" },
@@ -696,26 +694,6 @@ namespace PoOlympic.Editor
             Debug.Log($"[BakeMissingLightmaps] Finished baking {baked} scene(s).");
         }
 
-        /// <summary>Batch re-bake of chosen event scenes, e.g. after <see cref="HidePhantomObstacles"/> so hidden props stop
-        /// casting baked shadows: Unity -batchmode -executeMethod PoOlympic.Editor.EventScenes.RebakeScenes with
-        /// BAKE_EVENTS="15;16;17;20" (event numbers).</summary>
-        public static void RebakeScenes()
-        {
-            var events = (Environment.GetEnvironmentVariable("BAKE_EVENTS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
-            if (events.Length == 0) throw new InvalidOperationException("set BAKE_EVENTS, e.g. 15;16;17;20");
-            foreach (var e in events)
-            {
-                string scenePath = EventScenePaths[int.Parse(e)];
-                var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-                StadiumShowcase.ApplyLightingSettings(scene);
-                Debug.Log($"[RebakeScenes] Baking {scenePath}...");
-                if (!Lightmapping.Bake()) throw new InvalidOperationException($"Lightmapping.Bake() failed for {scenePath}");
-                EditorSceneManager.SaveScene(scene);
-                Debug.Log($"[RebakeScenes] Done {scenePath} (lightmaps={LightmapSettings.lightmaps.Length})");
-            }
-            AssetDatabase.SaveAssets();
-        }
-
         /// <summary>Stadium obstacle dressing (SourceArt/Stadium/build_venues.py: hurdles, rubble, steps, drop platform) is
         /// visual only and is not where the event's MuJoCo obstacles are (2026-12-12 audit: Events 15, 16, 17, 20 — 0 of
         /// 193 props had a physics twin), so runners went straight through it. The physics obstacles draw themselves
@@ -745,23 +723,6 @@ namespace PoOlympic.Editor
             return hidden;
         }
 
-        /// <summary>Apply <see cref="HidePhantomObstacles"/> to the saved race scenes in place (keeps their baked lighting).</summary>
-        [MenuItem("PoOlympic/Events/Hide Phantom Stadium Obstacles (saved race scenes)")]
-        public static string HidePhantomObstaclesInSavedScenes()
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (var path in EventScenePaths.Values.Distinct())
-            {
-                var scene = EditorSceneManager.OpenScene(path);
-                var race = UnityEngine.Object.FindAnyObjectByType<TrackRaceEvent>();
-                if (race == null) continue;
-                int n = HidePhantomObstacles(race);
-                if (n > 0) EditorSceneManager.SaveScene(scene);
-                sb.AppendLine($"{path}: {n} hidden");
-            }
-            return sb.ToString();
-        }
-
         static void ColorMjGeoms(Func<string, bool> match, Material mat)
         {
             foreach (var g in UnityEngine.Object.FindObjectsByType<MjGeom>(FindObjectsInactive.Include))
@@ -784,9 +745,8 @@ namespace PoOlympic.Editor
             return mat;
         }
 
-        /// <summary>Build Settings: main menu (first = start scene, if built) → every built event scene. The solo Iron
-        /// Pedestal stays out (2026-10-11): nothing in a build loads it and its HUD is an IMGUI dev screen
-        /// (SceneIntegrityTests keeps OnGUI out of the build scenes); open it in the editor.</summary>
+        /// <summary>Build Settings: main menu (first = start scene, if built) → every built event scene
+        /// (<see cref="EventScenePaths"/>).</summary>
         static int SetBuildScenes()
         {
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>();
@@ -868,62 +828,6 @@ namespace PoOlympic.Editor
                 return roster.Length > 0 ? roster : new[] { MeetLineup.Roster[0] };
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
-        }
-
-        /// <summary>Strip retired components (LiveOddsEngine, SparksVfx, PerfOverlay UIDocument) and broken closed-roof
-        /// material overrides (Light_Beams, VideoCube) from all 16 saved event scenes in-place (preserving lightmaps).</summary>
-        [MenuItem("PoOlympic/Events/Clean Retired References (saved event scenes)")]
-        public static void CleanRetiredSceneRefs()
-        {
-            foreach (var path in EventScenePaths.Values.Distinct())
-            {
-                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-                foreach (var root in scene.GetRootGameObjects())
-                {
-                    foreach (var t in root.GetComponentsInChildren<Transform>(true).ToArray())
-                    {
-                        if (t == null) continue;
-                        if (t.name == "LiveOddsEngine" || t.name.StartsWith("SparksVfx"))
-                        {
-                            UnityEngine.Object.DestroyImmediate(t.gameObject);
-                            continue;
-                        }
-                        if (t.name == "PerfOverlay")
-                        {
-                            var doc = t.GetComponent<UIDocument>();
-                            if (doc != null) UnityEngine.Object.DestroyImmediate(doc);
-                        }
-                        GameObjectUtility.RemoveMonoBehavioursWithMissingScript(t.gameObject);
-                    }
-                    if (root.name == "Stadium")
-                    {
-                        foreach (var r in root.GetComponentsInChildren<Renderer>(true))
-                        {
-                            if (r.name == "Light_Beams" || r.name == "VideoCube" ||
-                                r.sharedMaterials.Any(m => m == null))
-                            {
-                                var so = new SerializedObject(r);
-                                var prop = so.FindProperty("m_Materials");
-                                if (prop != null)
-                                {
-                                    PrefabUtility.RevertPropertyOverride(prop, InteractionMode.AutomatedAction);
-                                    so.Update();
-                                    for (int i = 0; i < prop.arraySize; i++)
-                                    {
-                                        var elem = prop.GetArrayElementAtIndex(i);
-                                        if (elem.objectReferenceValue == null) elem.objectReferenceValue = null;
-                                    }
-                                    so.ApplyModifiedPropertiesWithoutUndo();
-                                }
-                                EditorUtility.SetDirty(r);
-                            }
-                        }
-                    }
-                }
-                EditorSceneManager.SaveScene(scene);
-                Debug.Log($"[CleanRetiredSceneRefs] Cleaned {path}");
-            }
-            AssetDatabase.SaveAssets();
         }
     }
 }

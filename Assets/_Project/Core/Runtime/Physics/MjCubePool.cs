@@ -13,19 +13,9 @@ namespace PoOlympic
     {
         public PolicyRunner runner;
         public int poolSize = 4;
-        public float launchSpeed = 6f;
         int _next;
 
         public string JointName(int i) => $"cube{i}_free";
-
-        /// <summary>Launch the next pooled cube from `fromMj` towards `targetMj` (MuJoCo world coordinates).</summary>
-        public void FireAt(Vector3 fromMj, Vector3 targetMj)
-        {
-            var dir = (targetMj - fromMj).normalized;
-            Fire(fromMj, dir * launchSpeed);
-        }
-
-        public void Fire(Vector3 posMj, Vector3 velMj) => Fire(runner, posMj, velMj);
 
         /// <summary>Teleport the next pooled cube; applied at `via`'s next control tick (every lane ticks together).</summary>
         public void Fire(PolicyRunner via, Vector3 posMj, Vector3 velMj)

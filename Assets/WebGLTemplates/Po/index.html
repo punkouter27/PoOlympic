@@ -2,12 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0b0f17">
     <link rel="icon" href="data:,">
     <title>{{{ PRODUCT_NAME }}}</title>
     <style>
-      /* Full-bleed WebGL player with a minimal floating corner pill (version, fullscreen, /diag). */
+      /* Full-bleed WebGL player with a minimal floating corner pill (version, fullscreen where the browser has it). */
       :root { --bg: #0b0f17; --surface: rgba(18, 24, 38, 0.78); --line: #1f2937; --text: #e6e9f2; --muted: #9aa3b5; --accent: #6366f1; }
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
@@ -23,6 +23,7 @@
       .po-btn { width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: 999px; cursor: pointer;
                 border: 1px solid var(--line); background: var(--bg); color: var(--text); text-decoration: none; font-size: 13px; padding: 0; }
       .po-btn:hover, .po-btn:focus-visible { border-color: var(--accent); outline: none; }
+      .po-btn[hidden] { display: none; }
       #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
                  font: 600 14px/1 Inter, system-ui, sans-serif; letter-spacing: 0.12em; color: var(--text); }
       #bar { width: min(60%, 360px); height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
@@ -39,8 +40,7 @@
     </main>
     <div class="po-pill" aria-label="Player controls">
       <span class="po-version">v{{{ PRODUCT_VERSION }}}</span>
-      <button class="po-btn" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
-      <a class="po-btn" href="/diag" aria-label="System status" title="System status (/diag)">⚙</a>
+      <button class="po-btn" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen" hidden>⛶</button>
     </div>
     <script>
       var canvas = document.getElementById("unity-canvas");
@@ -54,10 +54,15 @@
         errorBox.style.display = "block";
       }
 
-      document.getElementById("fullscreen").addEventListener("click", function () {
-        if (instance) instance.SetFullscreen(1);
-        else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-      });
+      // iPhone Safari has no Fullscreen API: no button there rather than one that does nothing
+      var fullscreen = document.getElementById("fullscreen");
+      if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+        fullscreen.hidden = false;
+        fullscreen.addEventListener("click", function () {
+          if (instance) instance.SetFullscreen(1);
+          else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+        });
+      }
 
       var buildUrl = "Build";
       var config = {

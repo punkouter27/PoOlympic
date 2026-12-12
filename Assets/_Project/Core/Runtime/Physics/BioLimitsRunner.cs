@@ -4,7 +4,7 @@ using Mujoco;
 namespace PoOlympic
 {
     /// <summary>
-    /// Item #9 (Unity-Side Contract v5 Biomechanical Muscle &amp; Fatigue Engine):
+    /// Unity-side contract v5 biomechanical muscle &amp; fatigue engine.
     /// Exact C# lockstep port of <c>Training/poolympic/biomech.py</c>:
     ///   - Hill-type torque-velocity envelope: concentric available torque falls linearly from nominal cap at rest to
     ///     0 at <see cref="HillWMax"/>; eccentric braking retains full cap.

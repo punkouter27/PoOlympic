@@ -15,8 +15,6 @@ namespace PoOlympic.Editor
     public static class AthleteImport
     {
         public const string SourceRelative = "Training/assets/scene_matt.xml";
-        public const string MeetSourceRelative = "Training/assets/scene_meet8.xml";
-        public const string MeetLayoutRelative = "Training/assets/meet8_layout.json";
         public const string ModelsFolder = "Assets/_Project/RL_Models";
         public const string SceneRootName = "MuJoCoScene";
 

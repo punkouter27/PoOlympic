@@ -5,10 +5,10 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Item #5 (Cloth — PhysX-Free Verlet/XPBD Cloth &amp; Finish-Line Tape Ribbon):
+    /// PhysX-free Verlet cloth &amp; finish-line tape ribbon:
     ///   PhysXGuard explicitly forbids UnityEngine.Cloth. This lightweight, zero-PhysX, allocation-free Verlet cloth
     ///   solver runs purely on the render layer to simulate:
-    ///     - Multi-vertex rippling stadium flags driven by live <see cref="Weather"/> wind &amp; gusts
+    ///     - Multi-vertex rippling stadium flags (<see cref="RibbonMode.Flag"/>)
     ///     - A physical finish-line tape stretched across TrackRaceEvent lanes that drapes around the winning athlete's
     ///       MuJoCo torso position and snaps cleanly when crossed!
     /// Zero PhysX components, zero impact on MuJoCo parity, works on Desktop, Android, and WebGL.
@@ -112,8 +112,6 @@ namespace PoOlympic
             UpdateMesh();
             _mf.sharedMesh = _mesh;
         }
-
-        public void ResetRibbon() => InitializeGrid();
 
         void LateUpdate()
         {

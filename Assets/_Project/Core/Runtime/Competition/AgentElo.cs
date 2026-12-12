@@ -122,42 +122,6 @@ namespace PoOlympic
         public static IReadOnlyList<MatchRecord> History(int max = int.MaxValue) =>
             Data.matches.AsEnumerable().Reverse().Take(Math.Max(0, max)).ToList();
 
-        /// <summary>All known agents (roster + any recorded agents), ordered by Elo descending.</summary>
-        public static List<Entry> Leaderboard(IEnumerable<string> roster = null)
-        {
-            var rows = Data.agents.ToList();
-            if (roster != null)
-                foreach (var a in roster)
-                    if (!IsBye(a) && rows.All(r => r.agent != Id(a))) rows.Add(new AgentStats { agent = Id(a) });
-            return rows.Where(e => !IsBye(e.agent))
-                .OrderByDescending(e => e.elo)
-                .ThenByDescending(e => e.tournaments_won)
-                .ThenByDescending(e => e.wins)
-                .ThenBy(e => e.agent, StringComparer.OrdinalIgnoreCase)
-                .Select(View)
-                .ToList();
-        }
-
-        /// <summary>Update ratings after a decisive head-to-head match. Returns (winnerElo, loserElo, delta).</summary>
-        public static (float winnerElo, float loserElo, float delta) RecordMatch(string winner, string loser)
-        {
-            if (IsBye(winner) || IsBye(loser) || string.Equals(Id(winner), Id(loser), StringComparison.Ordinal))
-                return (GetElo(winner), GetElo(loser), 0f);
-
-            var w = Ensure(winner);
-            var l = Ensure(loser);
-            double wBefore = w.elo, lBefore = l.elo;
-            var (wa, lb, delta) = EloMath.HeadToHead(w.elo, l.elo, 1.0);
-            w.elo = wa; l.elo = lb;
-            w.wins++; l.losses++;
-            var record = NewRecord("head_to_head", 0, "");
-            record.entries.Add(new MatchEntry { agent = w.agent, place = 1, score = 1, score_delta = 1, elo_before = wBefore, elo_after = w.elo });
-            record.entries.Add(new MatchEntry { agent = l.agent, place = 2, score = 0, score_delta = -1, elo_before = lBefore, elo_after = l.elo });
-            ApplyMatchStats(record);
-            Commit();
-            return ((float)w.elo, (float)l.elo, (float)delta);
-        }
-
         /// <summary>
         /// Rate one finished event. entrants[i] scored points[i] (repeats of a character allowed); a character's mark
         /// is its best entrant. Every pair of characters is one game (win 1, tie ½, loss 0) at K / (characters − 1),

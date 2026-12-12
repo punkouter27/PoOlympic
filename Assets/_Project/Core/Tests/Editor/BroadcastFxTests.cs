@@ -91,6 +91,7 @@ namespace PoOlympic.Tests
         public void EventScenesCarryTheBroadcastFxLayer()
         {
             var current = EditorSceneManager.GetActiveScene().path;
+            var conf = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/RL_Models/confidence_model.json");
             try
             {
                 foreach (var path in Editor.EventScenes.EventScenePaths.Values.Distinct())
@@ -116,8 +117,10 @@ namespace PoOlympic.Tests
                         Assert.IsNotNull(r.GetComponent<AthleteTelemetry>(), $"{path}: {r.name} telemetry");
                         var look = r.GetComponent<FatigueLook>();
                         Assert.IsTrue(look != null && look.skins.Length > 0, $"{path}: {r.name} fatigue look");
-                        if (r.brain != null && File.Exists($"Assets/_Project/RL_Models/Brains/{r.brain.name}.critic.onnx"))
+                        bool calibrated = r.brain != null && BrainConfidence.Find(conf, r.brain.name) != null;
+                        if (calibrated && File.Exists($"Assets/_Project/RL_Models/Brains/{r.brain.name}.critic.onnx"))
                             Assert.IsNotNull(r.critic, $"{path}: {r.name} critic");
+                        if (!calibrated) Assert.IsTrue(r.critic == null, $"{path}: {r.name} uncalibrated critic wired");
                     }
                     // athlete light rig: any light in it is on the athletes' rendering layer only (the daylight look of
                     // 2026-12-06 removed the old Fill_* / Arena_* fills: the sky fills), and every athlete mesh carries it

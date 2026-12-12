@@ -234,7 +234,6 @@ namespace PoOlympic
         public static bool CurrentHeatScored { get; private set; }
         /// <summary>"GRANDMA +8 · KIM +3 · MATT -5 …": the rating changes of the event just finished ("" if unrated).</summary>
         public static string LastEloSummary { get; private set; } = "";
-        public static IReadOnlyList<string> Entrants => _entrants;
         /// <summary>Points of entrant 0-7 in the running event (its place in its own heat, 10-8-6-5-4-3-2-1).</summary>
         public static int PointsOf(int entrant) => _points[entrant];
         public static int HeatNumber => _heat + 1;

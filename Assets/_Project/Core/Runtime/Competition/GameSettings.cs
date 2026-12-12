@@ -6,7 +6,7 @@ namespace PoOlympic
     /// <summary>
     /// Player options (PlayerPrefs, per device), edited in the settings sheet of the HudAnchors frame (menu and every
     /// event). Defaults keep the earlier rulings: no camera shake (user, 2026-09-30: "fast movements hurt my eyes"),
-    /// no betting slip (user, 2026-09-29: "just play"), real-time heats. Nothing here touches ctrl or the physics
+    /// real-time heats. Nothing here touches ctrl or the physics
     /// step size: SimSpeed is Time.timeScale, so a slowed heat is the same simulation watched slower.
     /// </summary>
     public static class GameSettings
@@ -22,11 +22,8 @@ namespace PoOlympic
         static void Set(string key, float v) { Cache[key] = v; PlayerPrefs.SetFloat("poolympic.set." + key, v); Changed?.Invoke(); }
         static void Set(string key, bool v) => Set(key, v ? 1f : 0f);
 
-        // ---- audio: multipliers on ArenaAudio's own mix (the mixer snapshots keep doing the phase ducking)
+        // ---- audio: a multiplier on ArenaAudio's own mix (the mixer snapshots keep doing the phase ducking)
         public static float VolMaster { get => F("vol", 1f); set => Set("vol", Mathf.Clamp01(value)); }
-        public static float VolCrowd { get => F("volCrowd", 1f); set => Set("volCrowd", Mathf.Clamp01(value)); }
-        public static float VolSfx { get => F("volSfx", 1f); set => Set("volSfx", Mathf.Clamp01(value)); }
-        public static float VolAnnouncer { get => F("volPa", 1f); set => Set("volPa", Mathf.Clamp01(value)); }
 
         // ---- display (unified CameraFx toggle + fine-grained accessors)
         public static bool CameraFx
@@ -40,13 +37,13 @@ namespace PoOlympic
                 Set("focusBlur", value && !Application.isMobilePlatform);
             }
         }
-        public static float CameraShake { get => F("shake", 0f); set => Set("shake", Mathf.Clamp01(value)); }
         public static bool TensionZoom { get => B("tensionZoom", true); set => Set("tensionZoom", value); }
         public static bool FocusBlur { get => B("focusBlur", !Application.isMobilePlatform); set => Set("focusBlur", value); }
         public static bool ImpactMarks { get => B("marks", true); set => Set("marks", value); }
 
-        /// <summary>Draw the MuJoCo collision shapes and contact forces over the athletes (ColliderXray).</summary>
-        public static bool ColliderView { get => B("colliders", false); set => Set("colliders", value); }
+        /// <summary>Draw the MuJoCo collision shapes and contact forces over the athletes (ColliderXray). A developer
+        /// view: always off in release builds (a save from a development build cannot switch it on).</summary>
+        public static bool ColliderView { get => HudAnchors.DevTools && B("colliders", false); set => Set("colliders", value); }
 
         /// <summary>Phone vibration on body slams and cube hits, scaled by the contact force.</summary>
         public static bool Haptics { get => B("haptics", true); set => Set("haptics", value); }

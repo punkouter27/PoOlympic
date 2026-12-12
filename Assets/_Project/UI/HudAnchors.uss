@@ -7,10 +7,10 @@
     align-items: center;
     flex-shrink: 0;
 }
-.ha-bar-top { height: var(--po-btn); }
-.ha-bar-bottom { min-height: var(--po-chip); }
+.ha-bar--top { height: var(--po-btn); }
+.ha-bar--bottom { min-height: var(--po-chip); }
 .ha-side { flex-grow: 1; flex-basis: 0; flex-direction: row; align-items: center; min-width: 0; }
-.ha-side-right { justify-content: flex-end; }
+.ha-side--right { justify-content: flex-end; }
 .ha-bottom-centre { flex-grow: 1; flex-shrink: 1; flex-direction: row; align-items: center; min-width: 0; margin-left: var(--po-pad); margin-right: var(--po-pad); }
 
 /* TL: title chip */
@@ -56,8 +56,8 @@
     transition-duration: 0.14s;
     transition-timing-function: ease-out-cubic;
 }
-.ha-fps-mid { color: var(--po-gold); }
-.ha-fps-low { color: var(--po-red); }
+.ha-fps--mid { color: var(--po-gold); }
+.ha-fps--low { color: var(--po-red); }
 /* only while the debug readout is open: hidden, not removed (the top bar keeps its layout) */
 .ha-fps--off { visibility: hidden; }
 
@@ -86,13 +86,13 @@
 
 /* BL: debug button (a small bar chart = performance) */
 .ha-debug-btn { width: var(--po-chip); height: var(--po-chip); flex-direction: row; align-items: flex-end; padding-bottom: var(--po-gap); }
-.ha-dbg-bar { width: 9px; margin: 0 var(--po-s4); border-radius: var(--po-radius-s); background-color: var(--po-cyan); }
-.ha-debug-btn.ha-icon-btn--on > .ha-dbg-bar { background-color: var(--po-ink); }
+.ha-debug-bar { width: 9px; margin: 0 var(--po-s4); border-radius: var(--po-radius-s); background-color: var(--po-cyan); }
+.ha-debug-btn.ha-icon-btn--on > .ha-debug-bar { background-color: var(--po-ink); }
 /* collision shapes on (hold the button): gold bars */
-.ha-debug-btn--shapes > .ha-dbg-bar { background-color: var(--po-gold); }
-.ha-debug-btn--shapes.ha-icon-btn--on > .ha-dbg-bar { background-color: var(--po-ink); }
+.ha-debug-btn--shapes > .ha-debug-bar { background-color: var(--po-gold); }
+.ha-debug-btn--shapes.ha-icon-btn--on > .ha-debug-bar { background-color: var(--po-ink); }
 
-/* the one modal: a sheet docked above the bottom bar (thumb reach), tabs Actions | Settings | Close */
+/* the one modal: a sheet docked above the bottom bar (thumb reach), one page: the actions, then the settings chips */
 .ha-scrim {
     position: absolute; left: 0; right: 0; top: 0; bottom: 0;
     background-color: var(--po-shade-45);
@@ -121,31 +121,7 @@
     transition-timing-function: ease-out-cubic;
 }
 .ha-sheet--open { display: flex; opacity: 1; translate: 0 0; }
-.ha-sheet-head { flex-direction: row; margin-bottom: var(--po-pad-s); }
-.ha-tab {
-    flex-grow: 1;
-    flex-basis: 0;
-    height: var(--po-btn);
-    -unity-text-align: middle-center;
-    margin: 0 var(--po-s4);
-    padding: 0;
-    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
-    font-size: var(--po-text-m);
-    color: var(--po-soft);
-    background-color: var(--po-card);
-    border-width: 0;
-    border-radius: var(--po-radius);
-    transition-property: scale, opacity;
-    transition-duration: 0.12s;
-    transition-timing-function: ease-out-cubic;
-}
-.ha-tab:hover { background-color: var(--po-card-hover); scale: 1.015 1.015; }
-.ha-tab:active { scale: 0.97 0.97; }
-.ha-tab--on { color: var(--po-ink); background-color: var(--po-gold); }
-/* Close: neutral (green read as "go"), outlined so it still stands apart from the two tabs */
-.ha-tab-done { color: var(--po-fg); background-color: var(--po-panel); border-width: var(--po-line); border-color: var(--po-soft); }
-.ha-tab:disabled { opacity: 0.4; }
-/* Actions tab */
+/* actions */
 .ha-sheet-item {
     height: var(--po-btn);
     margin: var(--po-s4);
@@ -165,7 +141,9 @@
 }
 .ha-sheet-item:hover { background-color: var(--po-card-hover); scale: 1.01 1.01; }
 .ha-sheet-item:active { scale: 0.98 0.98; }
-/* Settings tab: 4 chips a row — caption over the value, tap = next value */
+/* settings, under the actions: 4 chips a row — caption over the value, tap = next value */
+.ha-set-box { margin-top: var(--po-pad-s); padding-top: var(--po-pad-s); border-top-width: var(--po-hair); border-top-color: var(--po-hairline); }
+.ha-sheet-body > .ha-set-box:first-child { margin-top: 0; padding-top: 0; border-top-width: 0; }
 .ha-set-row { flex-direction: row; }
 .ha-set {
     flex-grow: 1;
@@ -232,7 +210,7 @@
 .ha-debug--compact > .ha-debug-text { white-space: nowrap; text-overflow: ellipsis; }
 .ha-debug-tools { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; margin-top: var(--po-s4); }
 /* the developer switches (collision shapes, action log, readout off): small, cyan when on */
-.ha-dbg-toggle {
+.ha-debug-toggle {
     height: var(--po-chip);
     margin: var(--po-s4) 0 0 var(--po-pad-s);
     padding: 0 var(--po-s14);
@@ -246,9 +224,9 @@
     transition-duration: 0.12s;
     transition-timing-function: ease-out-cubic;
 }
-.ha-dbg-toggle:hover { scale: 1.02 1.02; }
-.ha-dbg-toggle:active { scale: 0.96 0.96; }
-.ha-dbg-toggle--on { color: var(--po-ink); background-color: var(--po-cyan); }
+.ha-debug-toggle:hover { scale: 1.02 1.02; }
+.ha-debug-toggle:active { scale: 0.96 0.96; }
+.ha-debug-toggle--on { color: var(--po-ink); background-color: var(--po-cyan); }
 
 /* Tab overlay: "Benchmark sim speed" (SimBenchmark), at the end of the toggle row (events only) */
 .ha-bench {

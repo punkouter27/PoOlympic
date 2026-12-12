@@ -44,12 +44,14 @@
 
 /* ---------- roster: tap a card = all 8 lanes ---------- */
 .roster { flex-direction: column; flex-shrink: 0; }   /* rows of roster slots (RosterGridView) */
+/* four roster cards share the row since KIM (2026-10-11): text stays at the 28 px minimum (PortraitLayoutTests), so the
+   cards get tight padding */
 .athlete-card {
     flex-grow: 1;
     flex-basis: 0;
     height: var(--po-btn);
     margin: 0;
-    padding: 0 var(--po-pad);
+    padding: 0 var(--po-s4);
     flex-direction: column;
     justify-content: center;
     align-items: stretch;
@@ -64,9 +66,6 @@
 }
 .athlete-card:hover { background-color: var(--po-card-hover); scale: 1.015 1.015; }
 .athlete-card:active { scale: 0.97 0.97; }
-/* four roster cards share the row since KIM (2026-10-11): text stays at the 28 px minimum (PortraitLayoutTests), so the
-   cards get tighter padding */
-.athlete-card { padding: 0 var(--po-s4); }
 .athlete-card--gap { margin-right: var(--po-pad); }
 .athlete-head { flex-direction: row; align-items: center; }
 .athlete-name { flex-grow: 1; flex-shrink: 1; min-width: 0; white-space: nowrap; overflow: hidden; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); font-size: var(--po-text-name); color: var(--po-gold); }

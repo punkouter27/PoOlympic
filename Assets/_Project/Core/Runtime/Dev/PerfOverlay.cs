@@ -17,7 +17,8 @@ namespace PoOlympic
     ///   line      one line (<see cref="Line"/>): fps · CPU / GPU frame ms (FrameTimingManager) · sim ms (physics +
     ///             brains: every MonoBehaviour FixedUpdate of the frame, bracketed in the player loop) · draw calls
     ///             (editor / dev builds) · Android thermal status + battery °C · quality tier. Shown by the HudAnchors
-    ///             debug readout; toggle: Tab / F3, a three-finger tap, or the frame's bottom-left debug button.
+    ///             debug readout; toggle (development builds and the editor only, HudAnchors.DevTools): Tab / F3, a
+    ///             three-finger tap, or the frame's bottom-left debug button.
     ///   log       editor / development builds only: one CSV row per second to
     ///             persistentDataPath/perf/&lt;scene&gt;_&lt;time&gt;.csv (the Android re-measure).
     ///   auto      on a phone (autoQuality): sustained throttling (thermal ≥ moderate, or fps under 90 % of the target
@@ -96,9 +97,9 @@ namespace PoOlympic
         public static void Toggle() { if (Instance != null) Instance.Visible = !Instance.Visible; }
 
         /// <summary>TAB (or F3) this frame: the debug readout's keyboard switch, also read by HudAnchors on screens
-        /// without a PerfOverlay (the main menu).</summary>
+        /// without a PerfOverlay (the main menu). Never in a release build (HudAnchors.DevTools).</summary>
         public static bool DebugKeyPressed =>
-            Keyboard.current != null && (Keyboard.current.tabKey.wasPressedThisFrame || Keyboard.current.f3Key.wasPressedThisFrame);
+            HudAnchors.DevTools && Keyboard.current != null && (Keyboard.current.tabKey.wasPressedThisFrame || Keyboard.current.f3Key.wasPressedThisFrame);
 
         // -------------------------------------------------------------------------------------- sim timing
         struct SimBegin { }
@@ -130,9 +131,12 @@ namespace PoOlympic
         // -------------------------------------------------------------------------------------- per frame
         void Update()
         {
-            if (DebugKeyPressed) Toggle();
-            var ts = Touchscreen.current;
-            if (ts != null && ts.touches.Count(t => t.press.isPressed) >= 3 && ts.touches.Any(t => t.press.wasPressedThisFrame)) Toggle();
+            if (HudAnchors.DevTools)                    // the readout's toggles: development builds and the editor only
+            {
+                if (DebugKeyPressed) Toggle();
+                var ts = Touchscreen.current;
+                if (ts != null && ts.touches.Count(t => t.press.isPressed) >= 3 && ts.touches.Any(t => t.press.wasPressedThisFrame)) Toggle();
+            }
 
             FrameTimingManager.CaptureFrameTimings();
             if (FrameTimingManager.GetLatestTimings(1, _timing) > 0)

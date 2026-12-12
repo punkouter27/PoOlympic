@@ -38,7 +38,6 @@ namespace PoOlympic.Editor
         const string MixerPath = "Assets/_Project/Environments/Audio/PoOlympicMix.mixer";
         const string LightingPath = "Assets/_Project/Data/Settings/StadiumLighting.lighting";
         const string ConfettiPrefab = BroadcastFx.FxPrefabs + "/Confetti.prefab";
-        public const float CubeCropU = 840f / 1280f;          // the video cube shows the centre 840 px of the board
 
         // ------------------------------------------------------------------------------------------------ menu
         [MenuItem("PoOlympic/Stadium/Upgrade showcase (all scenes)")]

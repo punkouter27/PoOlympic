@@ -3,7 +3,7 @@ using System;
 namespace PoOlympic
 {
     /// <summary>
-    /// Item #2 (Kinematic Safety Shield &amp; Quantization OOD Clamp):
+    /// Kinematic safety shield &amp; quantization OOD clamp.
     /// Deterministic, zero-allocation pre-step filter between ONNX policy outputs and <c>mjData-&gt;ctrl</c>.
     ///   - Replaces any NaN / Infinity with the safe previous control (or default joint pose).
     ///   - Clamps every actuator target strictly inside <c>[rangeLo, rangeHi]</c>.
@@ -20,13 +20,6 @@ namespace PoOlympic
         public KinematicSafetyShield(double maxDeltaPerTick = 0.0)
         {
             MaxDeltaPerTick = Math.Max(0.0, maxDeltaPerTick);
-        }
-
-        public void ResetStats()
-        {
-            NanSanitizedCount = 0;
-            ClampedCount = 0;
-            SlewLimitedCount = 0;
         }
 
         /// <summary>Sanitizes, clamps, and optionally rate-limits <paramref name="ctrl"/> in place.</summary>

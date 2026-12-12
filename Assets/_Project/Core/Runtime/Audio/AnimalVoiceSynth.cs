@@ -5,7 +5,7 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Item #17 (Advanced Procedural Bioacoustic Animal Sound Synthesizer for PoOlympics Agents):
+    /// Advanced procedural bioacoustic animal sound synthesizer for the PoOlympics agents.
     /// Physically inspired procedural animal vocalization engine assigning every agent a distinctive biological voice:
     ///   - MATT    → Lion / Red Stag   (subharmonic chest roar, low pharyngeal formants, powerful bellow)
     ///   - ZOMBIE  → Raven / Hyena     (AM-rattled harsh caw, turbulent glottal rasp, nasal cackle)

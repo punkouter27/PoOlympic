@@ -12,7 +12,7 @@ namespace PoOlympic.Tests
         [Test]
         public void FiredPoolCubeHitsAthleteThroughMuJoCo()
         {
-            EditorSceneManager.OpenScene(ParityHarness.TestbedScene, OpenSceneMode.Single);
+            EditorSceneManager.OpenScene(EventScenes.IronPedestalScene, OpenSceneMode.Single);
             foreach (var s in Object.FindObjectsByType<MjScene>(FindObjectsInactive.Include))
                 Object.DestroyImmediate(s.gameObject);
             var scene = MjScene.Instance;

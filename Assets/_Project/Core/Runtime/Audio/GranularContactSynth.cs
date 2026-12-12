@@ -4,11 +4,10 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Item #12 (MetaSounds Grain Player Equivalent — Real-Time Procedural Granular Audio Engine):
-    /// Lock-free, zero-GC procedural granular synthesizer driven directly by live MuJoCo physics:
-    ///   - Continuous surface-contact micro-grains (clay grit, metallic ring, glass squeak) modulated by
-    ///     <see cref="AthleteTelemetry.SlideSpeed"/> and <see cref="AthleteTelemetry.GroundWeights"/>.
-    ///   - Aerodynamic wind-gust bed modulated by <see cref="Weather.WindMps"/>.
+    /// Real-time procedural granular audio engine (a MetaSounds grain-player equivalent).
+    /// Lock-free, zero-GC procedural granular synthesizer driven directly by live MuJoCo physics: continuous
+    /// surface-contact micro-grains (clay grit, metallic ring, glass squeak) modulated by
+    /// <see cref="AthleteTelemetry.SlideSpeed"/> and <see cref="AthleteTelemetry.GroundWeights"/>.
     /// Uses <see cref="OnAudioFilterRead"/> on native targets and exposes deterministic <see cref="SynthesizeBlock"/>
     /// for offline baking / WebGL AudioClip playback and EditMode testing.
     /// </summary>
@@ -22,19 +21,13 @@ namespace PoOlympic
 
         volatile float _slideIntensity;
         volatile float _surfaceMode;      // 0 = Track (gravel/clay), 1 = Metal (ring), 2 = Glass (squeak)
-        volatile float _windIntensity;
-        volatile float _fatigueIntensity;
         volatile float _gain = 0.35f;
-
-        public float SlideIntensity => _slideIntensity;
-        public float WindIntensity => _windIntensity;
 
         // Audio-thread DSP state (no allocations)
         uint _rngState = 0x5EED1234u;
-        float _lpState, _bpState, _bpPrev;
+        float _lpState, _bpState;
         float _grainEnv, _grainPhase, _grainFreq = 320f;
         int _grainSamplesLeft;
-        float _windLp;
         int _sampleRate = 44100;
 
         void Awake()
@@ -52,7 +45,6 @@ namespace PoOlympic
         {
             float maxSlide = 0f;
             Surface bestSurface = Surface.Track;
-            float maxFatigue = 0f;
 
             var all = AthleteTelemetry.All;
             for (int i = 0; i < all.Count; i++)
@@ -64,23 +56,18 @@ namespace PoOlympic
                     maxSlide = t.SlideSpeed;
                     bestSurface = t.SlideSurface;
                 }
-                if (t.Fatigue > maxFatigue) maxFatigue = t.Fatigue;
             }
 
             _slideIntensity = Mathf.InverseLerp(slideFromMps, slideFullMps, maxSlide);
             _surfaceMode = (int)bestSurface;
-            _windIntensity = 0f;
-            _fatigueIntensity = Mathf.Clamp01(maxFatigue);
-            _gain = masterGain * GameSettings.VolMaster * GameSettings.VolSfx;
+            _gain = masterGain * GameSettings.VolMaster;
         }
 
         /// <summary>Sets modulation targets manually (useful for previewing or unit tests).</summary>
-        public void SetParameters(float slideIntensity, Surface surface, float windIntensity, float fatigueIntensity, float gain = 0.5f)
+        public void SetParameters(float slideIntensity, Surface surface, float gain = 0.5f)
         {
             _slideIntensity = Mathf.Clamp01(slideIntensity);
             _surfaceMode = (int)surface;
-            _windIntensity = Mathf.Clamp01(windIntensity);
-            _fatigueIntensity = Mathf.Clamp01(fatigueIntensity);
             _gain = Mathf.Clamp01(gain);
         }
 
@@ -94,9 +81,8 @@ namespace PoOlympic
         {
             if (buffer == null || buffer.Length == 0 || channels <= 0) return;
             float slide = _slideIntensity;
-            float wind = _windIntensity;
             float g = _gain;
-            if (g <= 1e-4f || (slide <= 1e-3f && wind <= 1e-3f))
+            if (g <= 1e-4f || slide <= 1e-3f)
             {
                 Array.Clear(buffer, 0, buffer.Length);
                 return;
@@ -109,50 +95,36 @@ namespace PoOlympic
             float centerHz = surf == 1 ? 1450f + 700f * slide : (surf == 2 ? 2400f + 900f * slide : 620f + 680f * slide);
             float fCoeff = Math.Min(0.45f, 2f * (float)Math.Sin(Math.PI * centerHz / sr));
             float qDamp = surf == 1 ? 0.14f : (surf == 2 ? 0.10f : 0.48f);
-            float windCut = Math.Min(0.25f, 2f * (float)Math.Sin(Math.PI * (180f + 520f * wind) / sr));
 
             int frames = buffer.Length / channels;
             for (int n = 0; n < frames; n++)
             {
                 float white = NextWhiteNoise();
 
-                // 1. Contact micro-grain generator (density & length scale with slip intensity)
-                float grainSample = 0f;
-                if (slide > 1e-3f)
+                // contact micro-grain generator (density & length scale with slip intensity)
+                if (_grainSamplesLeft <= 0)
                 {
-                    if (_grainSamplesLeft <= 0)
-                    {
-                        float grainMs = surf == 0 ? (6f + 16f * (1f - slide)) : (18f + 28f * (1f - slide));
-                        _grainSamplesLeft = Math.Max(32, (int)(sr * grainMs * 0.001f));
-                        _grainFreq = centerHz * (0.85f + 0.3f * NextUnit());
-                        _grainPhase = 0f;
-                        _grainEnv = 1f;
-                    }
-                    _grainSamplesLeft--;
-                    float env = _grainEnv;
-                    _grainEnv *= 0.996f;
-
-                    // State-variable bandpass filter for gritty clay / ringing steel / squeaky glass
-                    float exc = white * 0.65f + (surf > 0 ? (float)Math.Sin(_grainPhase) * 0.45f : 0f);
-                    _grainPhase += twoPi * _grainFreq / sr;
-                    if (_grainPhase > twoPi) _grainPhase -= twoPi;
-
-                    float hp = exc - _lpState - qDamp * _bpState;
-                    _bpState += fCoeff * hp;
-                    _lpState += fCoeff * _bpState;
-                    _bpPrev = _bpState;
-                    grainSample = Math.Clamp(_bpState * env * slide * 0.85f, -0.95f, 0.95f);
+                    float grainMs = surf == 0 ? (6f + 16f * (1f - slide)) : (18f + 28f * (1f - slide));
+                    _grainSamplesLeft = Math.Max(32, (int)(sr * grainMs * 0.001f));
+                    _grainFreq = centerHz * (0.85f + 0.3f * NextUnit());
+                    _grainPhase = 0f;
+                    _grainEnv = 1f;
                 }
+                _grainSamplesLeft--;
+                float env = _grainEnv;
+                _grainEnv *= 0.996f;
 
-                // 2. Aerodynamic wind-gust filtered noise bed
-                float windSample = 0f;
-                if (wind > 1e-3f)
-                {
-                    _windLp += windCut * (white - _windLp);
-                    windSample = _windLp * wind * 0.45f;
-                }
+                // State-variable bandpass filter for gritty clay / ringing steel / squeaky glass
+                float exc = white * 0.65f + (surf > 0 ? (float)Math.Sin(_grainPhase) * 0.45f : 0f);
+                _grainPhase += twoPi * _grainFreq / sr;
+                if (_grainPhase > twoPi) _grainPhase -= twoPi;
 
-                float mix = Math.Clamp((grainSample + windSample) * g, -0.95f, 0.95f);
+                float hp = exc - _lpState - qDamp * _bpState;
+                _bpState += fCoeff * hp;
+                _lpState += fCoeff * _bpState;
+                float grainSample = Math.Clamp(_bpState * env * slide * 0.85f, -0.95f, 0.95f);
+
+                float mix = Math.Clamp(grainSample * g, -0.95f, 0.95f);
                 int idx = n * channels;
                 for (int c = 0; c < channels; c++) buffer[idx + c] = mix;
             }

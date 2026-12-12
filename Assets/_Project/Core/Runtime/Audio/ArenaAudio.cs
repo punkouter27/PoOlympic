@@ -68,7 +68,7 @@ namespace PoOlympic
         public float characterVoiceCooldown = 1.6f;
         public float globalCharacterVoiceCooldown = 0.45f;
         [Range(0f, 1.5f)] public float characterVoiceVolume = 0.85f;
-        [Tooltip("Item #17: layer procedural bioacoustic animal vocalizations per agent (MATT=Lion/Stag, ZOMBIE=Raven/Hyena, GRANDMA=Songbird/Owl, KIM=Cheetah/Falcon).")]
+        [Tooltip("Layer procedural bioacoustic animal vocalizations per agent (MATT=Lion/Stag, ZOMBIE=Raven/Hyena, GRANDMA=Songbird/Owl, KIM=Cheetah/Falcon).")]
         public bool enableAnimalVoices = true;
         [Range(0f, 1f)] public float animalVoiceBlend = 0.65f;
 
@@ -88,9 +88,9 @@ namespace PoOlympic
         IBroadcastBoard B => board as IBroadcastBoard;
         // the player's volume settings on top of the scene's mix (GameSettings; the mixer snapshots still duck per phase)
         float Master => master * GameSettings.VolMaster;
-        float CrowdVol => Master * GameSettings.VolCrowd;
-        float SfxVol => Master * GameSettings.VolSfx;
-        float PaVol => Master * GameSettings.VolAnnouncer;
+        float CrowdVol => Master;
+        float SfxVol => Master;
+        float PaVol => Master;
         int _voice, _heat = -1;
         string _banner = "";
         BoardPhase _phase = BoardPhase.Ready;
@@ -253,14 +253,10 @@ namespace PoOlympic
             if (photo) Say(photoFinishLine, chime: true, ttl: 3f);
             Say(Line(winLines, w.name), chime: !photo, ttl: 5f);
             PlayCharacterVoice(w.runner, CharacterEmotion.Celebrate, photo ? 5 : 4, ignoreGlobalCooldown: true);
-            // Items #14 & #16: record rivalry ledger + trigger procedural crowd chant for the winner
+            // procedural crowd chant for the winner
             if (w.runner != null && w.runner.Contract != null)
             {
                 string winBody = w.runner.Contract.BodyName.ToUpperInvariant();
-                var runnerUp = rows.FirstOrDefault(r => r.place == 2);
-                string secondBody = runnerUp.runner != null && runnerUp.runner.Contract != null
-                    ? runnerUp.runner.Contract.BodyName.ToUpperInvariant() : "";
-                LocalRivalryCommentator.RecordResult(winBody, secondBody);
                 var chant = CharacterVoiceSynth.GetCrowdChant(winBody, 3);
                 if (chant != null) Stinger(chant, 0.35f);
             }
@@ -313,7 +309,7 @@ namespace PoOlympic
                 s_detached.spatialBlend = 0f;
                 s_detached.ignoreListenerPause = true;
             }
-            s_detached.PlayOneShot(clip, 0.85f * GameSettings.VolMaster * GameSettings.VolSfx);
+            s_detached.PlayOneShot(clip, 0.85f * GameSettings.VolMaster);
         }
 
         static AudioSource s_detached;
@@ -540,7 +536,7 @@ namespace PoOlympic
             var sfx = bank.GetSfxClip(id, emotion, lvl);
             if (sfx != null) Voice(sfx, pos, vol, 1f);
 
-            // Item #17 & #19: procedural bioacoustic animal vocalization scaled by live simulation telemetry
+            // procedural bioacoustic animal vocalization scaled by live simulation telemetry
             if (enableAnimalVoices && animalVoiceBlend > 0.01f)
             {
                 var callKind = emotion switch
@@ -552,10 +548,21 @@ namespace PoOlympic
                     _ => AnimalVoiceSynth.CallKind.EffortGrunt,
                 };
                 float tVal = tension != null ? tension.Tension : 0.25f;
-                var state = ContinuousPhysicsAudioModulator.BuildAthleteAudioState(runner, (lvl - 1) / 4f, tVal);
+                var state = BuildAthleteAudioState(runner, (lvl - 1) / 4f, tVal);
                 var animalClip = AnimalVoiceSynth.GetClip(id, callKind, state, variant);
                 if (animalClip != null) Voice(animalClip, pos, vol * animalVoiceBlend, Random(0.98f, 1.02f));
             }
+        }
+
+        /// <summary>A continuous bioacoustic state snapshot of one athlete (fatigue, speed, danger) for its animal call.</summary>
+        static AnimalVoiceSynth.SimAudioState BuildAthleteAudioState(PolicyRunner runner, float baseIntensity, float globalTension)
+        {
+            if (runner == null) return new AnimalVoiceSynth.SimAudioState(baseIntensity, 0f, 0f, globalTension);
+            var tel = runner.GetComponent<AthleteTelemetry>();
+            float fatigue = runner.BioLimits != null ? runner.BioLimits.PeakFatigue : (tel != null ? tel.Fatigue : 0f);
+            float speed = tel != null ? tel.SpeedMps : 0f;
+            float danger = tel != null && !float.IsNaN(tel.Confidence) ? Mathf.Clamp01(1f - tel.Confidence) : globalTension;
+            return new AnimalVoiceSynth.SimAudioState(baseIntensity, fatigue, speed, Mathf.Max(danger, globalTension * 0.6f));
         }
 
         void Voice(AudioClip clip, Vector3 at, float volume, float pitch)

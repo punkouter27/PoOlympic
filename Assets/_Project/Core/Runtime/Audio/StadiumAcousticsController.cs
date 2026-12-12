@@ -3,7 +3,7 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Item #13 (Geometry-Aware Camera-Adaptive Stadium Acoustics):
+    /// Geometry-aware, camera-adaptive stadium acoustics.
     /// Morphs listener occlusion/low-pass cutoff and stadium reverb depth dynamically as
     /// <see cref="BroadcastDirector"/> switches between distant wide bowl shots, intimate close-ups and
     /// enclosed venues.

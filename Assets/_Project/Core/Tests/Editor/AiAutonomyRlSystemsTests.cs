@@ -5,7 +5,7 @@ namespace PoOlympic.Tests
     /// <summary>
     /// Verification suite for the AI, Autonomy &amp; RL Systems:
     ///   1. Rule-Based Logic (KinematicSafetyShield)
-    ///   2. Budgeted critic inference (BroadcastUtilityScorer)
+    ///   2. Budgeted critic inference (CriticCadence)
     ///   3. Lightweight Memory (InstantReplay fp16)
     /// </summary>
     public class AiAutonomyRlSystemsTests
@@ -37,11 +37,11 @@ namespace PoOlympic.Tests
         }
 
         [Test]
-        public void BroadcastUtilityScorerBudgetsCriticInference()
+        public void CriticCadenceBudgetsCriticInference()
         {
-            Assert.AreEqual(1, BroadcastUtilityScorer.ComputeCriticStride(false, false, lastConfidence: 0.25f));
-            Assert.AreEqual(2, BroadcastUtilityScorer.ComputeCriticStride(true, false, lastConfidence: 0.90f));
-            Assert.AreEqual(10, BroadcastUtilityScorer.ComputeCriticStride(false, false, lastConfidence: 0.92f));
+            Assert.AreEqual(1, CriticCadence.Stride(false, false, lastConfidence: 0.25f));
+            Assert.AreEqual(2, CriticCadence.Stride(true, false, lastConfidence: 0.90f));
+            Assert.AreEqual(10, CriticCadence.Stride(false, false, lastConfidence: 0.92f));
         }
 
         [Test]

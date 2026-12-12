@@ -1,19 +1,14 @@
-using System;
-using System.Collections.Generic;
 using NUnit.Framework;
-using PoOlympic.Editor;
 using UnityEngine;
 
 namespace PoOlympic.Tests
 {
     /// <summary>
-    /// Verification suite for the 6-domain Plugins &amp; Features implementation:
-    ///   - Rendering: StadiumLightingDirector, PhotoFinishRecorder, instanced Xray shader
-    ///   - GPU/Compute: VerletClothRibbon (PhysX-free cloth + finish tape snap), WindFieldVisuals
-    ///   - Physics/Biomechanics: BioLimitsRunner (exact biomech.py parity), LiveOddsEngine
+    /// Verification suite for the Plugins &amp; Features implementation:
+    ///   - Rendering: StadiumLightingDirector, PhotoFinishRecorder
+    ///   - Cloth: VerletClothRibbon (PhysX-free cloth + finish tape snap)
+    ///   - Physics/Biomechanics: BioLimitsRunner (exact biomech.py parity)
     ///   - Audio: GranularContactSynth DSP, StadiumAcousticsController, CharacterVoiceSynth crowd chants
-    ///   - AI/ML: LocalRivalryCommentator &amp; AiCommentator OpenAI/local-LLM parser
-    ///   - Data/Asset Pipelines: TelemetryExporter, HighlightClipExporter
     /// </summary>
     public class PluginsAndFeaturesTests
     {
@@ -21,13 +16,11 @@ namespace PoOlympic.Tests
         public void StadiumLightingDirectorResolvesMoodsAndPalettes()
         {
             Assert.AreEqual(StadiumLightingDirector.LightingMood.CeremonyDim,
-                StadiumLightingDirector.ResolveMood(BoardPhase.Result, ceremonyActive: true, wetWeather: true, tensionLevel: 0.9f));
-            Assert.AreEqual(StadiumLightingDirector.LightingMood.OvercastRain,
-                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, wetWeather: true, tensionLevel: 0.4f));
+                StadiumLightingDirector.ResolveMood(BoardPhase.Result, ceremonyActive: true, tensionLevel: 0.9f));
             Assert.AreEqual(StadiumLightingDirector.LightingMood.NightFloodlight,
-                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, wetWeather: false, tensionLevel: 0.9f));
+                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, tensionLevel: 0.9f));
             Assert.AreEqual(StadiumLightingDirector.LightingMood.DayClear,
-                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, wetWeather: false, tensionLevel: 0.2f));
+                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, tensionLevel: 0.2f));
 
             var (_, _, _, ambDay) = StadiumLightingDirector.MoodPalette(StadiumLightingDirector.LightingMood.DayClear);
             var (_, _, _, ambCer) = StadiumLightingDirector.MoodPalette(StadiumLightingDirector.LightingMood.CeremonyDim);
@@ -35,13 +28,7 @@ namespace PoOlympic.Tests
         }
 
         [Test]
-        public void Exporters_PhotoFinishStripAndTelemetry()
-        {
-            PhotoFinishRecorderWritesSlicesWithoutError();
-            TelemetryExporterBookmarksPeakTensionAndEmitsJsonl();
-        }
-
-        void PhotoFinishRecorderWritesSlicesWithoutError()
+        public void PhotoFinishRecorderWritesSlicesWithoutError()
         {
             var go = new GameObject("pf_test");
             try
@@ -131,7 +118,7 @@ namespace PoOlympic.Tests
             {
                 go.AddComponent<AudioSource>();
                 var synth = go.AddComponent<GranularContactSynth>();
-                synth.SetParameters(slideIntensity: 0.8f, Surface.Metal, windIntensity: 0.6f, fatigueIntensity: 0.3f, gain: 0.5f);
+                synth.SetParameters(slideIntensity: 0.8f, Surface.Metal, gain: 0.5f);
                 var buf = new float[1024];
                 synth.SynthesizeBlock(buf, channels: 2, sampleRate: 44100);
                 float maxAbs = 0f;
@@ -158,52 +145,6 @@ namespace PoOlympic.Tests
             for (int i = 0; i < chant.Length; i++) peak = Mathf.Max(peak, Mathf.Abs(chant[i]));
             Assert.Greater(peak, 0.05f);
             Assert.LessOrEqual(peak, 1f);
-        }
-
-        [Test]
-        public void LocalRivalryCommentatorTracksRivalriesAndRewritesOffline()
-        {
-            LocalRivalryCommentator.ClearAll();
-            try
-            {
-                LocalRivalryCommentator.RecordResult("TEST_A", "TEST_B");
-                LocalRivalryCommentator.RecordResult("TEST_A", "TEST_B");
-                LocalRivalryCommentator.RecordResult("TEST_A", "TEST_C");
-                var (gw, mw) = LocalRivalryCommentator.GetHeadToHead("TEST_A", "TEST_B");
-                Assert.AreEqual(2, gw);
-                Assert.AreEqual(0, mw);
-                var (stAgent, stCount) = LocalRivalryCommentator.CurrentStreak();
-                Assert.AreEqual("TEST_A", stAgent);
-                Assert.AreEqual(3, stCount);
-
-                string line = LocalRivalryCommentator.Rewrite("TEST_A takes Event 1!", leader: "TEST_A", challenger: "TEST_B", leaderFatigue: 0.2f, isWin: true);
-                StringAssert.Contains("3 straight", line);
-                Assert.LessOrEqual(line.Length, LocalRivalryCommentator.MaxLineChars);
-            }
-            finally { LocalRivalryCommentator.ClearAll(); }
-        }
-
-        void TelemetryExporterBookmarksPeakTensionAndEmitsJsonl()
-        {
-            var go = new GameObject("telemetry_test");
-            try
-            {
-                var exp = go.AddComponent<TelemetryExporter>();
-                exp.BeginHeat("Event_Test");
-                exp.RecordSample(1.0f, 0.35f, 3.2f, 0.1f, 0, 0.45f, "MATT");
-                exp.RecordSample(2.5f, 0.92f, 4.1f, 0.4f, 2, 0.68f, "KIM");
-                exp.RecordSample(4.0f, 0.40f, 3.5f, 0.5f, 2, 0.80f, "KIM");
-
-                Assert.AreEqual(3, exp.SampleCount);
-                Assert.AreEqual(2.5f, exp.BestHighlight.peakTimeSeconds, 1e-4f);
-                Assert.AreEqual("KIM", exp.BestHighlight.featuredAthlete);
-
-                string jsonl = exp.BuildJsonl();
-                var lines = jsonl.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                Assert.AreEqual(4, lines.Length, "1 highlight header + 3 samples");
-                StringAssert.Contains("\"featuredAthlete\":\"KIM\"", lines[0]);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(go); }
         }
     }
 }

@@ -45,8 +45,6 @@ namespace PoOlympic
             if (r.athletePrefix.StartsWith("T") || contract.Contains("tong")) return "TONG";
             return "MATT";
         }
-
-        public static bool IsZombie(PolicyRunner r) => BodyOf(r) == "ZOMBIE";
     }
 
     /// <summary>
@@ -148,8 +146,6 @@ namespace PoOlympic
         string _leader = "", _pending = "";
         float _pendingSince, _lastLeadCall = -99f;
         public float LeadCooldown = 4f;                  // s between lead-change calls (neck-and-neck races flip often)
-        /// <summary>What the AI commentator is told about the heat (event, standings); asked only when a line is sent.</summary>
-        public Func<string> Context;
 
         public void Add(string line)
         {

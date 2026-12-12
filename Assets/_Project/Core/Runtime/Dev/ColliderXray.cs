@@ -5,7 +5,8 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Collision-shape view (player option GameSettings.ColliderView): the MuJoCo collision primitives of every moving body
+    /// Collision-shape view (developer option GameSettings.ColliderView, always off in release builds: its only
+    /// switches are the dev-only debug button and readout of HudAnchors): the MuJoCo collision primitives of every moving body
     /// (athletes, pool cubes), drawn through the skinned meshes straight from mjData (geom_xpos / geom_xmat and the
     /// model's geom sizes — the shapes the physics actually uses, not a copy of them). A geom turns from `rest` to
     /// `loaded` with the contact force on it; every contact above arrowMinN gets an arrow along its normal, as long as
@@ -31,7 +32,7 @@ namespace PoOlympic
         /// <summary>Shapes drawn last frame (tests, perf overlay).</summary>
         public int Drawn { get; private set; }
         public int TelemetryDrawn { get; private set; }
-        /// <summary>Instanced draw batches submitted last frame (Item #3: ~500 calls collapsed to ≤ 3).</summary>
+        /// <summary>Instanced draw batches submitted last frame (~500 calls collapsed to ≤ 3).</summary>
         public int InstancedBatches { get; private set; }
 
         const int Sphere = 2, Capsule = 3, Ellipsoid = 4, Cylinder = 5, Box = 6;       // mjtGeom

@@ -12,8 +12,8 @@ namespace PoOlympic
     /// Main menu (UI Toolkit, Assets/_Project/UI/MainMenu.uxml) — one viewport, nothing scrolls (UI consolidation
     /// 2026-09-29):
     ///   HudAnchors frame  TL LINEUP + the lineup / gauntlet status · TC FPS (debug readout open) · TR menu → the
-    ///                     bottom sheet (Actions: shuffle, alternate, demo · Settings; Escape closes it) · BL debug (dev
-    ///                     builds: Tab overlay); bottom centre: the last gauntlet / RUN ALL champion (one line) and the
+    ///                     bottom sheet (one page: Undo, Shuffle lineup, then the settings; Escape closes it) · BL debug
+    ///                     (dev builds: Tab overlay); demo mode starts on its own after IdleDemoSeconds; bottom centre: the last gauntlet / RUN ALL champion (one line) and the
     ///                     demo season (the game name and version are drawn by the web page)
     ///   series results    after a gauntlet / RUN ALL series (not demo): a modal card over the menu (MeetLineup.LastSeries)
     ///                     — every entrant ranked with points, event wins and rating before → after; OK or Escape
@@ -417,19 +417,15 @@ namespace PoOlympic
             return k > 0 ? $"W{k}" : k < 0 ? $"L{-k}" : "";
         }
 
-        /// <summary>The field before the last lineup change (Actions › Undo); null = nothing to undo.</summary>
+        /// <summary>The field before the last lineup change (menu sheet › Undo); null = nothing to undo.</summary>
         string[] _undo;
 
-        /// <summary>Sheet Actions: Undo, Shuffle, Alternate, and Demo mode.</summary>
+        /// <summary>Sheet actions: Undo (after a lineup change) and Shuffle.</summary>
         IEnumerable<(string, Action)> MenuItems()
         {
             if (_undo != null) yield return ("Undo last lineup change", UndoLineup);
             yield return ("Shuffle lineup", () =>
                 ChangeLineup(() => Array.Copy(EventCompetition.DrawParticipants(MeetLineup.Roster, new System.Random()), _entrants, _entrants.Length)));
-            if (MeetLineup.Roster.Length > 1)
-                yield return ("Alternate roster", () =>
-                    ChangeLineup(() => { for (int k = 0; k < _entrants.Length; k++) _entrants[k] = MeetLineup.Roster[k % MeetLineup.Roster.Length]; }));
-            yield return ("Start Demo mode", StartDemo);
         }
 
         /// <summary>Change the field, keeping the old one for Undo (nothing when the event's scene fixes the lineup).</summary>
@@ -464,7 +460,7 @@ namespace PoOlympic
 
         static bool FixedLineup(MenuEvent e) => e?.lineup != null && e.lineup.Length > 0 && (e.lineup.Length == 8 || e.lineup.Length == EventCompetition.HeatSize);
 
-        /// <summary>Direct one-tap lane cycling (instant feedback; Undo available in Menu › Actions).</summary>
+        /// <summary>Direct one-tap lane cycling (instant feedback; Undo in the menu sheet).</summary>
         void NextAthlete(int slot)
         {
             if (LineupFixed) return;
@@ -472,7 +468,7 @@ namespace PoOlympic
             ChangeLineup(() => _entrants[slot] = MeetLineup.Roster[(i + 1) % MeetLineup.Roster.Length]);
         }
 
-        /// <summary>Direct one-tap roster fill (fills all 8 lanes; Undo available in Menu › Actions).</summary>
+        /// <summary>Direct one-tap roster fill (fills all 8 lanes; Undo in the menu sheet).</summary>
         void FillAll(string athlete)
         {
             if (LineupFixed) return;

@@ -10,7 +10,7 @@ namespace PoOlympic.Editor
     /// <summary>
     /// The game in a browser: a WebGL player in Builds/WebGL, served from the Azure Static Web App
     /// "poolympic" (resource group PoOlympic) by scripts/publish_webgl.ps1 (GitHub release → workflow).
-    /// Menu Tools/PoOlympic/Build WebGL (browser), or headless:
+    /// Menu PoOlympic/WebGL/Build WebGL (browser), or headless:
     ///   Unity.exe -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod PoOlympic.Editor.WebGLBuild.Build
     /// The outcome is the "WEBGL BUILD RESULT:" log line (and the exit code in batch mode).
     ///
@@ -32,7 +32,7 @@ namespace PoOlympic.Editor
         const string OUTPUT = "Builds/WebGL";
         const string MUJOCO_WASM = "Assets/Plugins/WebGL/MuJoCo";
 
-        [MenuItem("Tools/PoOlympic/Build WebGL (browser)")]
+        [MenuItem("PoOlympic/WebGL/Build WebGL (browser)")]
         public static void Build()
         {
             if (EditorApplication.isPlaying) { Finish("Aborted — exit Play mode first", false); return; }

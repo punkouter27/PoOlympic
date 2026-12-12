@@ -124,10 +124,6 @@ namespace PoOlympic
             return CharacterVoiceSynth.GetOrCreateClip(id, emotion, variant, t);
         }
 
-        /// <summary>The cell for a normalized event magnitude in [0, 1] (<see cref="VoiceMatrix.Tier"/>).</summary>
-        public AudioClip GetClipForMagnitude(string characterId, CharacterEmotion emotion, int variant, float magnitude) =>
-            GetClip(characterId, emotion, variant, VoiceMatrix.Tier(magnitude));
-
         /// <summary>The athlete's recorded non-vocal effect for the cell, or null (SFX are never synthesized).</summary>
         public AudioClip GetSfxClip(string characterId, CharacterEmotion emotion, int tier)
         {

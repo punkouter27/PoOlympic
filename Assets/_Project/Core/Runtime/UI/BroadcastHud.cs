@@ -10,9 +10,11 @@ namespace PoOlympic
 {
     /// <summary>
     /// Broadcast HUD (UI Toolkit, 9:16): docked top/bottom layout so the gameplay viewport is never covered.
-    ///   top dock     HudAnchors frame (title, subtitle, clock, menu sheet) + collapsible standings (top 4 / all 8)
-    ///   bottom dock  story strip (on-camera athlete speed, balance, fatigue) + ticker / primary action
-    ///   match card   single event: clean single-view final standings, world record, photo-finish, heat bests, Replay & OK
+    ///   top dock     HudAnchors frame (title, one-line subtitle, clock + info / series / demo caption, menu sheet) +
+    ///                collapsible standings (top 4 / all 8; StatusBars are the one balance cue)
+    ///   bottom dock  story strip (on-camera athlete: speed, fatigue) + ticker / primary action
+    ///   match card   single event: the one post-race summary — final standings, world record, photo-finish, heat
+    ///                bests, Replay & OK (gauntlet / series heats: the medal rows in place, their lines on the ticker)
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class BroadcastHud : MonoBehaviour
@@ -23,7 +25,7 @@ namespace PoOlympic
         public int eventNumber;
         public string version = "";
         public StyleSheet style;
-        [Tooltip("Story strip + confidence column source (optional).")]
+        [Tooltip("Story strip + standings status bars source (optional).")]
         public TensionMeter tension;
         public ArenaAudio arenaAudio;
         [Tooltip("Stadium screens (optional): world records and winners flash on them.")]
@@ -32,6 +34,8 @@ namespace PoOlympic
         public int collapsedRows = 4;
         [Tooltip("Seconds the winner banner stays over the game at the result.")]
         public float winnerBannerSeconds = 2.5f;
+        [Tooltip("Seconds the WORLD RECORD banner follows the winner banner after a new record.")]
+        public float recordBannerSeconds = 3f;
 
         /// <summary>Tests / previews: a board that is not a scene component.</summary>
         public IBroadcastBoard BoardOverride { get; set; }
@@ -46,20 +50,19 @@ namespace PoOlympic
 
         readonly Commentary _pbp = new();
         HudAnchors _anchors;
-        VisualElement _root, _frame, _rowsBox, _dockTop, _hole, _dockBottom, _safeTop, _safeBottom, _resultBox;
+        VisualElement _root, _frame, _rowsBox, _dockTop, _hole, _dockBottom, _safeTop, _safeBottom;
         Button _primary;
         bool _expanded;
         BroadcastCamera _viewCam;
         Label _clock, _info, _banner, _ticker;
         List<(int place, string name, string result, bool bad, PolicyRunner runner)> _frozen;
-        readonly List<(VisualElement row, Label place, Label chip, Label name, Label badge, Label result, Label conf, Label expand)> _rows = new();
+        readonly List<(VisualElement row, Label place, Label chip, Label name, Label badge, Label result, Label expand)> _rows = new();
         readonly List<StatusBars> _gauges = new();
         readonly List<PolicyRunner> _rowRunner = new();
         VisualElement _story;
-        Label _storyChip, _storyName, _storyTag, _sSpeed, _sConf, _sTired;
+        Label _storyChip, _storyName, _storyTag, _sSpeed, _sTired;
         float _storyNext;
         BoardPhase _storyPhase;
-        Sparkline _storySpark;
         PolicyRunner _storyFor;
         BroadcastDirector _director;
         float _lastCall = -99f;
@@ -123,8 +126,6 @@ namespace PoOlympic
             var standings = Add(_dockTop, "bh-standings");
             _rowsBox = Add(standings, "bh-rows");
             standings.RegisterCallback<ClickEvent>(_ => ToggleStandings());
-            _resultBox = Add(standings, "bh-result");
-            _resultBox.style.display = DisplayStyle.None;
 
             BuildStory();
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -133,7 +134,7 @@ namespace PoOlympic
             _ticker = AddLabel(_anchors.BottomCentre, "bh-ticker", "");
             _primary = new Button(PrimaryAction) { text = "New heat" };
             _primary.AddToClassList("bh-btn-small");
-            _primary.AddToClassList("bh-btn-primary");
+            _primary.AddToClassList("bh-btn--primary");
             _primary.style.display = DisplayStyle.None;
             _anchors.BottomCentre.Add(_primary);
 
@@ -161,7 +162,6 @@ namespace PoOlympic
             if (MeetLineup.MenuAvailable)
                 yield return (MeetSeries.Active ? "Main menu (stops series)" : Gauntlet.Active ? "Main menu (ends gauntlet)" : "Main menu",
                     () => AskFirst("Yes, leave for the main menu", LeaveToMenu));
-            if (!DemoMode.Active) yield return ($"Speed: {GameSettings.SpeedLabel}", GameSettings.NextSpeed);
         }
 
         (string question, Action act)? _confirm;
@@ -171,7 +171,7 @@ namespace PoOlympic
             if (B != null && B.BoardState == BoardPhase.Live && !DemoMode.Active)
             {
                 _confirm = (question, act);
-                _anchors.ShowTab(HudAnchors.ActionsTab);
+                _anchors.OpenSheet(withSettings: false);
             }
             else act();
         }
@@ -312,14 +312,14 @@ namespace PoOlympic
             chip.text = body.Substring(0, 1);
             for (int i = 0; i < ChipClass.Length; i++) chip.EnableInClassList(ChipClass[i], body == MeetLineup.Roster[i]);
         }
-        static readonly string[] ChipClass = Array.ConvertAll(MeetLineup.Roster, a => "bh-chip-" + a.ToLowerInvariant());
+        static readonly string[] ChipClass = Array.ConvertAll(MeetLineup.Roster, a => "bh-chip--" + a.ToLowerInvariant());
 
         void LateUpdate()
         {
             if (_frame == null) return;
             HandleHotkeys();
             if (Paused && _resultSince > 0f) _resultSince += Time.unscaledDeltaTime;
-            _frame.EnableInClassList("bh-demo", DemoMode.Active);
+            _frame.EnableInClassList("bh-frame--demo", DemoMode.Active);
             _anchors.Tick();
             FitToScreen();
             if (_replay.Playing && !_replay.Step()) StopReplay();
@@ -335,11 +335,11 @@ namespace PoOlympic
             if (kb.escapeKey.wasPressedThisFrame)
             {
                 if (_anchors.SheetOpen) _anchors.CloseSheet();
-                else _anchors.ShowTab(HudAnchors.ActionsTab);
+                else _anchors.OpenSheet();
                 return;
             }
-            if (kb.f2Key.wasPressedThisFrame) { BroadcastDirector.CycleCameraMode(); return; }
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (kb.f2Key.wasPressedThisFrame) { BroadcastDirector.CycleCameraMode(); return; }
             if (kb.f4Key.wasPressedThisFrame)
             {
                 var who = _storyFor != null ? _storyFor : Director != null ? Director.Subject : null;
@@ -353,7 +353,10 @@ namespace PoOlympic
                 else TogglePause();
                 return;
             }
-            if (kb.rKey.wasPressedThisFrame) { Restart(); return; }
+            // R = the sheet's New heat: a live heat asks first ("Yes, restart the heat")
+            if (kb.rKey.wasPressedThisFrame) { AskFirst("Yes, restart the heat", Restart); return; }
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            // F2 free camera (dev): WASD / arrows pan it
             if (BroadcastDirector.Mode == BroadcastDirector.CameraMode.Free)
             {
                 Vector3 pan = Vector3.zero;
@@ -363,6 +366,7 @@ namespace PoOlympic
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) pan.x += 1f;
                 if (pan.sqrMagnitude > 0f) BroadcastDirector.AddFreeOffset(pan.normalized * (6f * Time.unscaledDeltaTime));
             }
+#endif
         }
 
         public void Refresh()
@@ -379,14 +383,18 @@ namespace PoOlympic
             bool result = stageDone || b.BoardState == BoardPhase.Result;
             if (!held)
             {
-                string seriesPrefix = MeetSeries.Active ? MeetSeries.Caption + "\n" : "";
-                _anchors.Sub.text = (DemoMode.Active ? $"DEMO · tap to exit · {DemoMode.Theme}\n" : seriesPrefix) +
-                                    (GameSettings.SimSpeed != 1f ? $"{GameSettings.SpeedLabel} · " : "") +
+                // the title chip's subtitle stays one line (the top bar has a fixed height): the series / demo
+                // caption takes the clock's info line instead
+                _anchors.Sub.text = (GameSettings.SimSpeed != 1f ? $"{GameSettings.SpeedLabel} · " : "") +
                                     $"{subtitle.Replace("Event ", "E")} · {b.SubtitleExtra}";
                 _clock.text = b.ClockLine;
-                _info.text = b.InfoLine;
+                _info.text = DemoMode.Active ? $"DEMO · tap to exit · {DemoMode.Theme}"
+                           : MeetSeries.Active ? MeetSeries.Caption
+                           : b.InfoLine;
             }
-            _banner.text = Paused ? "PAUSED" : _replay.Playing ? "" : (result && Time.unscaledTime - _resultSince > winnerBannerSeconds) ? "" : b.Banner;
+            float since = Time.unscaledTime - _resultSince;
+            _banner.text = Paused ? "PAUSED" : _replay.Playing ? "" : !result || since <= winnerBannerSeconds ? b.Banner
+                         : _recordHolder != null && since <= winnerBannerSeconds + recordBannerSeconds ? "WORLD RECORD" : "";
             _banner.EnableInClassList("bh-banner--on", !string.IsNullOrEmpty(_banner.text));
             if (_replay.Playing) _anchors.Sub.text = $"REPLAY {InstantReplay.Speed:0.#}× · tap to skip";
             var lead = rows.Count > 0 ? rows[0].runner : null;
@@ -395,14 +403,13 @@ namespace PoOlympic
             _ticker.text = string.Join("\n", _pbp.Lines.AsEnumerable().Reverse().Take(2));
 
             if (b.BoardState == BoardPhase.Result && _settledHeat != b.Heat) Settle(b, rows);
-            _resultBox.style.display = result && _settledHeat == b.Heat ? DisplayStyle.Flex : DisplayStyle.None;
             DrawRows(rows, result);
             if (!held) UpdateStory(b, rows);
 
             if (_matchOver && held && (_podium == null || !_podium.Busy)) _match.style.display = DisplayStyle.Flex;
             if (_matchOver && _replay.Playing) _match.style.display = DisplayStyle.None;
             bool card = _match.resolvedStyle.display == DisplayStyle.Flex;
-            _frame.EnableInClassList("bh-card-open", card);
+            _frame.EnableInClassList("bh-frame--card-open", card);
 
             _replayButton?.SetEnabled(CanReplay);
             _primary.style.display = result && !card ? DisplayStyle.Flex : DisplayStyle.None;
@@ -428,7 +435,6 @@ namespace PoOlympic
             _heatSeen = b.Heat;
             _recordHolder = null;
             _heatTopSpeed = 0f;
-            _resultBox.Clear();
             if (HeatPlayed) { b.HoldStart = true; return; }
             _replay.Clear();
             if (Director != null) { Director.FocusLock = null; Director.UserOrbitDeg = 0f; }
@@ -470,11 +476,9 @@ namespace PoOlympic
                 _rowRunner.Add(null);
                 row.RegisterCallback<ClickEvent>(e => { ToggleLock(_rowRunner[index]); e.StopPropagation(); });
                 var badge = AddLabel(row, "bh-c-badge", "");
-                var conf = AddLabel(row, "bh-conf-pct", "");
-                var expand = AddLabel(row, "bh-c-odds", "");
-                expand.AddToClassList("bh-expand");
+                var expand = AddLabel(row, "bh-c-expand", "");
                 expand.RegisterCallback<ClickEvent>(e => { ToggleStandings(); e.StopPropagation(); });
-                _rows.Add((row, place, chip, name, badge, res, conf, expand));
+                _rows.Add((row, place, chip, name, badge, res, expand));
             }
             string hint = all.Count <= Mathf.Max(1, collapsedRows) ? "" : (_expanded ? "▲" : $"{all.Count} ▼");
             string[] medal = { "gold", "silver", "bronze" };
@@ -491,7 +495,7 @@ namespace PoOlympic
                 ui.result.text = r.result;
                 bool wr = result && r.runner != null && r.runner == _recordHolder;
                 ui.badge.text = wr ? "WR" : "";
-                ui.badge.EnableInClassList("bh-badge-wr", wr);
+                ui.badge.EnableInClassList("bh-c-badge--wr", wr);
                 ui.badge.style.display = wr ? DisplayStyle.Flex : DisplayStyle.None;
                 ui.expand.text = i == rows.Count - 1 ? hint : "";
                 var tel = Telemetry(r.runner);
@@ -500,14 +504,10 @@ namespace PoOlympic
                 _gauges[i].style.visibility = live ? Visibility.Visible : Visibility.Hidden;
                 if (live) _gauges[i].Set(tension != null && tension.Danger.TryGetValue(r.runner, out var dz) ? 1f - dz
                                          : Mathf.InverseLerp(-0.05f, 0.10f, float.IsNaN(tel.BalanceMarginSmooth) ? 0.10f : tel.BalanceMarginSmooth), tel.Effort, tel.Fatigue);
-                ui.row.EnableInClassList("bh-row-lock", Director != null && r.runner != null && Director.FocusLock == r.runner);
-                bool hasConf = tel != null && !float.IsNaN(tel.Confidence) && !r.bad && tel.Confidence < 0.9f;
-                ui.conf.text = hasConf ? $"{tel.Confidence * 100f:0}%" : r.bad ? "—" : "";
-                ui.conf.style.color = hasConf ? Sparkline.ColorOf(tel.Confidence) : Sparkline.Muted;
-                ui.row.EnableInClassList("bh-row-hot", tension != null && tension.Hot == r.runner && tension.HotDanger >= TensionMeter.HotThreshold && !r.bad);
-                ui.row.EnableInClassList("bh-row-bad", r.bad);
-                ui.row.EnableInClassList("bh-row-first", r.place == 1 && !result);
-                for (int m = 0; m < 3; m++) ui.row.EnableInClassList("bh-row-" + medal[m], result && r.place == m + 1);
+                ui.row.EnableInClassList("bh-row--lock", Director != null && r.runner != null && Director.FocusLock == r.runner);
+                ui.row.EnableInClassList("bh-row--bad", r.bad);
+                ui.row.EnableInClassList("bh-row--first", r.place == 1 && !result);
+                for (int m = 0; m < 3; m++) ui.row.EnableInClassList("bh-row--" + medal[m], result && r.place == m + 1);
             }
         }
 
@@ -515,11 +515,9 @@ namespace PoOlympic
         {
             _settledHeat = b.Heat;
             _resultSince = Time.unscaledTime;
-            _resultBox.Clear();
             var winner = rows.FirstOrDefault(r => r.place == 1);
             ActionLog.EndHeat(eventNumber, b.Heat, rows);
             if (eventNumber > 0) WorldRecords(b, winner);
-            HeatBests(rows, _resultBox);
             bool hasWinner = b.TryWinningMark(out _, out _, out _);
             if (winner.name != null) _pbp.Add(hasWinner ? $"{winner.name} wins — {winner.result}" : $"No finisher — {winner.name} places first ({winner.result})");
             if (winner.name != null && screens != null) screens.Banner(hasWinner ? $"{winner.name} WINS" : "NO FINISHER", 4f);
@@ -527,17 +525,18 @@ namespace PoOlympic
             {
                 EventCompetition.ScoreHeat(rows.Select(r => (r.name, r.place)));
                 _frozen = rows;
-                AddLabel(_resultBox, "bh-card-good", MeetSeries.HeatSummary()).style.whiteSpace = WhiteSpace.Normal;
+                // the heat's line and the series table on the ticker (no match card between series heats; the Elo
+                // changes are on the series results card at the end)
+                foreach (var line in MeetSeries.HeatSummary().Split('\n').Where(l => !l.StartsWith("ELO "))) _pbp.Add(line);
             }
             else if (Gauntlet.Active && !Gauntlet.CurrentHeatPlayed)
             {
                 Gauntlet.Award(rows.Select(r => (r.name, r.place)));
                 _frozen = rows;
-                AddLabel(_resultBox, "bh-card-line", $"GAUNTLET {Gauntlet.Index + 1}/{Gauntlet.Events.Length} · " +
+                // the gauntlet's table (no match card between its events): on the ticker
+                _pbp.Add($"GAUNTLET {Gauntlet.Index + 1}/{Gauntlet.Events.Length} · " +
                     string.Join(" · ", Gauntlet.Table().Take(4).Select(t => $"{t.lane} {t.points}")));
-                if (DemoMode.Active && DemoElo.RecordHeat(DemoElo.CurrentKey, rows.Select(r => (Odds.BodyOf(r.runner), r.place)).ToList()).Count > 0)
-                    AddLabel(_resultBox, "bh-card-line", "ELO " + DemoElo.LastSummary).style.whiteSpace = WhiteSpace.Normal;
-                if (DemoMode.Active && DemoSeason.Summary().Length > 0) AddLabel(_resultBox, "bh-card-line", DemoSeason.Summary());
+                if (DemoMode.Active) DemoElo.RecordHeat(DemoElo.CurrentKey, rows.Select(r => (Odds.BodyOf(r.runner), r.place)).ToList());
             }
             else if (EventCompetition.Active && !EventCompetition.CurrentHeatScored)
             {
@@ -553,7 +552,8 @@ namespace PoOlympic
             _podium = FindAnyObjectByType<PodiumCeremony>();
         }
 
-        /// <summary>Single-view post-race card: all 8 places, world record, photo-finish strip, heat bests, Replay + OK.</summary>
+        /// <summary>The one post-race summary (single event): all 8 places, world record, photo-finish strip, heat
+        /// bests, Replay + OK.</summary>
         void BuildMatch(IBroadcastBoard b, List<(int place, string name, string result, bool bad, PolicyRunner runner)> rows)
         {
             _match.Clear();
@@ -569,8 +569,8 @@ namespace PoOlympic
                 Chip(AddLabel(row, "bh-c-chip", ""), r.runner);
                 AddLabel(row, "bh-c-name", r.name);
                 AddLabel(row, "bh-c-result", r.result);
-                if (r.place >= 1 && r.place <= 3) row.AddToClassList("bh-row-" + medal[r.place - 1]);
-                row.EnableInClassList("bh-row-bad", r.bad);
+                if (r.place >= 1 && r.place <= 3) row.AddToClassList("bh-row--" + medal[r.place - 1]);
+                row.EnableInClassList("bh-row--bad", r.bad);
             }
             if (eventNumber > 0 && Records.TryGet(eventNumber, out _, out var record))
                 AddLabel(body, _recordHolder != null ? "bh-card-good" : "bh-card-line",
@@ -590,7 +590,7 @@ namespace PoOlympic
             var bar = Add(_match, "bh-match-bar");
             _replayButton = Button(bar, "Replay", StartReplay, "bh-btn-small");
             _replayButton.SetEnabled(CanReplay);
-            Button(bar, "OK", LeaveMatch, "bh-btn-small").AddToClassList("bh-btn-primary");
+            Button(bar, "OK", LeaveMatch, "bh-btn-small").AddToClassList("bh-btn--primary");
         }
 
         AthleteTelemetry Telemetry(PolicyRunner r) =>
@@ -598,18 +598,13 @@ namespace PoOlympic
 
         static string Body(PolicyRunner r) => Odds.BodyOf(r);
 
+        /// <summary>Submits the winning mark. A new world record: the WR badge on the winner's row, the WORLD RECORD banner
+        /// after the winner's (pulsing), the ticker, the arena sound, the stadium screens and the camera pulse; the match
+        /// card then leads its record line with NEW WORLD RECORD.</summary>
         void WorldRecords(IBroadcastBoard b, (int place, string name, string result, bool bad, PolicyRunner runner) winner)
         {
-            var line = Add(_resultBox, "bh-wr");
-            AddLabel(line, "bh-wr-title", "WR");
-            int rank = 0;
-            bool has = b.TryWinningMark(out var v, out var lower, out var text);
-            if (has) rank = Records.Submit(eventNumber, v, lower, text, winner.name ?? "", Body(winner.runner), b.Heat + 1);
-            var top = Records.Top(eventNumber);
-            string holder = top.Count == 0 ? "" : Records.Holder(top[0]) + (string.IsNullOrEmpty(top[0].body) ? "" : $" · {top[0].body}");
-            AddLabel(line, "bh-wr-mark", top.Count == 0 ? "no mark yet" : top[0].mark);
-            AddLabel(line, "bh-wr-who", holder);
-            var tag = AddLabel(line, "bh-wr-tag", rank == 1 ? "NEW RECORD!" : rank > 1 ? $"#{rank} ALL-TIME" : "");
+            if (!b.TryWinningMark(out var v, out var lower, out var text)) return;
+            int rank = Records.Submit(eventNumber, v, lower, text, winner.name ?? "", Body(winner.runner), b.Heat + 1);
             if (rank == 1)
             {
                 _recordHolder = winner.runner;
@@ -617,10 +612,9 @@ namespace PoOlympic
                 if (arenaAudio != null) arenaAudio.NewRecord();
                 if (screens != null) screens.Banner("WORLD RECORD", 7f);
                 if (Director != null) Director.Pulse();
-                if (isActiveAndEnabled && Application.isPlaying) StartCoroutine(PulseScale(tag, 1.08f, 0.35f, 6));
+                if (isActiveAndEnabled && Application.isPlaying) StartCoroutine(PulseScale(_banner, 1.08f, 0.35f, 6, winnerBannerSeconds));
             }
             else if (rank > 1) _pbp.Add($"{winner.name} goes #{rank} on the all-time list");
-            if (isActiveAndEnabled && Application.isPlaying) StartCoroutine(FadeOpacity(line, 0f, 1f, 0.45f, 0.25f));
         }
 
         void HeatBests(List<(int place, string name, string result, bool bad, PolicyRunner runner)> rows, VisualElement into)
@@ -648,11 +642,6 @@ namespace PoOlympic
             Add(_story, "bh-story-gap");
             _sSpeed = AddLabel(_story, "bh-story-val", "—");
             _sTired = AddLabel(_story, "bh-story-val", "");
-            var conf = Add(_story, "bh-story-conf");
-            _sConf = AddLabel(conf, "bh-story-val", "—");
-            _storySpark = new Sparkline { capacity = 60 };
-            _storySpark.AddToClassList("bh-story-spark");
-            conf.Add(_storySpark);
             _story.style.visibility = Visibility.Hidden;
         }
 
@@ -691,14 +680,10 @@ namespace PoOlympic
                     _storyName.tooltip = Body(who);
                     string rec = t.RecoveryStage;
                     _storyTag.text = !string.IsNullOrEmpty(rec) ? rec : tag;
-                    _storyTag.EnableInClassList("bh-story-tag-hot", tag == "WOBBLING" || !string.IsNullOrEmpty(rec));
+                    _storyTag.EnableInClassList("bh-story-tag--hot", tag == "WOBBLING" || !string.IsNullOrEmpty(rec));
                     _sSpeed.text = $"{t.SpeedMps:0.0} m/s";
                     _sTired.text = t.Fatigue >= 0.2f ? $"tired {t.Fatigue * 100f:0}%" : "";
-                    _sTired.style.color = Sparkline.ColorOf(1f - t.Fatigue);
-                    bool hasConf = !float.IsNaN(t.Confidence);
-                    _sConf.text = hasConf ? $"balance {t.Confidence * 100f:0}%" : "—";
-                    _sConf.style.color = hasConf ? Sparkline.ColorOf(t.Confidence) : Sparkline.Muted;
-                    _storySpark.SetValues(t.ConfidenceHistory);
+                    _sTired.style.color = StatusBars.ColorOf(1f - t.Fatigue);
                 }
             }
 
@@ -730,9 +715,10 @@ namespace PoOlympic
             el.style.opacity = to;
         }
 
-        static IEnumerator PulseScale(VisualElement el, float peak, float halfPeriod, int cycles)
+        static IEnumerator PulseScale(VisualElement el, float peak, float halfPeriod, int cycles, float delay)
         {
             if (el == null) yield break;
+            if (delay > 0f) yield return new WaitForSecondsRealtime(delay);
             for (int c = 0; c < cycles; c++)
             {
                 float a = (c % 2 == 0) ? 1f : peak;

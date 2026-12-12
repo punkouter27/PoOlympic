@@ -213,16 +213,14 @@ namespace PoOlympic.Tests
             AssertClean($"{phone} menu (records + gauntlet)", Audit());
             Assert.IsTrue(HudLayoutAudit.Shown(wrLine), $"{phone}: the record line hides with the top 5 (it toggles them back)");
 
-            Call(menu.Anchors, "ToggleSheet");                      // TR button: the bottom sheet, Actions tab
+            Call(menu.Anchors, "ToggleSheet");                      // TR button: the bottom sheet — one page, actions then settings
             Layout(doc);
             Assert.IsTrue(menu.Anchors.SheetOpen);
-            AssertClean($"{phone} menu (sheet: actions)", Audit());
+            AssertClean($"{phone} menu (sheet)", Audit());
             AssertSheet($"{phone} menu", menu.Anchors, root, bounds);
-
-            menu.Anchors.ShowTab(HudAnchors.SettingsTab);           // every option on one page
-            Layout(doc);
-            AssertClean($"{phone} menu (sheet: settings)", Audit());
-            AssertSheet($"{phone} menu", menu.Anchors, root, bounds);
+            var actions = root.Query<Button>(className: "ha-sheet-item").ToList().Select(b => b.text).ToList();
+            CollectionAssert.Contains(actions, "Shuffle lineup", $"{phone}: no Shuffle in the sheet");
+            CollectionAssert.IsSubsetOf(actions, new[] { "Undo last lineup change", "Shuffle lineup" }, $"{phone}: menu sheet actions");
             // 4 core player options on desktop (+ Haptics on mobile)
             var chips = root.Query<Button>(className: "ha-set").ToList();
             Assert.AreEqual(4 + (Application.isMobilePlatform ? 1 : 0), chips.Count, $"{phone}: settings chips");
@@ -369,7 +367,10 @@ namespace PoOlympic.Tests
             }
             // the result is shown in place: no overlay card, the primary action in the bottom bar
             Assert.IsNull(hud.Frame.Q(className: "bh-card"), "result card overlay is back");
-            var primary = hud.Anchors.BottomCentre.Q<Button>(className: "bh-btn-primary");
+            var primary = hud.Anchors.BottomCentre.Q<Button>(className: "bh-btn--primary");
+            // one post-race summary (the match card): no result box under the standings, no confidence column
+            Assert.IsNull(hud.Frame.Q(className: "bh-result"), "the result box under the standings is back");
+            Assert.IsNull(hud.Frame.Q(className: "bh-conf-pct"), "the per-row confidence % is back (StatusBars are the balance cue)");
             Assert.IsTrue(HudLayoutAudit.Shown(primary), "no primary action at the result");
             Assert.GreaterOrEqual(primary.resolvedStyle.height, MinTopButton);
 
@@ -388,16 +389,15 @@ namespace PoOlympic.Tests
             AssertClean($"{phone} HUD match card", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
             Assert.IsNotNull(match.Query<Button>().ToList().FirstOrDefault(b => b.text == "Replay"), "no Replay on the match card");
 
-            Call(hud.Anchors, "ToggleSheet");                       // the one sheet comes up over the card
+            Call(hud.Anchors, "ToggleSheet");                       // the one sheet (actions, then settings) comes up over the card
             Settle(hud, doc);
-            AssertClean($"{phone} HUD sheet: actions", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
+            AssertClean($"{phone} HUD sheet", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
             AssertSheet($"{phone} HUD", hud.Anchors, hud.Frame, bounds);
             var scrim = hud.Frame.Q(className: "ha-scrim");
             Assert.Greater(hud.Frame.IndexOf(scrim), hud.Frame.IndexOf(match), $"{phone}: the scrim is under the match card");
-            hud.Anchors.ShowTab(HudAnchors.SettingsTab);
-            Settle(hud, doc);
-            AssertClean($"{phone} HUD sheet: settings", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
-            AssertSheet($"{phone} HUD", hud.Anchors, hud.Frame, bounds);
+            Assert.Greater(hud.Frame.Query<Button>(className: "ha-set").ToList().Count, 0, $"{phone}: no settings on the sheet's one page");
+            Assert.IsFalse(hud.Frame.Query<Button>(className: "ha-sheet-item").ToList().Any(b => b.text.StartsWith("Speed")),
+                           $"{phone}: Speed is back among the actions (it is a settings chip)");
         }
 
         // ------------------------------------------------------------------------------------------ debug readout

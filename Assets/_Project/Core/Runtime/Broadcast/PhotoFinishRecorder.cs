@@ -4,30 +4,20 @@ using UnityEngine;
 namespace PoOlympic
 {
     /// <summary>
-    /// Item #4 (URP Surface Wetness &amp; Olympic Slit-Scan Photo-Finish):
-    ///   1. Wetness: smoothly elevates smoothness/specular sheen on track and venue renderers when <see cref="Weather.Wet"/>
-    ///      is active, using a MaterialPropertyBlock (no material duplication).
-    ///   2. Photo-Finish Slit-Scan: during close finishes in <see cref="TrackRaceEvent"/>, records a horizontal time-slice
-    ///      diagram of athlete lane positions across the finish line into a crisp <see cref="Texture2D"/> strip so
-    ///      <see cref="BroadcastHud"/> / <see cref="ScreenFeed"/> can display an authentic millisecond finish strip.
+    /// Olympic slit-scan photo finish: during close finishes in <see cref="TrackRaceEvent"/>, records a horizontal
+    /// time-slice diagram of athlete lane positions across the finish line into a crisp <see cref="Texture2D"/> strip so
+    /// <see cref="BroadcastHud"/> / <see cref="ScreenFeed"/> can display an authentic millisecond finish strip.
     /// Render-only; never touches physics.
     /// </summary>
     [DefaultExecutionOrder(175)]
     public sealed class PhotoFinishRecorder : MonoBehaviour
     {
         public TrackRaceEvent race;
-        [Tooltip("Optional venue/track renderers whose specular sheen responds to Weather.Wet.")]
-        public Renderer[] wetSurfaces;
-        [Range(0f, 1f)] public float wetSmoothnessBoost = 0.42f;
-        public Color wetAlbedoTint = new(0.76f, 0.78f, 0.82f, 1f);
 
         [Header("Slit-Scan Strip")]
         public int stripWidth = 256;
         public int stripHeight = 96;
         public float captureWindowMeters = 2.5f;
-
-        static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         public Texture2D StripTexture { get; private set; }
         /// <summary>A strip worth showing: enough columns, and an athlete drawn near the line in at least one of them
@@ -35,7 +25,6 @@ namespace PoOlympic
         /// empty strip on the match card).</summary>
         public bool HasCapture => _columnsWritten > 8 && _drewAthlete;
         public bool Capturing { get; private set; }
-        public float WetLevel { get; private set; }
         public float ClosestMarginSeconds { get; private set; } = float.NaN;
 
         Color32[] _pixels;
@@ -44,7 +33,6 @@ namespace PoOlympic
         TrackRaceEvent.Phase _lastPhase = TrackRaceEvent.Phase.Ready;
         float _finishX;
         float _sign = 1f;
-        MaterialPropertyBlock _mpb;
 
         static readonly Color32[] LaneColors =
         {
@@ -55,7 +43,6 @@ namespace PoOlympic
         void Awake()
         {
             if (race == null) race = FindAnyObjectByType<TrackRaceEvent>();
-            _mpb = new MaterialPropertyBlock();
             AllocateStrip();
         }
 
@@ -130,35 +117,9 @@ namespace PoOlympic
             StripTexture.Apply(false);
         }
 
-        void LateUpdate()
-        {
-            UpdateWetness();
-            UpdateCapture();
-        }
-
-        void UpdateWetness()
-        {
-            float targetWet = 0f;
-            WetLevel = Mathf.MoveTowards(WetLevel, targetWet, Time.unscaledDeltaTime * 0.5f);
-            if (wetSurfaces == null || wetSurfaces.Length == 0) return;
-            foreach (var r in wetSurfaces)
-            {
-                if (r == null) continue;
-                if (WetLevel <= 0.005f) { r.SetPropertyBlock(null); continue; }
-                var mat = r.sharedMaterial;
-                if (mat == null) continue;
-                _mpb.Clear();
-                if (mat.HasProperty(SmoothnessId))
-                    _mpb.SetFloat(SmoothnessId, Mathf.Lerp(mat.GetFloat(SmoothnessId), 0.92f, WetLevel * wetSmoothnessBoost));
-                if (mat.HasProperty(BaseColorId))
-                    _mpb.SetColor(BaseColorId, Color.Lerp(mat.GetColor(BaseColorId), mat.GetColor(BaseColorId) * wetAlbedoTint, WetLevel));
-                r.SetPropertyBlock(_mpb);
-            }
-        }
-
         readonly List<float> _scratchDist = new(8);
 
-        void UpdateCapture()
+        void LateUpdate()
         {
             if (race == null || race.runners == null || race.runners.Count == 0) return;
             // a new heat starts: wipe the last strip. Not on Ready itself: a finished single event (or gauntlet stage)
