@@ -1012,6 +1012,8 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
         )
         # 2026-12-13 resume from the deployed hurdle brain (Training/runs was lost; tools/onnx_to_checkpoint.py
         # --critic-from <body>_rung2.critic.onnx): start just under the level the brain reached (2026-12-12 night queue)
+        from .hurdle_mdp import EVENT_TOP as H_EVENT_TOP
+
         resume_level = {"kim": 0.28, "grandma": 0.16, "zombie": 0.15}.get(body)  # kim 0.28: kh_v4 resumes kh_v3 (0.293)
         if resume_level is not None:
             cfg = add_hurdles(base())
@@ -1019,6 +1021,20 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
             cfg.commands["hurdles"].level_init = resume_level
             register_mjlab_task(
                 task_id=f"PoOlympic-{body.capitalize()}-Hurdles-Resume",
+                env_cfg=cfg,
+                play_env_cfg=add_hurdles(base(play=True), play=True),
+                rl_cfg=rl,
+                runner_cls=SymmetricRunner,
+            )
+            # race band (2026-12-13): kh_v4 at level 0.311 finished only 20/64 CPU heats over the event's fixed 0.30 m
+            # hurdles; with tops = level x U(0.75, 1) only ~14 % of its training hurdles were >= 0.30 m. Tops in the top
+            # 10 % of the level, starting at the event height, train where the race is.
+            cfg = add_hurdles(base())
+            cfg.scene.num_envs = 4096
+            cfg.commands["hurdles"].level_init = max(resume_level, H_EVENT_TOP + 0.01)
+            cfg.commands["hurdles"].top_fraction = (0.9, 1.0)
+            register_mjlab_task(
+                task_id=f"PoOlympic-{body.capitalize()}-Hurdles-Race",
                 env_cfg=cfg,
                 play_env_cfg=add_hurdles(base(play=True), play=True),
                 rl_cfg=rl,
