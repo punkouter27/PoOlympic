@@ -1012,7 +1012,7 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
         )
         # 2026-12-13 resume from the deployed hurdle brain (Training/runs was lost; tools/onnx_to_checkpoint.py
         # --critic-from <body>_rung2.critic.onnx): start just under the level the brain reached (2026-12-12 night queue)
-        resume_level = {"kim": 0.22, "grandma": 0.16, "zombie": 0.15}.get(body)
+        resume_level = {"kim": 0.28, "grandma": 0.16, "zombie": 0.15}.get(body)  # kim 0.28: kh_v4 resumes kh_v3 (0.293)
         if resume_level is not None:
             cfg = add_hurdles(base())
             cfg.scene.num_envs = 4096
