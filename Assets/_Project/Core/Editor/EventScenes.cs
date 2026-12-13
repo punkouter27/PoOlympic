@@ -238,7 +238,8 @@ namespace PoOlympic.Editor
 
         /// <summary>Event 20 (Low Hurdle Dash): each body's contract v6 hurdle brain (tasks PoOlympic-<Body>-Hurdles, 2 extra inputs
         /// for the next hurdle) when one exists, else its Rung 2 brain. 2026-12-12: MATT clears the 0.30 m hurdles (64/64 CPU
-        /// heats); KIM, grandma and zombie trained to 0.24 / 0.19 / 0.17 m and still fall; TONG has none yet.</summary>
+        /// heats); 2026-12-13 KIM kh_v5 it399 finishes 92/128 (Hurdles-Race task); grandma and zombie trained to 0.19 m and
+        /// still fall; TONG has none yet.</summary>
         static string HurdleOr(string body, string fallback) => RampOr($"hurdle_{body}.onnx", fallback);
         // Event 27 (The Resurrection Dash): Rung 2 brains + each body's get-up brain (BroadcastFx.Install wires them)
         public const string ResurrectionScene = "Assets/_Project/Scenes/Event_ResurrectionDash.unity";
