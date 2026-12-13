@@ -1010,6 +1010,20 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
             rl_cfg=rl,
             runner_cls=SymmetricRunner,
         )
+        # 2026-12-13 resume from the deployed hurdle brain (Training/runs was lost; tools/onnx_to_checkpoint.py
+        # --critic-from <body>_rung2.critic.onnx): start just under the level the brain reached (2026-12-12 night queue)
+        resume_level = {"kim": 0.22, "grandma": 0.16, "zombie": 0.15}.get(body)
+        if resume_level is not None:
+            cfg = add_hurdles(base())
+            cfg.scene.num_envs = 4096
+            cfg.commands["hurdles"].level_init = resume_level
+            register_mjlab_task(
+                task_id=f"PoOlympic-{body.capitalize()}-Hurdles-Resume",
+                env_cfg=cfg,
+                play_env_cfg=add_hurdles(base(play=True), play=True),
+                rl_cfg=rl,
+                runner_cls=SymmetricRunner,
+            )
 
     _hurdles()
 
