@@ -34,7 +34,9 @@ function Mark($prefix, $line) {
     [IO.File]::WriteAllLines((Resolve-Path $Q), $rows, (New-Object Text.UTF8Encoding $false))
 }
 function RunDir($exp, $name) {
-    $d = Get-ChildItem "runs\$exp" -Directory -Filter "*_$name" -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+    # timestamped run dirs only: a warm-start dir init_<name> also matches *_<name> and sorts after them (2026-12-13)
+    $d = Get-ChildItem "runs\$exp" -Directory -Filter "*_$name" -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d' } |
+        Sort-Object Name | Select-Object -Last 1
     if ($d) { $d.FullName } else { $null }
 }
 function LastIteration($log) {
