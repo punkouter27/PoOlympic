@@ -187,12 +187,13 @@ namespace PoOlympic.Tests
             var rows = entrants.GroupBy(t => Mathf.RoundToInt(t.worldBound.yMin)).OrderBy(g => g.Key).ToList();
             Assert.AreEqual(1, rows.Count, $"{phone}: entrant rows");
             Assert.IsTrue(rows.All(g => g.Count() == EventCompetition.HeatSize), $"{phone}: 8 entrants in the row");
+            // portrait shows the short code ("ZOM"); landscape has room for the whole name ("ZOMBIE")
             var codes = MeetLineup.Roster.Select(MainMenuController.ShortName).ToArray();
             foreach (var t in entrants)
             {
                 Assert.GreaterOrEqual(t.layout.height, MinButton, $"{phone}: entrant slot under 104 tall");   // --po-btn, snapped to the pixel grid (one device pixel of slack, like every other 104 check)
                 var labels = t.Query<Label>().ToList();
-                Assert.Contains(labels[1].text, codes, $"{phone}: entrant slot without a character");
+                Assert.Contains(labels[1].text, codes.Concat(MeetLineup.Roster).ToArray(), $"{phone}: entrant slot without a character");
                 foreach (var l in labels)
                 {
                     float need = l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
@@ -200,7 +201,11 @@ namespace PoOlympic.Tests
                 }
             }
             foreach (var g in rows)                                 // each heat row holds every character at least once
-                CollectionAssert.IsSubsetOf(codes, g.Select(t => t.Query<Label>().ToList()[1].text).ToList(), $"{phone}: a row misses a character");
+            {
+                var shown = g.Select(t => t.Query<Label>().ToList()[1].text).ToList();
+                Assert.IsTrue(MeetLineup.Roster.All(r => shown.Contains(r) || shown.Contains(MainMenuController.ShortName(r))),
+                    $"{phone}: a row misses a character");
+            }
 
             // no ★ button: GAUNTLET · RUN ALL · PLAY; the world-record line (always there) is the records toggle
             Assert.IsNull(root.Q<Button>("recordsButton"), $"{phone}: the ★ records button is back");

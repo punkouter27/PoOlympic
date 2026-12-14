@@ -116,7 +116,10 @@ namespace PoOlympic.Tests
                         Assert.IsNotNull(r.GetComponent<AthleteTelemetry>(), $"{path}: {r.name} telemetry");
                         var look = r.GetComponent<FatigueLook>();
                         Assert.IsTrue(look != null && look.skins.Length > 0, $"{path}: {r.name} fatigue look");
-                        Assert.IsNotNull(r.critic, $"{path}: {r.name} critic");
+                        // the critic is optional (confidence reads NaN without one): it must be wired wherever the brain
+                        // ships one (the hurdle_* brains of 2026-12-12 ship none)
+                        if (r.brain != null && File.Exists(Path.ChangeExtension(AssetDatabase.GetAssetPath(r.brain), null) + ".critic.onnx"))
+                            Assert.IsNotNull(r.critic, $"{path}: {r.name} critic");
                     }
                     // athlete light rig: any light in it is on the athletes' rendering layer only (the daylight look of
                     // 2026-12-06 removed the old Fill_* / Arena_* fills: the sky fills), and every athlete mesh carries it
