@@ -1,6 +1,7 @@
 /* D3 broadcast HUD (BroadcastHud.cs) — authored at 1080 px wide, scaled onto the safe area.
    Consolidated portrait layout (2026-09-29): HudAnchors frame (TL title · TC FPS · TR clock + menu · BL debug),
-   standings with the result in place, a one-row story strip; nothing scrolls, no result card.
+   standings with the medals in place, a one-row story strip; nothing scrolls. After a single event the match card is
+   the one post-race summary.
    Sizes / colours: Tokens.uss (no text under 28 px at 1080 wide ≈ 10 sp on a Pixel 9 Pro, buttons ≥ 104 px). */
 @import url("HudAnchors.uss");
 
@@ -81,11 +82,11 @@
     -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
     border-radius: var(--po-radius-s);
 }
-.bh-chip-matt { background-color: var(--po-matt); color: var(--po-white); }
-.bh-chip-zombie { background-color: var(--po-zombie); color: var(--po-on-zombie); }
-.bh-chip-grandma { background-color: var(--po-grandma); color: var(--po-white); }
-.bh-chip-kim { background-color: var(--po-kim); color: var(--po-on-kim); }
-.bh-chip-tong { background-color: var(--po-tong); color: var(--po-on-tong); }
+.bh-chip--matt { background-color: var(--po-matt); color: var(--po-white); }
+.bh-chip--zombie { background-color: var(--po-zombie); color: var(--po-on-zombie); }
+.bh-chip--grandma { background-color: var(--po-grandma); color: var(--po-white); }
+.bh-chip--kim { background-color: var(--po-kim); color: var(--po-on-kim); }
+.bh-chip--tong { background-color: var(--po-tong); color: var(--po-on-tong); }
 .bh-c-name { width: 92px; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .bh-c-result { flex-grow: 1; flex-shrink: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .bh-row > .bh-c-badge {
@@ -97,45 +98,21 @@
     color: var(--po-ink);
     background-color: var(--po-cyan);
 }
-.bh-row > .bh-badge-wr { background-color: var(--po-green); }
-.bh-c-odds { width: 110px; -unity-text-align: middle-right; color: var(--po-gold); }
-.bh-row > .bh-expand { color: var(--po-cyan); font-size: var(--po-text); }
-/* brain confidence: a number only, and only under 90 % */
-.bh-spark { width: 96px; height: 28px; margin-right: var(--po-pad-s); }
-.bh-row > .bh-conf-pct { width: 80px; font-size: var(--po-text); -unity-text-align: middle-right; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
-.bh-row-hot { border-width: var(--po-line); border-color: var(--po-red); background-color: var(--po-tint-red); }
-.bh-row-first { background-color: var(--po-tint-gold); }
-.bh-row-bad > Label { color: var(--po-bad); }
-.bh-row-bet { border-width: var(--po-line); border-color: var(--po-cyan); }
+.bh-row > .bh-c-badge--wr { background-color: var(--po-green); }
+/* the last row's "8 ▼" / "▲": tap = all 8 / top 4 */
+.bh-row > .bh-c-expand { width: 110px; -unity-text-align: middle-right; color: var(--po-cyan); font-size: var(--po-text); }
+.bh-row--first { background-color: var(--po-tint-gold); }
+.bh-row--bad > Label { color: var(--po-bad); }
 /* the athlete the spectator locked the camera on (tap a row) */
-.bh-row-lock { border-left-width: var(--po-bar); border-left-color: var(--po-cyan); background-color: var(--po-tint-cyan); }
-/* StatusBars: balance over effort, no text */
+.bh-row--lock { border-left-width: var(--po-bar); border-left-color: var(--po-cyan); background-color: var(--po-tint-cyan); }
+/* StatusBars: balance over effort, no text — the standings' one balance cue */
 .bh-status { width: 56px; height: 34px; margin-left: var(--po-pad-s); flex-shrink: 0; }
 /* result: medals in place of the old podium card */
-.bh-row-gold { border-left-width: var(--po-bar); border-left-color: var(--po-medal-gold); background-color: var(--po-medal-gold-tint); }
-.bh-row-silver { border-left-width: var(--po-bar); border-left-color: var(--po-medal-silver); background-color: var(--po-medal-silver-tint); }
-.bh-row-bronze { border-left-width: var(--po-bar); border-left-color: var(--po-medal-bronze); background-color: var(--po-medal-bronze-tint); }
+.bh-row--gold { border-left-width: var(--po-bar); border-left-color: var(--po-medal-gold); background-color: var(--po-medal-gold-tint); }
+.bh-row--silver { border-left-width: var(--po-bar); border-left-color: var(--po-medal-silver); background-color: var(--po-medal-silver-tint); }
+.bh-row--bronze { border-left-width: var(--po-bar); border-left-color: var(--po-medal-bronze); background-color: var(--po-medal-bronze-tint); }
 
-/* ---------- result lines under the rows ---------- */
-.bh-result {
-    margin-top: var(--po-s6);
-    padding-top: var(--po-s6);
-    border-top-width: var(--po-hair);
-    border-top-color: var(--po-hairline);
-}
-.bh-wr { flex-direction: row; align-items: center; height: 46px; padding: 0 var(--po-s6); }
-.bh-wr-title {
-    font-size: var(--po-text);
-    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
-    padding: 0 var(--po-s10);
-    margin-right: var(--po-pad);
-    border-radius: var(--po-radius-s);
-    color: var(--po-ink);
-    background-color: var(--po-gold);
-}
-.bh-wr-mark { font-size: var(--po-text-em); margin-right: var(--po-pad); white-space: nowrap; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
-.bh-wr-who { flex-grow: 1; flex-shrink: 1; font-size: var(--po-text); color: var(--po-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bh-wr-tag { font-size: var(--po-text-em); color: var(--po-green); white-space: nowrap; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); transform-origin: right center; }
+/* ---------- match card lines: heat bests, world record ---------- */
 .bh-bests { flex-direction: row; flex-wrap: wrap; padding: 0 var(--po-s6); }
 .bh-best { flex-direction: row; align-items: center; height: 44px; margin-right: var(--po-gap); }
 .bh-best-cap { font-size: var(--po-text); color: var(--po-muted); margin-right: var(--po-pad-s); letter-spacing: 1px; }
@@ -144,13 +121,13 @@
 .bh-card-good { font-size: var(--po-text-em); color: var(--po-green); padding: 0 var(--po-s6); margin-top: var(--po-s4); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 
 /* the match card is up: it lists every place, so the standings above it step aside (no repeat, no overlap) */
-.bh-card-open .bh-standings { display: none; }
+.bh-frame--card-open .bh-standings { display: none; }
 /* ...so the card can sit higher (the landscape card ran into the bottom dock), and the live athlete strip, which
    would keep describing a heat that is over, steps aside too */
-.bh-card-open .bh-overlay { top: 12%; }
-.bh-card-open .bh-story { display: none; }
+.bh-frame--card-open .bh-overlay { top: 12%; }
+.bh-frame--card-open .bh-story { display: none; }
 
-/* ---------- banner (countdown / GO / the winner for a moment) ---------- */
+/* ---------- banner (countdown / GO / the winner for a moment / WORLD RECORD) ---------- */
 .bh-banner {
     -unity-text-align: middle-center;
     -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
@@ -170,7 +147,7 @@
     border-radius: var(--po-radius-l);
 }
 
-/* ---------- story strip: the athlete on camera (stats card + tiles merged into one row) ---------- */
+/* ---------- story strip: the athlete on camera — chip, name, tag, speed, tired % (one row) ---------- */
 .bh-story {
     flex-direction: row;
     align-items: center;
@@ -196,11 +173,9 @@
     background-color: var(--po-cyan);
     -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
 }
-.bh-story-tag-hot { background-color: var(--po-red); }
+.bh-story-tag--hot { background-color: var(--po-red); }
 .bh-story-gap { flex-grow: 1; }
 .bh-story-val { font-size: var(--po-text-m); margin-left: var(--po-s24); white-space: nowrap; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
-.bh-story-conf { flex-direction: row; align-items: center; }
-.bh-story-spark { width: 90px; height: 28px; margin-left: var(--po-s10); }
 
 /* ---------- bottom bar centre: ticker, or the primary action at the result ---------- */
 .bh-ticker {
@@ -213,8 +188,7 @@
     text-overflow: ellipsis;
     color: var(--po-fg);
 }
-.bh-coins { font-size: var(--po-text); color: var(--po-cyan); margin-right: var(--po-s14); white-space: nowrap; }
-.bh-btn-small, .bh-btn {
+.bh-btn-small {
     -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
     color: var(--po-ink);
     background-color: var(--po-gold);
@@ -226,13 +200,12 @@
     transition-timing-function: ease-out-cubic;
 }
 .bh-btn-small { font-size: var(--po-text-m); height: var(--po-btn); min-width: 250px; padding: 0 var(--po-s32); margin: 0 0 0 var(--po-s14); flex-shrink: 0; }
-.bh-btn-primary { background-color: var(--po-green); border-width: var(--po-bold); border-color: var(--po-white); }
-.bh-btn { font-size: var(--po-text-m); height: 84px; padding: 0 var(--po-s32); margin: var(--po-s10) var(--po-s14) 0 0; }
-.bh-btn-small:hover, .bh-btn:hover { background-color: var(--po-gold-soft); scale: 1.02 1.02; }
-.bh-btn-small:active, .bh-btn:active { scale: 0.96 0.96; }
-.bh-btn-primary:hover { background-color: var(--po-green-soft); scale: 1.02 1.02; }
+.bh-btn--primary { background-color: var(--po-green); border-width: var(--po-bold); border-color: var(--po-white); }
+.bh-btn-small:hover { background-color: var(--po-gold-soft); scale: 1.02 1.02; }
+.bh-btn-small:active { scale: 0.96 0.96; }
+.bh-btn--primary:hover { background-color: var(--po-green-soft); scale: 1.02 1.02; }
 
-/* ---------- overlay: betting slip (optional) ---------- */
+/* ---------- overlay: the match card (single event, after the medal ceremony) ---------- */
 .bh-overlay {
     position: absolute;
     left: 50px;
@@ -261,10 +234,7 @@
     margin-bottom: var(--po-gap);
     white-space: normal;
 }
-/* match card (single event, after the medal ceremony): tabs (.ha-tab) Places · Telemetry · Replay, OK below */
-.bh-match-tabs { flex-direction: row; margin-bottom: var(--po-pad-s); }
-.bh-match-grid { flex-direction: row; flex-wrap: wrap; }
-.bh-match-grid > .bh-row { width: 50%; }
+/* match card: one view — every place, the record line, the photo-finish strip, heat bests; Replay + OK below */
 .bh-match-bar { flex-direction: row; justify-content: flex-end; margin-top: var(--po-s24); }
 .bh-match-bar > .bh-btn-small { margin: 0 0 0 var(--po-s14); }
 /* Follow-Up #2: Post-race Olympic photo-finish strip card (100% --po-* tokens + GPU transitions) */
@@ -290,27 +260,5 @@
     border-radius: var(--po-radius-s);
     -unity-background-scale-mode: stretch-to-fill;
 }
-.bh-slip-row {
-    flex-direction: row;
-    align-items: center;
-    height: 70px;
-    margin: var(--po-s4) 0;
-    padding: 0 var(--po-gap);
-    background-color: var(--po-card);
-    border-width: 0;
-    border-radius: var(--po-radius);
-    color: var(--po-fg);
-    transition-property: scale, opacity;
-    transition-duration: 0.12s;
-    transition-timing-function: ease-out-cubic;
-}
-.bh-slip-row:hover { background-color: var(--po-card-hover); scale: 1.015 1.015; }
-.bh-slip-row:active { scale: 0.98 0.98; }
-.bh-slip-name { width: 90px; font-size: var(--po-text-em); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
-.bh-slip-traits { flex-grow: 1; font-size: var(--po-text); color: var(--po-soft); }   /* the athlete (body) of the lane */
-.bh-slip-odds { width: 110px; font-size: var(--po-text-h); -unity-text-align: middle-right; color: var(--po-gold); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
-.bh-slip-bar { flex-direction: row; align-items: center; flex-wrap: wrap; margin-top: var(--po-s10); }
-.bh-slip-timer { font-size: var(--po-text); color: var(--po-soft); margin-top: var(--po-s10); }
-
-/* demo (attract) mode: everything but the title chip, the DEMO caption and the clock is hidden */
-.bh-demo .bh-standings, .bh-demo .bh-dock-bottom, .bh-demo .ha-fps, .bh-demo .bh-info { display: none; }
+/* demo (attract) mode: everything but the title chip and the clock (its info line carries the DEMO caption) is hidden */
+.bh-frame--demo .bh-standings, .bh-frame--demo .bh-dock-bottom, .bh-frame--demo .ha-fps { display: none; }

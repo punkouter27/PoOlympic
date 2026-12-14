@@ -32,7 +32,7 @@ namespace PoOlympic.Tests
         [Test]
         public void ShowcaseShadersCompile()
         {
-            foreach (var n in new[] { "PoOlympic/Crowd", "PoOlympic/LightBeam" })
+            foreach (var n in new[] { "PoOlympic/Crowd" })
             {
                 var s = Shader.Find(n);
                 Assert.IsNotNull(s, n);

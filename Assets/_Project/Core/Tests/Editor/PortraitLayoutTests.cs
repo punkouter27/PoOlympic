@@ -187,13 +187,12 @@ namespace PoOlympic.Tests
             var rows = entrants.GroupBy(t => Mathf.RoundToInt(t.worldBound.yMin)).OrderBy(g => g.Key).ToList();
             Assert.AreEqual(1, rows.Count, $"{phone}: entrant rows");
             Assert.IsTrue(rows.All(g => g.Count() == EventCompetition.HeatSize), $"{phone}: 8 entrants in the row");
-            // portrait shows the short code ("ZOM"); landscape has room for the whole name ("ZOMBIE")
-            var codes = MeetLineup.Roster.Select(MainMenuController.ShortName).ToArray();
+            var codes = w > h * 1.2f ? MeetLineup.Roster : MeetLineup.Roster.Select(MainMenuController.ShortName).ToArray();
             foreach (var t in entrants)
             {
                 Assert.GreaterOrEqual(t.layout.height, MinButton, $"{phone}: entrant slot under 104 tall");   // --po-btn, snapped to the pixel grid (one device pixel of slack, like every other 104 check)
                 var labels = t.Query<Label>().ToList();
-                Assert.Contains(labels[1].text, codes.Concat(MeetLineup.Roster).ToArray(), $"{phone}: entrant slot without a character");
+                Assert.Contains(labels[1].text, codes, $"{phone}: entrant slot without a character");
                 foreach (var l in labels)
                 {
                     float need = l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
@@ -201,36 +200,30 @@ namespace PoOlympic.Tests
                 }
             }
             foreach (var g in rows)                                 // each heat row holds every character at least once
-            {
-                var shown = g.Select(t => t.Query<Label>().ToList()[1].text).ToList();
-                Assert.IsTrue(MeetLineup.Roster.All(r => shown.Contains(r) || shown.Contains(MainMenuController.ShortName(r))),
-                    $"{phone}: a row misses a character");
-            }
+                CollectionAssert.IsSubsetOf(codes, g.Select(t => t.Query<Label>().ToList()[1].text).ToList(), $"{phone}: a row misses a character");
 
             // no ★ button: GAUNTLET · RUN ALL · PLAY; the world-record line (always there) is the records toggle
             Assert.IsNull(root.Q<Button>("recordsButton"), $"{phone}: the ★ records button is back");
             Assert.AreEqual(3, root.Q(className: "action-row").Query<Button>().ToList().Count, $"{phone}: action row");
             var wrLine = root.Q<Label>("eventRecord");
-            Assert.IsTrue(HudLayoutAudit.Shown(wrLine) && wrLine.text.StartsWith("★ WORLD RECORD"), $"{phone}: no world-record line");
+            Assert.IsTrue(HudLayoutAudit.Shown(wrLine) && wrLine.text.StartsWith("WR"), $"{phone}: no world-record line");
             Call(menu, "ToggleRecords");                            // a tap on the record line: marks on the tiles + top 5 in the detail
             Call(menu, "ToggleGauntlet");
             Layout(doc);
             AssertClean($"{phone} menu (records + gauntlet)", Audit());
             Assert.IsTrue(HudLayoutAudit.Shown(wrLine), $"{phone}: the record line hides with the top 5 (it toggles them back)");
 
-            Call(menu.Anchors, "ToggleSheet");                      // TR button: the bottom sheet, Actions tab
+            Call(menu.Anchors, "ToggleSheet");                      // TR button: the bottom sheet — one page, actions then settings
             Layout(doc);
             Assert.IsTrue(menu.Anchors.SheetOpen);
-            AssertClean($"{phone} menu (sheet: actions)", Audit());
+            AssertClean($"{phone} menu (sheet)", Audit());
             AssertSheet($"{phone} menu", menu.Anchors, root, bounds);
-
-            menu.Anchors.ShowTab(HudAnchors.SettingsTab);           // every option on one page
-            Layout(doc);
-            AssertClean($"{phone} menu (sheet: settings)", Audit());
-            AssertSheet($"{phone} menu", menu.Anchors, root, bounds);
-            // 11 player options; Vibrate only on a phone, AI talk only with an API key (Shapes, Debug, Log: the readout)
+            var actions = root.Query<Button>(className: "ha-sheet-item").ToList().Select(b => b.text).ToList();
+            CollectionAssert.Contains(actions, "Shuffle lineup", $"{phone}: no Shuffle in the sheet");
+            CollectionAssert.IsSubsetOf(actions, new[] { "Undo last lineup change", "Shuffle lineup" }, $"{phone}: menu sheet actions");
+            // 4 core player options on desktop (+ Haptics on mobile)
             var chips = root.Query<Button>(className: "ha-set").ToList();
-            Assert.AreEqual(11 + (Application.isMobilePlatform ? 1 : 0) + (AiCommentator.HasKey ? 1 : 0), chips.Count, $"{phone}: settings chips");
+            Assert.AreEqual(4 + (Application.isMobilePlatform ? 1 : 0), chips.Count, $"{phone}: settings chips");
             Assert.IsFalse(chips.Any(c => c.Q<Label>().text is "Shapes" or "Debug" or "Log"), $"{phone}: a developer switch in Settings");
             foreach (var c in chips)
             {
@@ -374,7 +367,10 @@ namespace PoOlympic.Tests
             }
             // the result is shown in place: no overlay card, the primary action in the bottom bar
             Assert.IsNull(hud.Frame.Q(className: "bh-card"), "result card overlay is back");
-            var primary = hud.Anchors.BottomCentre.Q<Button>(className: "bh-btn-primary");
+            var primary = hud.Anchors.BottomCentre.Q<Button>(className: "bh-btn--primary");
+            // one post-race summary (the match card): no result box under the standings, no confidence column
+            Assert.IsNull(hud.Frame.Q(className: "bh-result"), "the result box under the standings is back");
+            Assert.IsNull(hud.Frame.Q(className: "bh-conf-pct"), "the per-row confidence % is back (StatusBars are the balance cue)");
             Assert.IsTrue(HudLayoutAudit.Shown(primary), "no primary action at the result");
             Assert.GreaterOrEqual(primary.resolvedStyle.height, MinTopButton);
 
@@ -391,24 +387,17 @@ namespace PoOlympic.Tests
             foreach (var b in match.Query<Button>().ToList())
                 Assert.GreaterOrEqual(b.resolvedStyle.height, MinButton, $"match card button '{b.text}' under 104");
             AssertClean($"{phone} HUD match card", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
-            // result, telemetry and replay are one card: the Telemetry tab swaps the 8 rows in place
-            Click(match.Query<Button>().ToList().First(b => b.text == "Telemetry"));
-            Settle(hud, doc);
-            Assert.AreEqual(EventCompetition.HeatSize, ShownRows(), "match card telemetry rows");
-            Assert.IsTrue(match.Query<Label>().ToList().Any(l => HudLayoutAudit.Shown(l) && l.text.Contains("no telemetry")), "telemetry tab not shown");
-            AssertClean($"{phone} HUD match card (telemetry)", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
             Assert.IsNotNull(match.Query<Button>().ToList().FirstOrDefault(b => b.text == "Replay"), "no Replay on the match card");
 
-            Call(hud.Anchors, "ToggleSheet");                       // the one sheet comes up over the card
+            Call(hud.Anchors, "ToggleSheet");                       // the one sheet (actions, then settings) comes up over the card
             Settle(hud, doc);
-            AssertClean($"{phone} HUD sheet: actions", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
+            AssertClean($"{phone} HUD sheet", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
             AssertSheet($"{phone} HUD", hud.Anchors, hud.Frame, bounds);
             var scrim = hud.Frame.Q(className: "ha-scrim");
             Assert.Greater(hud.Frame.IndexOf(scrim), hud.Frame.IndexOf(match), $"{phone}: the scrim is under the match card");
-            hud.Anchors.ShowTab(HudAnchors.SettingsTab);
-            Settle(hud, doc);
-            AssertClean($"{phone} HUD sheet: settings", HudLayoutAudit.Check(hud.Frame, bounds, 28f));
-            AssertSheet($"{phone} HUD", hud.Anchors, hud.Frame, bounds);
+            Assert.Greater(hud.Frame.Query<Button>(className: "ha-set").ToList().Count, 0, $"{phone}: no settings on the sheet's one page");
+            Assert.IsFalse(hud.Frame.Query<Button>(className: "ha-sheet-item").ToList().Any(b => b.text.StartsWith("Speed")),
+                           $"{phone}: Speed is back among the actions (it is a settings chip)");
         }
 
         // ------------------------------------------------------------------------------------------ debug readout

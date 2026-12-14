@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 import mujoco
@@ -51,11 +51,6 @@ def default_disturbances(body: bodies.Body | None = None) -> list[Disturbance]:
         Disturbance(50, "shove", "root", dqvel=[0.0, dv, 0.0]),
         Disturbance(100, "cube", "cube0_free", qpos=[0.0, 0.2, 3.0, 1.0, 0.0, 0.0, 0.0], qvel=[0.0] * 6),
     ]
-
-
-@dataclass
-class Rollout:
-    frames: list[dict] = field(default_factory=list)
 
 
 def rollout(

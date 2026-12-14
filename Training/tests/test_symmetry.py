@@ -157,36 +157,3 @@ def test_mirror_v4_skill_block():
     assert worst < 1e-5, worst
     x = torch.randn(5, C.OBS_DIM_V4)
     assert torch.allclose(S.mirror_obs(S.mirror_obs(x)), x)
-
-
-def test_skill_measures_mirror_physically():
-    """The quantities the skill rewards measure mirror the way the skill block does: torso aim (yaw, pitch) ->
-    (-yaw, pitch), hand of arm a (x, y, z) -> hand of arm -a (x, -y, z), knee rise / foot heights swap sides."""
-    from poolympic import skills as K
-
-    m = mujoco.MjModel.from_xml_path(str(C.SCENE_XML))
-    d, dm = mujoco.MjData(m), mujoco.MjData(m)
-    ath = C.Athlete.bind(m)
-    sb = K.SkillBodies.bind(m)
-    rng = np.random.default_rng(4)
-    worst = 0.0
-    for _ in range(20):
-        mujoco.mj_resetDataKeyframe(m, d, m.key("default").id)
-        d.qpos[ath.joint_qposadr] += rng.normal(0, 0.3, len(ath.joint_qposadr))
-        quat = np.zeros(4)
-        mujoco.mju_euler2Quat(quat, [0.0, 0.0, rng.uniform(-np.pi, np.pi)], "xyz")
-        d.qpos[ath.root_qposadr + 3 : ath.root_qposadr + 7] = quat
-        dm.qpos[:], _ = _mirror_state(m, ath, d.qpos, d.qvel)
-        mujoco.mj_kinematics(m, d)
-        mujoco.mj_kinematics(m, dm)
-        y, p = K.torso_aim(d, sb)
-        ym, pm = K.torso_aim(dm, sb)
-        worst = max(worst, abs(ym + y), abs(pm - p))
-        for arm in (-1, 1):
-            worst = max(
-                worst, float(np.abs(K.hand_in_heading(dm, sb, -arm) - K.hand_in_heading(d, sb, arm) * [1, -1, 1]).max())
-            )
-        kl, kr = K.knee_rise(d, sb)
-        kml, kmr = K.knee_rise(dm, sb)
-        worst = max(worst, abs(kml - kr), abs(kmr - kl))
-    assert worst < 3e-3, worst  # skeleton L/R symmetric to < 1 mm; the forearm tip lever adds a little

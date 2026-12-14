@@ -1,7 +1,7 @@
 """Per-tick action log of the CPU evaluation path (AGENTS.md "Data logging": movement profiles, win / loss patterns).
 
 Off by default. Set $POOLYMPIC_LOG_ACTIONS to a run name (or "1" = the brain's file stem), or pass --log-actions to
-tools/eval_cpu.py / tools/watch_gate.py; every G1 episode (evaluate.py, evaluate_stance.py) and every event heat
+tools/eval_cpu.py / tools/watch_gate.py; every G1 episode (evaluate.py) and every event heat
 (poolympic/events/) then writes  parity/actions/<run>/<gate>_seed<N>.jsonl.gz :
 
   line 1      {"header": true, run, body, gate, seed, dt, actuators, force_cap, jv_limit}

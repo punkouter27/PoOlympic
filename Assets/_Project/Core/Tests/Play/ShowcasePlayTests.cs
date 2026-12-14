@@ -87,7 +87,7 @@ namespace PoOlympic.Tests
             string text = hud.Anchors.DebugPanel.text;
             foreach (var want in new[] { "FPS", "Episode reward", "Inference", "Curriculum stage", "Version" })
                 StringAssert.Contains(want, text);
-            var toggles = hud.Anchors.DebugBox.Query<Button>(className: "ha-dbg-toggle").ToList();
+            var toggles = hud.Anchors.DebugBox.Query<Button>(className: "ha-debug-toggle").ToList();
             CollectionAssert.AreEquivalent(new[] { "Shapes", "Log", "Debug" }, toggles.Select(b => b.text.Split(' ')[0]).ToArray(), "the readout's developer toggles");
             Assert.IsTrue(toggles.All(HudLayoutAudit.Shown), "a developer toggle is hidden with the readout open");
             Assert.IsTrue(HudLayoutAudit.Shown(hud.Anchors.BenchButton), "the benchmark button is not shown with the overlay");

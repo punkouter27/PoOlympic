@@ -24,7 +24,6 @@ namespace PoOlympic.Editor
         {
             typeof(Rigidbody), typeof(Collider), typeof(CharacterController), typeof(Joint),
             typeof(ArticulationBody), typeof(ConstantForce), typeof(Cloth), typeof(WheelCollider),
-            typeof(Rigidbody2D), typeof(Collider2D), typeof(Joint2D),
         };
 
         static PhysXGuard()

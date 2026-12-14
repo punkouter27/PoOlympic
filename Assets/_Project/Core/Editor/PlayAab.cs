@@ -10,7 +10,7 @@ namespace PoOlympic.Editor
 {
     /// <summary>
     /// Signed release Android App Bundle for Google Play, written to <see cref="OUTPUT"/>.
-    /// Menu Tools/PoOlympic/Build Android AAB (Play release), or headless:
+    /// Menu PoOlympic/Android/Build AAB (Play release), or headless:
     ///   Unity.exe -batchmode -quit -projectPath . -buildTarget Android -executeMethod PoOlympic.Editor.PlayAab.Build
     /// The outcome is the "AAB BUILD RESULT:" log line (and the exit code in batch mode).
     ///
@@ -28,7 +28,7 @@ namespace PoOlympic.Editor
         const string ALIAS = "poolympic-upload";
         const string OUTPUT = "Builds/Android/PoOlympic.aab";
 
-        [MenuItem("Tools/PoOlympic/Build Android AAB (Play release)")]
+        [MenuItem("PoOlympic/Android/Build AAB (Play release)")]
         public static void Build()
         {
             string passFile = Path.ChangeExtension(KEYSTORE, ".pass");

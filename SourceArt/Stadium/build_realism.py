@@ -341,7 +341,7 @@ def ground_details():
     # rubber wear behind the 100 m start line (events 08/20/22 share it): on the start extension (z 0.012), under its
     # lane lines (0.024)
     import json
-    ev = json.load(open(os.path.join(HERE, "venues.json")))["events"]
+    ev = json.load(open(os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "_Project", "Data", "Catalog", "venues.json"))))["events"]
     wv, wf = [], []
     for lane in ev["08"]["lanes"]:
         x, y, _ = lane["pos"]

@@ -11,7 +11,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import torch
-from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.tasks.velocity.mdp.velocity_command import UniformVelocityCommand, UniformVelocityCommandCfg
 
 from .. import biomech
@@ -554,10 +553,6 @@ def drop_cube_on_athlete(
         cube = env.scene[name]
         cube.write_root_link_pose_to_sim(pose, env_ids=sel)
         cube.write_root_link_velocity_to_sim(vel, env_ids=sel)
-
-
-def robot_cfg(name: str = "robot") -> SceneEntityCfg:
-    return SceneEntityCfg(name)
 
 
 # ---- Rung 1+ (locomotion) ------------------------------------------------------------------------------------

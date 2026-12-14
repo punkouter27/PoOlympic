@@ -64,7 +64,8 @@ class HurdleCourse(CommandTerm):
         self.hx = torch.full((n, k), -100.0, device=dev)
         self.top = torch.zeros(n, k, device=dev)
         self.lane_y = torch.zeros(n, device=dev)
-        self.level = torch.full((n,), cfg.level_start, device=dev)
+        start = cfg.level_start if cfg.level_init is None else cfg.level_init
+        self.level = torch.full((n,), start, device=dev)
         self.pending = torch.ones(n, dtype=torch.bool, device=dev)
         self.cleared = torch.zeros(n, device=dev)  # this episode
         self.cleared_now = torch.zeros(n, device=dev)  # this tick
@@ -153,7 +154,8 @@ class HurdleCourseCfg(CommandTermCfg):
     first_at: tuple[float, float] = (2.0, 4.5)  # m ahead of the pelvis at reset
     spacing: tuple[float, float] = (2.8, 5.0)  # m between hurdles (the event: 3.8)
     top_fraction: tuple[float, float] = (0.75, 1.0)  # hurdle top = level x U(...)
-    level_start: float = 0.06
+    level_start: float = 0.06  # also the floor falls can lower the level to
+    level_init: float | None = None  # first level (None = level_start): a resumed brain skips the climb it already made
     level_max: float = 0.34  # the event's 0.30 m inside the top band
     level_up: float = 0.003  # per hurdle cleared
     level_down: float = 0.03  # per fall

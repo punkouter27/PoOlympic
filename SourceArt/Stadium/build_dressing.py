@@ -334,7 +334,7 @@ def dress_venues():
     setmat(objs("E30_Wall"), M["Parkour_Wall"])
     setmat(objs("E30_DropDeck") + objs("E30_DropRamp"), M["Foam_Blue"])
     # start blocks just behind the start spot of each sprint lane (render-only; the athletes stand in front of them)
-    ev = json.load(open(os.path.join(HERE, "venues.json")))["events"]
+    ev = json.load(open(os.path.normpath(os.path.join(HERE, "..", "..", "Assets", "_Project", "Data", "Catalog", "venues.json"))))["events"]
     for num in ("08", "20", "22", "27", "19"):
         for lane in ev[num]["lanes"]:
             x, y, z = lane["pos"]

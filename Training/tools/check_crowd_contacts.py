@@ -11,7 +11,7 @@ the 7 other players during an event"). For every event scene and lineup:
 
 The geoms are the capsules / spheres / boxes fitted to each body's skinned mesh (build_mjcf.fit_geoms), so a contact here
 is a contact between the athletes' visible bodies. Usage (Training/):
-    uv run python tools/check_crowd_contacts.py            # all event scenes: all-MATT + the mixed lineups (zombie, GRANDMA)
+    uv run python tools/check_crowd_contacts.py            # all event scenes (all-MATT)
     uv run python tools/check_crowd_contacts.py track8     # one scene
 Writes parity/crowd_contacts.json; exit code 1 on any failure.
 """
@@ -36,16 +36,9 @@ EVENT_SCENES = [
     "slalom8",
     "turntable8",
     "track8",
-    "trench8",
     "sumo8",
-    "bridge8",
-    "funnel8",
-    "crossroad8",
-    "pads8",
-    "beacon8",
-    "hill8",
 ]
-LINEUPS = ["", "_mzmzmzmz", "_mzgmzgmg", "_mzgkmzgk"]  # all-MATT, MATT / zombie, MATT / zombie / GRANDMA, + KIM
+LINEUPS = [""]  # all-MATT (the mixed lineups were retired with their scenes)
 NUDGE = np.array([0.011, 0.007, 0.004])  # m — never place two geom centres exactly on top of each other
 
 

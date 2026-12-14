@@ -34,10 +34,6 @@ def make_cfg(task: str):
         from poolympic.tasks import matt_env
 
         return getattr(matt_env, f"matt_{task}_env_cfg")()
-    if task == "stance":
-        from poolympic.tasks.stance_env import matt_stance_env_cfg
-
-        return matt_stance_env_cfg()
     from poolympic.tasks import matt_env
 
     return getattr(matt_env, f"matt_{task}_env_cfg")()

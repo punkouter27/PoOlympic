@@ -3,25 +3,9 @@ using UnityEngine;
 
 namespace PoOlympic.Tests
 {
-    /// <summary>Real weather and the slalom tactician's speed command —
-    /// the parts that need no running scene.</summary>
+    /// <summary>Slalom tactician and pack-brawl steering checks.</summary>
     public class SpectacleTests
     {
-        [Test]
-        public void WindDragPointsDownwindAndIsCapped()
-        {
-            Weather.Set("Test", windMps: 30f, gustMps: 30f, fromDeg: 0f, rainMm: 0f, tempC: 10f);   // from the north = headwind
-            var f = Weather.WindForce(0.0, 1.0);
-            double capped = 0.5 * Weather.AirDensity * Weather.DragArea * Weather.MaxWind * Weather.MaxWind;
-            Assert.AreEqual(-capped, f.x, 1e-6, "a north wind pushes against the running direction (+x), at the capped speed");
-            Assert.AreEqual(0.0, f.y, 1e-6);
-            Weather.Set("Test", 5f, 10f, 90f, 2f, 10f);                                             // from the east
-            f = Weather.WindForce(Weather.GustPeriod / 4.0, 1.0);                                   // the top of a gust
-            Assert.AreEqual(0.5 * Weather.AirDensity * Weather.DragArea * 49.0, f.y, 1e-6, "an east wind pushes to +y (left); gusts stop at 1.4 × the mean");
-            StringAssert.Contains("crosswind", Weather.Headline);
-            StringAssert.Contains("wet track", Weather.Headline);
-        }
-
         [Test]
         public void SlalomSteerKeepsTheYawLimitWhenTheTacticianEasesOff()
         {
@@ -60,6 +44,28 @@ namespace PoOlympic.Tests
                 StringAssert.IsMatch(@"^\d{6}$", HudAnchors.BuildStamp, "BR build watermark matches YYMMDD");
             }
             finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void CrowdContactAimsPushesAtTheNearestNeighbourAndCapsTheBrawlLean()
+        {
+            float keep = CrowdContact.Aggression;
+            var go = new GameObject("crowd");
+            try
+            {
+                var others = new[] { (0.0, 0.0), (0.0, 1.22), (3.0, 0.0) };   // self (skipped), lane neighbour, far
+                Assert.AreEqual(System.Math.PI / 2, CrowdContact.TowardNearest(0.0, 0.0, others), 1e-9);
+                Assert.IsNaN(CrowdContact.TowardNearest(0.0, 0.0, new[] { (0.0, 0.0) }), "nobody else = no direction");
+                CrowdContact.Aggression = 2f;
+                Assert.AreEqual(System.Math.PI / 4, CrowdContact.Aim(0.0, System.Math.PI / 2), 1e-9, "spread halved toward the target");
+                Assert.AreEqual(1.0, CrowdContact.Aim(1.0, double.NaN), 1e-9, "no neighbour: the random direction stays");
+                CrowdContact.Aggression = 1f;
+                Assert.AreEqual(1.0, CrowdContact.Aim(1.0, 0.0), 1e-9, "Aggression 1 = the scene's own rules");
+                var track = go.AddComponent<TrackRaceEvent>();
+                CrowdContact.Aggression = 10f;
+                Assert.AreEqual(0.6, track.BrawlPull, 1e-9, "the lean never crosses the lane line");
+            }
+            finally { CrowdContact.Aggression = keep; Object.DestroyImmediate(go); }
         }
     }
 }

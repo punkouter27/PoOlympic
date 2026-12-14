@@ -110,7 +110,7 @@ namespace PoOlympic.Editor
         /// 45 deg up; the sky (skybox ambient, baked into the lightmaps and probes with the sun's bounce) does the fill.
         /// The roof parts are hidden (renderers off, objects kept), the indoor arena spots (Stadium/ArenaLights) and the
         /// roof-ring floodlights are removed or switched off, and the atmosphere goes outdoor. The static stadium is
-        /// marked for static batching (flags + flame stay dynamic). Rebake each scene afterwards (BakeAllScenes).
+        /// marked for static batching (flags + flame stay dynamic). Rebake each scene afterwards (StadiumShowcase.BakeOpenScene).
         /// </summary>
         public static int StadiumLighting(GameObject stadium)
         {
@@ -220,7 +220,7 @@ namespace PoOlympic.Editor
         }
 
         /// <summary>Re-light every built scene that holds a placed stadium (outdoor daylight: StadiumLighting + athlete rig +
-        /// lighting settings), without rebuilding it. Baked lighting is then stale: run BakeAllScenes.</summary>
+        /// lighting settings), without rebuilding it. Baked lighting is then stale: rebake each scene (StadiumShowcase.BakeOpenScene).</summary>
         [MenuItem("PoOlympic/Stadium/Apply outdoor daylight to all scenes")]
         public static string RelightAllScenes()
         {

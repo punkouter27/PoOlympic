@@ -146,7 +146,6 @@ namespace PoOlympic.Tests
                             if (!(hud.board is IBroadcastBoard)) bad.Add($"HUD without an event board: {where}");
                             if (hud.style == null) bad.Add($"HUD without its style sheet: {where}");
                             break;
-                        case PerfOverlay perf when perf.style == null: bad.Add($"PerfOverlay without its style sheet: {where}"); break;
                         case MainMenuController menu:
                             if (menu.GetComponent<UIDocument>().visualTreeAsset == null) bad.Add($"menu without its UXML: {where}");
                             if (menu.events.Count == 0) bad.Add($"menu without events: {where}");

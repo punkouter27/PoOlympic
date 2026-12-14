@@ -10,7 +10,7 @@ namespace PoOlympic.Editor
     /// <summary>
     /// The game in a browser: a WebGL player in Builds/WebGL, served from the Azure Static Web App
     /// "poolympic" (resource group PoOlympic) by scripts/publish_webgl.ps1 (GitHub release → workflow).
-    /// Menu Tools/PoOlympic/Build WebGL (browser), or headless:
+    /// Menu PoOlympic/WebGL/Build WebGL (browser), or headless:
     ///   Unity.exe -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod PoOlympic.Editor.WebGLBuild.Build
     /// The outcome is the "WEBGL BUILD RESULT:" log line (and the exit code in batch mode).
     ///
@@ -32,7 +32,7 @@ namespace PoOlympic.Editor
         const string OUTPUT = "Builds/WebGL";
         const string MUJOCO_WASM = "Assets/Plugins/WebGL/MuJoCo";
 
-        [MenuItem("Tools/PoOlympic/Build WebGL (browser)")]
+        [MenuItem("PoOlympic/WebGL/Build WebGL (browser)")]
         public static void Build()
         {
             if (EditorApplication.isPlaying) { Finish("Aborted — exit Play mode first", false); return; }
@@ -126,25 +126,6 @@ namespace PoOlympic.Editor
             if (ok) Debug.Log("WEBGL BUILD RESULT: " + message);
             else Debug.LogError("WEBGL BUILD RESULT: " + message);
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
-        }
-    }
-
-    /// <summary>
-    /// WebGL has no compute shaders, so VFX Graph cannot run there: each VisualEffect in a scene
-    /// logged "Invalid VFX Particle System. It is skipped." and ImpactFx already falls back to
-    /// Shuriken (sparksFallback) when SystemInfo.supportsComputeShaders is false. So the WebGL
-    /// player gets the scenes without them.
-    /// </summary>
-    sealed class StripVfxForWebGL : IProcessSceneWithReport
-    {
-        public int callbackOrder => 0;
-
-        public void OnProcessScene(UnityEngine.SceneManagement.Scene scene, BuildReport report)
-        {
-            if (report == null || report.summary.platform != BuildTarget.WebGL) return;
-            foreach (var root in scene.GetRootGameObjects())
-                foreach (var vfx in root.GetComponentsInChildren<UnityEngine.VFX.VisualEffect>(true))
-                    Object.DestroyImmediate(vfx);
         }
     }
 

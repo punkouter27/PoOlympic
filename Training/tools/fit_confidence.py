@@ -1,15 +1,18 @@
 """Brain confidence (feature 5) — calibrate each event brain's critic into P(still on its feet HORIZON_S from now).
 
-CPU MuJoCo rollouts on the mixed 8-lane track (assets/scene_track8_mzmzmzmz.xml: MATT lanes 1/3/5/7, zombie 2/4/6/8,
-lane-isolated), every lane driven like its Unity event (tools/export_critic.py critics next to the brains):
+CPU MuJoCo rollouts on the roster track (assets/scene_track8_roster.xml: MATT, ZOMBIE, GRANDMA, KIM and TONG lanes,
+lane-isolated); only the lanes of the group's bodies are driven, each like its Unity event, with the deployed brains and
+their critics in Assets/_Project/RL_Models/Brains (tools/export_critic.py):
 
-  stand   r0_v2_it1000 / zombie_rung0     zero command                     (Iron Pedestal)
-  rung2   rung2 / zombie_rung2            random envelope commands         (every other standing event)
-  flight  r2f_v3_it100                    3.0-3.8 m/s runs, 1 command in 4 a standstill   (Steeplechase Jog)
-  crawl   crawl_matt / crawl_zombie       prone start, 3 s setup, 1.2 m/s  (30m All Fours, Trench Crawl)
-  stand_k / rung2_k / crawl_k   kim_rung0 / kim_rung2 / crawl_kim on the KIM lanes of scene_track8_mzgkmzgk.xml
-  stand_g / rung2_g   grandma_rung0 / grandma_rung2: the stand / rung2 drives on the GRANDMA lanes of
-                                          scene_track8_mzgmzgmg.xml (commands capped at her 2.8 m/s like the events)
+  stand   matt_rung0 / zombie_rung0       zero command                     (Iron Pedestal)
+  rung2   matt_rung2 / zombie_rung2       random envelope commands         (every other standing event)
+  flight  matt_flight                     3.0-3.8 m/s runs, 1 command in 4 a standstill   (Steeplechase Jog)
+  crawl   crawl_matt / crawl_zombie       prone start, 3 s setup, 1.2 m/s  (30m All Fours)
+  stand_k / rung2_k / crawl_k   kim_rung0 / kim_rung2 / crawl_kim on the KIM lanes
+  stand_g / rung2_g / crawl_g   grandma_rung0 / grandma_rung2 / crawl_grandma on the GRANDMA lanes
+  slope_t slope_tong                      gravity tilted 15 deg (= tracks.MODES["ramp"]), 0.4-0.8 m/s uphill (MATT units),
+                                          1 command in 4 a standstill      (The Alpine Ramp)
+Commands are scaled to each body like Unity PolicyRunner.BodyCommand (iron_pedestal.body_command).
 
 flight (2026-10-01): the first fit saw running commands only, so w_speed (4.3) and the bias (−17) made a runner standing
 on the start line (command 0) read 0 % confidence in Unity. A quarter of the flight commands are now a standstill.
@@ -47,7 +50,7 @@ import onnxruntime as ort
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-BR = ROOT.parent / "parity" / "brains"
+BR = ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains"
 A = ROOT / "assets"
 MODEL = ROOT.parent / "Assets" / "_Project" / "RL_Models" / "confidence_model.json"
 REPORT = ROOT.parent / "parity" / "confidence" / "report.json"
@@ -57,9 +60,9 @@ EMA_TAU_S = 1.0  # value baseline: exponential average over ~1 s of control tick
 EMA_ALPHA = 0.02  # = control dt (0.02 s) / EMA_TAU_S
 
 GROUPS = {
-    "stand": {"matt": "r0_v2_it1000", "zombie": "zombie_rung0"},
-    "rung2": {"matt": "rung2", "zombie": "zombie_rung2"},
-    "flight": {"matt": "r2f_v3_it100"},
+    "stand": {"matt": "matt_rung0", "zombie": "zombie_rung0"},
+    "rung2": {"matt": "matt_rung2", "zombie": "zombie_rung2"},
+    "flight": {"matt": "matt_flight"},
     "crawl": {"matt": "crawl_matt", "zombie": "crawl_zombie"},
     "stand_g": {"grandma": "grandma_rung0"},
     "rung2_g": {"grandma": "grandma_rung2"},
@@ -67,6 +70,7 @@ GROUPS = {
     "stand_k": {"kim": "kim_rung0"},
     "rung2_k": {"kim": "kim_rung2"},
     "crawl_k": {"kim": "crawl_kim"},
+    "slope_t": {"tong": "slope_tong"},
 }
 KIND = {
     "stand_g": "stand",
@@ -75,12 +79,11 @@ KIND = {
     "stand_k": "stand",
     "rung2_k": "rung2",
     "crawl_k": "crawl",
+    "slope_t": "slope",
 }
-FLIGHT_STAND_P = 0.25  # flight: share of commands that are a standstill
-
-
-def scene_tag(group: str) -> str:
-    return "mzgkmzgk" if "kim" in GROUPS[group] else "mzgmzgmg" if "grandma" in GROUPS[group] else "mzmzmzmz"
+FLIGHT_STAND_P = 0.25  # flight / slope: share of commands that are a standstill
+SLOPE_DEG = 15.0  # = poolympic.events.track.MODES["ramp"]["slope_deg"]
+SCENE, LAYOUT = A / "scene_track8_roster.xml", A / "track8_roster_layout.json"
 
 
 def rollout(group: str, seed: int, seconds: float) -> dict[str, list[tuple[float, int]]]:
@@ -91,10 +94,12 @@ def rollout(group: str, seed: int, seconds: float) -> dict[str, list[tuple[float
     from poolympic.events.iron_pedestal import Traits, body_command, body_contract, make_lanes
 
     kind = KIND.get(group, group)
-    scene, layout_path = A / f"scene_track8_{scene_tag(group)}.xml", A / f"track8_{scene_tag(group)}_layout.json"
-    m = mujoco.MjModel.from_xml_path(str(scene))
+    m = mujoco.MjModel.from_xml_path(str(SCENE))
+    if kind == "slope":  # the ramp = the flat track with gravity tilted by the slope (events/track.py), uphill = +x
+        a = math.radians(SLOPE_DEG)
+        m.opt.gravity[:] = (-9.81 * math.sin(a), 0.0, -9.81 * math.cos(a))
     d = mujoco.MjData(m)
-    layout = json.loads(layout_path.read_text())
+    layout = json.loads(LAYOUT.read_text())
     brains = {b: BR / f"{n}.onnx" for b, n in GROUPS[group].items()}
     rng = np.random.default_rng([seed, 77])
     traits = [Traits.sample(rng) for _ in layout["lanes"]]
@@ -108,6 +113,8 @@ def rollout(group: str, seed: int, seconds: float) -> dict[str, list[tuple[float
     }
     defaults = {b: body_contract(b)["default_joint_qpos"] for b in scene_bodies}
     lam = [bodies.BODIES[ln.body].length_scale for ln in lanes]
+    moving = kind in ("flight", "slope")  # runs with lane keeping, a quarter of the commands a standstill
+    vx_range = (3.0, 3.8) if kind == "flight" else (0.4, 0.8)
     torso = [m.body(ln.prefix + "torso").id for ln in lanes]
     crawl = kind == "crawl"
     dt = m.opt.timestep * C.DECIMATION
@@ -159,28 +166,22 @@ def rollout(group: str, seed: int, seconds: float) -> dict[str, list[tuple[float
                 if t >= cmd_until[i]:
                     if kind == "stand":
                         cmd[i] = np.zeros(3)
-                    elif kind == "flight":
+                    elif moving:
                         cmd[i] = (
                             np.zeros(3)
                             if rng.uniform() < FLIGHT_STAND_P
-                            else np.array([rng.uniform(3.0, 3.8), 0.0, 0.0])
+                            else np.array([rng.uniform(*vx_range), 0.0, 0.0])
                         )
                     else:
                         cmd[i] = _envelope_command(rng)[1]
                     cmd_until[i] = t + rng.uniform(3.0, 5.0)
                 c = cmd[i].copy()
-                if kind == "flight" and c[0] > 0.0:
+                if moving and c[0] > 0.0:
                     c[2] = C.steer_yaw_rate(d.qpos[r + 3 : r + 7], d.qpos[r + 1] - ln.origin[1], c[0])
             # the lane's control step, exposing the observation for the critic (= _Lane.control)
-            bc = (
-                np.asarray(c, float)
-                if ln.body == "matt"
-                else body_command(np.asarray(c, float), ln.body)
-                if ln.body == "grandma"  # incl. her 2.8 m/s cap
-                else np.asarray(c, float) * np.array([math.sqrt(lam[i]), math.sqrt(lam[i]), 1.0 / math.sqrt(lam[i])])
-            )
+            bc = body_command(np.asarray(c, float), ln.body)
             ln.phase = ln.advance_phase(bc)
-            obs = C.build_obs(ln.ath, d.qpos, d.qvel, bc, ln.phase, ln.last)
+            obs = C.build_obs(ln.ath, d.qpos, d.qvel, bc, ln.phase, ln.last, ln.skill)
             if ln.traits.obs_noise > 0:
                 obs = (obs + ln.rng.uniform(-1, 1, C.OBS_DIM) * ln.noise).astype(np.float32)
             ctrl, act = ln.sess.run(None, {"obs": obs[None]})

@@ -18,9 +18,7 @@ namespace PoOlympic.Editor
     public static class EventScenes
     {
         public const string IronPedestalScene = "Assets/_Project/Scenes/Event_IronPedestal.unity";
-        public const string PedestalSource = "Training/assets/scene_pedestal.xml";
-        public const string IronMaterial = "Assets/_Project/Environments/Materials/IronPedestal.mat";
-        public const string DefaultRung0Brain = "r0_v2_it1000.onnx";
+        public const string DefaultRung0Brain = "matt_rung0.onnx";
         public const int AthleteLane = 3;
         public const string StadiumAsset = "Assets/_Project/Environments/Art/Stadium/Stadium.glb";
 
@@ -61,7 +59,6 @@ namespace PoOlympic.Editor
             return st;
         }
 
-        public const string IronPedestalHeatScene = "Assets/_Project/Scenes/Event_IronPedestal_Heat.unity";
         public const string ZombieAsset = "Assets/_Project/Agents/Characters/Zombie.glb";
         public const string GrandmaAsset = "Assets/_Project/Agents/Characters/Grandma.glb";   // SourceArt/Grandma/grandma.glb (rig_grandma.py)
         // Roster scenes (Training/tools/compose_mixed.py <scene> roster): MATT (L<k>_) + zombie (Z<k>_) in every lane;
@@ -71,7 +68,6 @@ namespace PoOlympic.Editor
         public const string DefaultZombieRung2Brain = "zombie_rung2.onnx";
         public const string DefaultZombieRung0Brain = "zombie_rung0.onnx";
         // GRANDMA (Phase G): Rung 0 = g0_v2 it 1499 (G1 10/10); Rung 2 = g2ramp_v2 it 300 (G1 100/100, zero falls).
-        // Its ramp critic is incompatible with the actor interface, so confidence telemetry remains uncalibrated.
         // Crawl = crawl_grandma (Event 8).
         public const string DefaultGrandmaRung0Brain = "grandma_rung0.onnx";
         public const string DefaultGrandmaRung2Brain = "grandma_rung2.onnx";
@@ -92,12 +88,29 @@ namespace PoOlympic.Editor
         {
             "matt" => ("Assets/_Project/RL_Models/contract.json", VisualBinding.MattAsset, "M"),
             "zombie" => ("Assets/_Project/RL_Models/contract_zombie.json", ZombieAsset, "Z"),
-            "mattbio" => ("Assets/_Project/RL_Models/contract_mattbio.json", VisualBinding.MattAsset, "M"),   // MATT's skeleton
             "grandma" => ("Assets/_Project/RL_Models/contract_grandma.json", GrandmaAsset, "G"),
             "kim" => ("Assets/_Project/RL_Models/contract_kim.json", KimAsset, "K"),
             "tong" => ("Assets/_Project/RL_Models/contract_tong.json", TongAsset, "T"),
             _ => throw new ArgumentException($"unknown athlete body '{body}'"),
         };
+
+        /// <summary>Creates a fresh Main Camera (with BroadcastCamera) and directional Sun for a new event scene.</summary>
+        static GameObject CreateCameraAndSun(Scene scene)
+        {
+            SceneManager.SetActiveScene(scene);
+            var cam = new GameObject("Main Camera") { tag = "MainCamera" };
+            var c = cam.AddComponent<Camera>();
+            c.nearClipPlane = 0.2f;
+            c.farClipPlane = 1000f;
+            cam.AddComponent<AudioListener>();
+            cam.AddComponent<BroadcastCamera>();
+            var sun = new GameObject("Sun");
+            var light = sun.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(45f, -30f, 0f);
+            return cam;
+        }
 
         /// <summary>
         /// Event 1 official heat: 8 athletes shoulder to shoulder (0.7 m) on the stadium's iron beam (lane origins and the
@@ -118,18 +131,7 @@ namespace PoOlympic.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var physics = AthleteImport.ImportIntoActiveScene(source);
 
-            var src = EditorSceneManager.OpenScene(ParityHarness.TestbedScene, OpenSceneMode.Additive);
-            GameObject Copy(string name)
-            {
-                var clone = UnityEngine.Object.Instantiate(Array.Find(src.GetRootGameObjects(), g => g.name == name));
-                clone.name = name;
-                SceneManager.MoveGameObjectToScene(clone, scene);
-                return clone;
-            }
-            var cam = Copy("Main Camera");
-            Copy("Sun");
-            EditorSceneManager.CloseScene(src, true);
-            SceneManager.SetActiveScene(scene);
+            var cam = CreateCameraAndSun(scene);
             PlaceStadium(scene, 1, AthleteLane);
 
             var cubeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Environments/Materials/PoolCube.mat");
@@ -199,8 +201,8 @@ namespace PoOlympic.Editor
             bc.focusOffset = new Vector3(0f, 0f, 0.35f);     // centre of the row (lanes 1..8 at Unity z = -2.1 .. +2.8)
             bc.offset = new Vector3(4.6f, 2.4f, -6.4f);      // front-left end of the beam: the row recedes in a 9:16 frame
             AddBroadcast(heat, "IRON PEDESTAL", "Event 1 · last one standing", 1, version, cam, BroadcastDirector.Kind.Arena, Vector3.right);
-            HandTunedSave.SaveBuilt(scene, IronPedestalHeatScene);
-            return $"{IronPedestalHeatScene}: {heat.runners.Count} athletes ({string.Join(",", lineup.Distinct())} in every lane), brains {string.Join(" / ", brains.Values)}";
+            HandTunedSave.SaveBuilt(scene, IronPedestalScene);
+            return $"{IronPedestalScene}: {heat.runners.Count} athletes ({string.Join(",", lineup.Distinct())} in every lane), brains {string.Join(" / ", brains.Values)}";
         }
 
         public const string TrackSource = "Training/assets/scene_track8_roster.xml";
@@ -211,17 +213,16 @@ namespace PoOlympic.Editor
         // Event 8 (30m All Fours): 8 crawlers 1.1 m apart (venue 08; crowd scene) — the other track races keep 1.22 m lanes
         public const string CrawlSource = "Training/assets/scene_crawl8_roster.xml";
         public const string CrawlLayout = "Training/assets/crawl8_roster_layout.json";
-        public const string DefaultRung2Brain = "rung2.onnx";
+        public const string DefaultRung2Brain = "matt_rung2.onnx";
         // Event 8 (30m All Fours): crawl brains per body (Training/poolympic/tasks/crawl_env.py)
         public const string AllFoursScene = "Assets/_Project/Scenes/Event_30mAllFours.unity";
         public const string CrawlMattBrain = "crawl_matt.onnx";
         public const string CrawlZombieBrain = "crawl_zombie.onnx";
         public const string CrawlGrandmaBrain = "crawl_grandma.onnx";
         public const string CrawlKimBrain = "crawl_kim.onnx";
-        // Event 13 (Steeplechase Jog): MATT's flight brain (tasks PoOlympic-Matt-Rung2-Flight, r2f_v3 it100); the zombie
-        // keeps its Rung 2 brain
+        // Event 13 (Steeplechase Jog): MATT's flight brain (tasks PoOlympic-Matt-Rung2-Flight); other bodies use Rung 2
         public const string SteepleScene = "Assets/_Project/Scenes/Event_SteeplechaseJog.unity";
-        public const string FlightMattBrain = "r2f_v3_it100.onnx";
+        public const string FlightMattBrain = "matt_flight.onnx";
         // Event 14 (The Alpine Ramp): each body's slope brain (tasks PoOlympic-<Body>-Rung4-Slope15) on the track scene with
         // gravity tilted by 15 deg (TrackRaceEvent.Mode.Ramp); the stadium is turned so its ramp lies on the flat track
         public const string RampScene = "Assets/_Project/Scenes/Event_AlpineRamp.unity";
@@ -237,7 +238,9 @@ namespace PoOlympic.Editor
 
         /// <summary>Event 20 (Low Hurdle Dash): each body's contract v6 hurdle brain (tasks PoOlympic-<Body>-Hurdles, 2 extra inputs
         /// for the next hurdle) when one exists, else its Rung 2 brain. 2026-12-12: MATT clears the 0.30 m hurdles (64/64 CPU
-        /// heats); KIM, grandma and zombie trained to 0.24 / 0.19 / 0.17 m and still fall; TONG has none yet.</summary>
+        /// heats); 2026-12-13 KIM kh_v6 it599 finishes 243/256 (Hurdles-Race task); 2026-12-14 zombie zh_v5 it1250 finishes
+        /// 131/192 (~13.9 s); grandma trained to 0.19 m and still falls; TONG has
+        /// none yet.</summary>
         static string HurdleOr(string body, string fallback) => RampOr($"hurdle_{body}.onnx", fallback);
         // Event 27 (The Resurrection Dash): Rung 2 brains + each body's get-up brain (BroadcastFx.Install wires them)
         public const string ResurrectionScene = "Assets/_Project/Scenes/Event_ResurrectionDash.unity";
@@ -476,11 +479,8 @@ namespace PoOlympic.Editor
         }
 
         public const string HudStyle = "Assets/_Project/UI/BroadcastHud.uss";
-        public const string OddsModel = "Assets/_Project/RL_Models/odds_model.json";
 
-        /// <summary>D3 broadcast layer of an 8-athlete event scene: UI Toolkit BroadcastHud (standings + odds, betting slip,
-        /// ticker, result card, records, gauntlet) and a BroadcastDirector on the camera (tracking shots; the authored
-        /// BroadcastCamera offset becomes the establishing shot).</summary>
+        /// <summary>Broadcast layer of an 8-athlete event scene: UI Toolkit BroadcastHud and BroadcastDirector.</summary>
         static BroadcastHud AddBroadcast(MonoBehaviour board, string title, string subtitle, int eventNum, string version, GameObject cam,
                                          BroadcastDirector.Kind kind, Vector3 forward)
         {
@@ -494,7 +494,6 @@ namespace PoOlympic.Editor
             hud.eventNumber = eventNum;
             hud.version = version;
             hud.style = AssetDatabase.LoadAssetAtPath<StyleSheet>(HudStyle) ?? throw new FileNotFoundException(HudStyle);
-            hud.oddsModel = AssetDatabase.LoadAssetAtPath<TextAsset>(OddsModel);
             var bc = cam.GetComponent<BroadcastCamera>();
             var dir = cam.GetComponent<BroadcastDirector>() ?? cam.AddComponent<BroadcastDirector>();
             dir.board = board;
@@ -543,18 +542,7 @@ namespace PoOlympic.Editor
             var layout = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), layoutPath)));
             var meet = new MeetScene { Scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single) };
             var physics = AthleteImport.ImportIntoActiveScene(source);
-            var src = EditorSceneManager.OpenScene(ParityHarness.TestbedScene, OpenSceneMode.Additive);
-            GameObject Copy(string name)
-            {
-                var clone = UnityEngine.Object.Instantiate(Array.Find(src.GetRootGameObjects(), g => g.name == name));
-                clone.name = name;
-                SceneManager.MoveGameObjectToScene(clone, meet.Scene);
-                return clone;
-            }
-            meet.Camera = Copy("Main Camera");
-            Copy("Sun");
-            EditorSceneManager.CloseScene(src, true);
-            SceneManager.SetActiveScene(meet.Scene);
+            meet.Camera = CreateCameraAndSun(meet.Scene);
             PlaceStadium(meet.Scene, eventNum, anchorLane, extraYawDeg);
 
             var cubeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Environments/Materials/PoolCube.mat");
@@ -644,7 +632,7 @@ namespace PoOlympic.Editor
         /// <summary>Retained event number → built event scene (all 16 retained catalog events playable!).</summary>
         public static readonly System.Collections.Generic.Dictionary<int, string> EventScenePaths = new()
         {
-            { 1, IronPedestalHeatScene },   // official 8-runner heat (solo practice: Event_IronPedestal.unity)
+            { 1, IronPedestalScene },       // official 8-runner heat
             { 5, GauntletScene },
             { 8, AllFoursScene },
             { 9, "Assets/_Project/Scenes/Event_InvertedSprint.unity" },
@@ -708,26 +696,6 @@ namespace PoOlympic.Editor
             Debug.Log($"[BakeMissingLightmaps] Finished baking {baked} scene(s).");
         }
 
-        /// <summary>Batch re-bake of chosen event scenes, e.g. after <see cref="HidePhantomObstacles"/> so hidden props stop
-        /// casting baked shadows: Unity -batchmode -executeMethod PoOlympic.Editor.EventScenes.RebakeScenes with
-        /// BAKE_EVENTS="15;16;17;20" (event numbers).</summary>
-        public static void RebakeScenes()
-        {
-            var events = (Environment.GetEnvironmentVariable("BAKE_EVENTS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
-            if (events.Length == 0) throw new InvalidOperationException("set BAKE_EVENTS, e.g. 15;16;17;20");
-            foreach (var e in events)
-            {
-                string scenePath = EventScenePaths[int.Parse(e)];
-                var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-                StadiumShowcase.ApplyLightingSettings(scene);
-                Debug.Log($"[RebakeScenes] Baking {scenePath}...");
-                if (!Lightmapping.Bake()) throw new InvalidOperationException($"Lightmapping.Bake() failed for {scenePath}");
-                EditorSceneManager.SaveScene(scene);
-                Debug.Log($"[RebakeScenes] Done {scenePath} (lightmaps={LightmapSettings.lightmaps.Length})");
-            }
-            AssetDatabase.SaveAssets();
-        }
-
         /// <summary>Stadium obstacle dressing (SourceArt/Stadium/build_venues.py: hurdles, rubble, steps, drop platform) is
         /// visual only and is not where the event's MuJoCo obstacles are (2026-12-12 audit: Events 15, 16, 17, 20 — 0 of
         /// 193 props had a physics twin), so runners went straight through it. The physics obstacles draw themselves
@@ -757,23 +725,6 @@ namespace PoOlympic.Editor
             return hidden;
         }
 
-        /// <summary>Apply <see cref="HidePhantomObstacles"/> to the saved race scenes in place (keeps their baked lighting).</summary>
-        [MenuItem("PoOlympic/Events/Hide Phantom Stadium Obstacles (saved race scenes)")]
-        public static string HidePhantomObstaclesInSavedScenes()
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (var path in EventScenePaths.Values.Distinct())
-            {
-                var scene = EditorSceneManager.OpenScene(path);
-                var race = UnityEngine.Object.FindAnyObjectByType<TrackRaceEvent>();
-                if (race == null) continue;
-                int n = HidePhantomObstacles(race);
-                if (n > 0) EditorSceneManager.SaveScene(scene);
-                sb.AppendLine($"{path}: {n} hidden");
-            }
-            return sb.ToString();
-        }
-
         static void ColorMjGeoms(Func<string, bool> match, Material mat)
         {
             foreach (var g in UnityEngine.Object.FindObjectsByType<MjGeom>(FindObjectsInactive.Include))
@@ -796,9 +747,8 @@ namespace PoOlympic.Editor
             return mat;
         }
 
-        /// <summary>Build Settings: main menu (first = start scene, if built) → every built event scene. The solo Iron
-        /// Pedestal stays out (2026-10-11): nothing in a build loads it and its HUD is an IMGUI dev screen
-        /// (SceneIntegrityTests keeps OnGUI out of the build scenes); open it in the editor.</summary>
+        /// <summary>Build Settings: main menu (first = start scene, if built) → every built event scene
+        /// (<see cref="EventScenePaths"/>).</summary>
         static int SetBuildScenes()
         {
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>();
@@ -880,97 +830,6 @@ namespace PoOlympic.Editor
                 return roster.Length > 0 ? roster : new[] { MeetLineup.Roster[0] };
             }
             finally { EditorSceneManager.CloseScene(scene, true); }
-        }
-
-        static Material IronPedestalMaterial()
-        {
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(IronMaterial);
-            if (mat != null) return mat;
-            mat = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "IronPedestal" };
-            mat.SetColor("_BaseColor", new Color(0.23f, 0.24f, 0.26f));
-            mat.SetFloat("_Metallic", 0.85f);
-            mat.SetFloat("_Smoothness", 0.45f);
-            AssetDatabase.CreateAsset(mat, IronMaterial);
-            return mat;
-        }
-
-        [MenuItem("PoOlympic/Events/Build Event 1 — Iron Pedestal")]
-        public static string BuildIronPedestal() => BuildIronPedestal(DefaultRung0Brain);
-
-        public static string BuildIronPedestal(string brainFile)
-        {
-            if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
-            ParityHarness.SyncArtifacts();
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var physics = AthleteImport.ImportIntoActiveScene(PedestalSource);
-
-            // camera / light / render-only track from the testbed look
-            var src = EditorSceneManager.OpenScene(ParityHarness.TestbedScene, OpenSceneMode.Additive);
-            GameObject Copy(string name)
-            {
-                var original = Array.Find(src.GetRootGameObjects(), g => g.name == name) ?? throw new MissingReferenceException(name);
-                var clone = UnityEngine.Object.Instantiate(original);
-                clone.name = name;
-                SceneManager.MoveGameObjectToScene(clone, scene);
-                return clone;
-            }
-            var cam = Copy("Main Camera");
-            Copy("Sun");
-            EditorSceneManager.CloseScene(src, true);
-            SceneManager.SetActiveScene(scene);
-            // Event 1 venue: 8 pedestals; this single athlete takes lane 4 (E01_L3). The stadium's pedestal there is the
-            // visual of the MuJoCo pedestal geom (same 1 x 1 x 0.5 m box, top at z = 0); the other 7 wait for D4.
-            PlaceStadium(scene, 1, AthleteLane);
-
-            // MuJoCo geom renderers: only the pedestal and the pool cubes are shown
-            var cubeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Environments/Materials/PoolCube.mat");
-            var iron = IronPedestalMaterial();
-            foreach (var rend in physics.GetComponentsInChildren<Renderer>(true))
-            {
-                if (rend.GetComponent<MjGeom>() == null) continue;
-                var n = rend.gameObject.name;
-                rend.enabled = n.StartsWith("cube");   // the pedestal is drawn by the stadium (identical box)
-                if (n == "pedestal") rend.sharedMaterial = iron;
-                else if (n.StartsWith("cube") && cubeMat != null) rend.sharedMaterial = cubeMat;
-            }
-
-            // athlete: runner + pooled cubes + bound MATT visual
-            var athlete = new GameObject("Athlete");
-            var runner = athlete.AddComponent<PolicyRunner>();
-            runner.contractJson = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/RL_Models/contract.json");
-            runner.brain = AssetDatabase.LoadAssetAtPath<ModelAsset>($"{ParityHarness.ModelsFolder}/Brains/{brainFile}")
-                           ?? throw new FileNotFoundException(brainFile);
-            runner.brainSidecar = AssetDatabase.LoadAssetAtPath<TextAsset>($"{ParityHarness.ModelsFolder}/Brains/{brainFile}.json");
-            runner.useStandardParityScript = false;
-            var pool = athlete.AddComponent<MjCubePool>();
-            pool.runner = runner;
-            pool.poolSize = 4;
-            var visual = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(VisualBinding.MattAsset), athlete.transform);
-            visual.name = "MATT_Visual";
-            visual.transform.SetPositionAndRotation(Vector3.zero, VisualBinding.GltfToPlugin);
-            var binder = visual.AddComponent<BoneBinder>();
-            binder.Capture(physics.transform);
-
-            // event + HUD
-            var evGo = new GameObject("IronPedestalEvent");
-            var ev = evGo.AddComponent<IronPedestalEvent>();
-            ev.runner = runner;
-            ev.cubes = pool;
-            var hud = new GameObject("EventHUD").AddComponent<EventHud>();
-            hud.ev = ev;
-            hud.version = $"v0 · {Path.GetFileNameWithoutExtension(brainFile)}";
-
-            var bc = cam.GetComponent<BroadcastCamera>();
-            // depth precision: the stadium is 300 m across and its decals sit 1 cm apart — a 0.05 m near plane z-fights
-            var c = cam.GetComponent<Camera>();
-            c.nearClipPlane = 0.2f;
-            c.farClipPlane = 1000f;
-            bc.target = Array.Find(physics.GetComponentsInChildren<MjBody>(true), b => b.name == "pelvis");
-            bc.offset = new Vector3(4.4f, 0.9f, -2.2f); // front three-quarter: the athlete faces +x, the empty pedestals run along +z
-
-            HandTunedSave.SaveBuilt(scene, IronPedestalScene);
-            var (p, rot) = binder.BindError();
-            return $"{IronPedestalScene}: brain {brainFile}, bind error {p * 1000f:F2} mm / {rot:F3}°";
         }
     }
 }

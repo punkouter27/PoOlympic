@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.11.*"
 
 [[package]]
@@ -1371,29 +1371,39 @@ name = "poolympic-training"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "imageio" },
     { name = "mjlab" },
     { name = "mujoco" },
     { name = "mujoco-warp" },
     { name = "numpy" },
     { name = "onnx" },
     { name = "onnxruntime" },
-    { name = "pytest" },
+    { name = "scipy" },
     { name = "tensorboard" },
     { name = "torch" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
 [package.metadata]
 requires-dist = [
+    { name = "imageio" },
     { name = "mjlab", specifier = "==1.6.0" },
     { name = "mujoco", specifier = "==3.11.0" },
     { name = "mujoco-warp", specifier = "==3.11.0" },
     { name = "numpy" },
     { name = "onnx" },
     { name = "onnxruntime" },
-    { name = "pytest" },
+    { name = "scipy" },
     { name = "tensorboard" },
     { name = "torch", specifier = ">=2.13", index = "https://download.pytorch.org/whl/cu130" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest" }]
 
 [[package]]
 name = "prettytable"

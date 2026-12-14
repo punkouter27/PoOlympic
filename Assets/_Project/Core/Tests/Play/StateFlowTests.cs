@@ -72,10 +72,6 @@ namespace PoOlympic.Tests
             yield return Until(() => Button(hud.Frame, "Results") != null, 10f, "no primary action at the result");
             Click(Button(hud.Frame, "Results"));                    // the primary action: skips the medal ceremony
             yield return Until(() => Button(hud.Frame, "OK") != null, 10f, "no match card after Results");
-            Click(Button(hud.Frame, "Telemetry"));
-            yield return null;
-            Click(Button(hud.Frame, "Places"));
-            yield return null;
             Click(Button(hud.Frame, "OK"));
             Assert.IsTrue(MeetLineup.Loading, "OK on the match card did not start a load");
             Click(Button(hud.Frame, "OK"));                         // a double tap while loading must be a no-op
@@ -90,7 +86,7 @@ namespace PoOlympic.Tests
             yield return Sheet(hud, "New heat");
             yield return Until(() => hud.Board.Heat != heat && hud.Board.BoardState != BoardPhase.Result, ReadySeconds, "New heat did not restart the event");
             yield return Until(() => hud.Board.BoardState == BoardPhase.Live, ReadySeconds, "the second heat never went live");
-            hud.Anchors.ShowTab(HudAnchors.SettingsTab);            // the settings page mid-heat, then out
+            hud.Anchors.OpenSheet();                                // the sheet (actions + settings) mid-heat, then out
             yield return null;
             hud.Anchors.CloseSheet();
             yield return Sheet(hud, "Pause");                       // pause from the sheet: frozen, PAUSED on the picture

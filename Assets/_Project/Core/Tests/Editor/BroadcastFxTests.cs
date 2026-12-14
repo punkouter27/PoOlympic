@@ -74,7 +74,7 @@ namespace PoOlympic.Tests
         {
             var json = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/RL_Models/confidence_model.json");
             Assert.IsNotNull(json, "run Training/tools/fit_confidence.py");
-            foreach (var brain in new[] { "r0_v2_it1000", "rung2", "r2f_v3_it100", "zombie_rung0", "zombie_rung2", "crawl_matt", "crawl_zombie",
+            foreach (var brain in new[] { "matt_rung0", "matt_rung2", "matt_flight", "zombie_rung0", "zombie_rung2", "crawl_matt", "crawl_zombie",
                                          "grandma_rung0", "grandma_rung2", "crawl_grandma",
                                          "kim_rung0", "kim_rung2", "crawl_kim" })
             {
@@ -91,6 +91,7 @@ namespace PoOlympic.Tests
         public void EventScenesCarryTheBroadcastFxLayer()
         {
             var current = EditorSceneManager.GetActiveScene().path;
+            var conf = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/RL_Models/confidence_model.json");
             try
             {
                 foreach (var path in Editor.EventScenes.EventScenePaths.Values.Distinct())
@@ -116,10 +117,10 @@ namespace PoOlympic.Tests
                         Assert.IsNotNull(r.GetComponent<AthleteTelemetry>(), $"{path}: {r.name} telemetry");
                         var look = r.GetComponent<FatigueLook>();
                         Assert.IsTrue(look != null && look.skins.Length > 0, $"{path}: {r.name} fatigue look");
-                        // the critic is optional (confidence reads NaN without one): it must be wired wherever the brain
-                        // ships one (the hurdle_* brains of 2026-12-12 ship none)
-                        if (r.brain != null && File.Exists(Path.ChangeExtension(AssetDatabase.GetAssetPath(r.brain), null) + ".critic.onnx"))
+                        bool calibrated = r.brain != null && BrainConfidence.Find(conf, r.brain.name) != null;
+                        if (calibrated && File.Exists($"Assets/_Project/RL_Models/Brains/{r.brain.name}.critic.onnx"))
                             Assert.IsNotNull(r.critic, $"{path}: {r.name} critic");
+                        if (!calibrated) Assert.IsTrue(r.critic == null, $"{path}: {r.name} uncalibrated critic wired");
                     }
                     // athlete light rig: any light in it is on the athletes' rendering layer only (the daylight look of
                     // 2026-12-06 removed the old Fill_* / Arena_* fills: the sky fills), and every athlete mesh carries it

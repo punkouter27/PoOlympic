@@ -1,10 +1,10 @@
-# Python lives in Training/ (its own uv project: Training/pyproject.toml). This root file is not a project: it only
-# holds the repo-wide ruff and pytest settings, so `uvx ruff check .`, `uvx ruff format --check .` (CI) and `pytest`
-# work from the root.
+# Python lives in Training/ (its own uv project: Training/pyproject.toml, which also holds the pytest config: run pytest
+# from Training/). This root file is not a project: it only holds the repo-wide ruff settings, so `uvx ruff check .`
+# and `uvx ruff format --check .` (CI) work from the root.
 [tool.ruff]
 line-length = 120
 target-version = "py311"
-extend-exclude = ["Library", "Temp", "Logs", "Builds", "Assets", "Packages", "parity", "SourceArt", "Training/runs", "Training/.venv"]
+extend-exclude = ["Library", "Temp", "Logs", "Builds", "Assets", "Packages", "parity", "SourceArt", "Training/runs", "Training/.venv", "Training/.ci-venv"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
@@ -13,10 +13,3 @@ ignore = ["E741", "E731"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["poolympic"]
-
-[tool.pytest.ini_options]
-pythonpath = ["Training", "Training/tests"]
-testpaths = ["Training/tests"]
-# Tiers: `-m "not slow"` is the fast tier (CI on every push, CPU only, minutes); the slow tier simulates full
-# events with the shipped brains (CPU MuJoCo, ~15+ min) and runs locally before deploying a brain.
-markers = ["slow: full-event simulations with the shipped brains (local tier, not run in CI)"]

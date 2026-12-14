@@ -93,12 +93,11 @@ fixtures, beam cones and video cube are hidden; one sun (45° up, soft shadows a
 direct light, and the sky does the fill (skybox ambient, baked into lightmaps and probes with the sun's bounce). No
 fill lights, no post-exposure lift. Code: `StadiumLook.StadiumLighting`; relight built scenes without a rebuild with
 PoOlympic › Stadium › Apply outdoor daylight to all scenes, then bake.
-Solo scenes stay solo: `Event_IronPedestal.unity` (practice, not in the menu) and the `Testbed_*` dev scenes.
 
 ## Deploy
 `pwsh -File scripts/publish_webgl.ps1` (Unity closed, HEAD pushed): EditMode tests, WebGL build, GitHub release
-`webgl-*`, which `.github/workflows/webgl.yml` deploys to Azure Static Web Apps. Details: `AGENTS.md`.
+`webgl-*`, which `.github/workflows/webgl.yml` deploys to Azure Static Web Apps.
 
 ## Docs
-`AGENTS.md` (conventions and repo notes). Art sources: `SourceArt/<Athlete>/<athlete>.glb` (rigged export) and
-`<athlete>_source.*` (raw source); Unity's copies live in `Assets/_Project/Agents/Characters`.
+`AGENTS.md` (conventions and repo notes). Art sources: `SourceArt/<Athlete>/<athlete>_source.*` (raw source)
+plus the `convert_*.py` / `rig_*.py` / `build_*.py` scripts that export them; Unity's copies live in `Assets/_Project/Agents/Characters`.

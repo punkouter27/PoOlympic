@@ -31,11 +31,11 @@ def _tool(name: str):
 
 
 # ---- A: action log -------------------------------------------------------------------------------------------------
-@pytest.mark.skipif(not brain_present(BRAINS / "zero_brain.onnx"), reason="zero_brain.onnx not exported")
+@pytest.mark.skipif(not brain_present(BRAINS / "matt_rung0.onnx"), reason="matt_rung0.onnx not exported")
 def test_action_log_and_report(tmp_path, monkeypatch):
     monkeypatch.setattr(AL, "DIR", tmp_path)
     monkeypatch.setenv(AL.ENV, "unit")
-    r = E.rung0_episode(BRAINS / "zero_brain.onnx", seed=3, seconds=1.0)
+    r = E.rung0_episode(BRAINS / "matt_rung0.onnx", seed=3, seconds=1.0)
     assert AL.current is None
     path = tmp_path / "unit" / "rung0_seed3.jsonl.gz"
     lines = [json.loads(x) for x in gzip.open(path, "rt", encoding="utf-8")]
@@ -53,17 +53,17 @@ def test_action_log_and_report(tmp_path, monkeypatch):
     assert "unit" in rep.markdown([row])
 
     monkeypatch.delenv(AL.ENV)  # off: no file, same result
-    r2 = E.rung0_episode(BRAINS / "zero_brain.onnx", seed=3, seconds=1.0)
+    r2 = E.rung0_episode(BRAINS / "matt_rung0.onnx", seed=3, seconds=1.0)
     assert r2.max_foot_excursion_m == r.max_foot_excursion_m and len(list((tmp_path / "unit").iterdir())) == 1
 
 
-@pytest.mark.skipif(not brain_present(BRAINS / "rung2.onnx"), reason="rung2.onnx not exported")
+@pytest.mark.skipif(not brain_present(BRAINS / "matt_rung2.onnx"), reason="matt_rung2.onnx not exported")
 def test_action_log_event_lanes(tmp_path, monkeypatch):
     from poolympic.events import iron_pedestal
 
     monkeypatch.setattr(AL, "DIR", tmp_path)
     monkeypatch.setenv(AL.ENV, "heat")
-    iron_pedestal.run_heat(BRAINS / "rung2.onnx", seed=2, max_s=1.0)
+    iron_pedestal.run_heat(BRAINS / "matt_rung2.onnx", seed=2, max_s=1.0)
     row = _tool("report_actions").aggregate(tmp_path / "heat")
     assert row["episodes"] == 8 and row["ticks"] == 8 * 50
 
@@ -208,7 +208,7 @@ def test_v5_brain_runs_in_the_cpu_gate(tmp_path):
     assert s.max() <= 1.0 + 1e-12 and s.min() >= 0.0 and s.min() < 1.0  # the limits bite, and only downwards
     sim.reset()
     assert np.array_equal(sim.m.actuator_forcerange[ids], base) and np.all(sim.bio.level == 0.0)
-    v3 = E.Sim(BRAINS / "zero_brain.onnx") if brain_present(BRAINS / "zero_brain.onnx") else None
+    v3 = E.Sim(BRAINS / "matt_rung0.onnx") if brain_present(BRAINS / "matt_rung0.onnx") else None
     assert v3 is None or v3.bio is None  # existing brains: no limits, unchanged physics
 
 

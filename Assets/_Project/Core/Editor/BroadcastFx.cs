@@ -8,7 +8,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using UnityEngine.VFX;
 
 namespace PoOlympic.Editor
 {
@@ -19,10 +18,11 @@ namespace PoOlympic.Editor
     ///   BroadcastFX/Cinemachine       focus / hot / winner proxies + 5 CinemachineCameras (establishing-trackside,
     ///                                 head-on, high-wide, hot close-up, winner) with impulse listeners; CinemachineBrain
     ///                                 on the main camera; BroadcastDirector switches between them
-    ///   BroadcastFX/ImpactFx          pooled dust / slam / shockwave particle systems, VFX Graph sparks (+ Shuriken
-    ///                                 fallback), impulse source, hit-stop
+    ///   BroadcastFX/ImpactFx          pooled dust / slam / shockwave / spark particle systems (Shuriken), impulse
+    ///                                 source, hit-stop
     ///   BroadcastFX/ArenaAudio        crowd bed + tension layer + stingers + UI + 3D voice pool, clips from Audio/
-    ///   per athlete                   AthleteTelemetry, the brain's critic (&lt;brain&gt;.critic.onnx)
+    ///   per athlete                   AthleteTelemetry, the brain's critic (&lt;brain&gt;.critic.onnx) when
+    ///                                 confidence_model.json calibrates it (an uncalibrated critic's value is never read)
     /// Idempotent: re-running replaces the previous layer. Called by EventScenes.AddBroadcast for new builds and by the
     /// menu for the existing event scenes. Everything is render / audio only — no Collider / Rigidbody (PhysXGuard).
     /// </summary>
@@ -32,7 +32,6 @@ namespace PoOlympic.Editor
         public const string FxPrefabs = "Assets/_Project/Environments/Prefabs/Fx";
         public const string AudioFolder = "Assets/_Project/Environments/Audio";
         public const string ConfidenceModel = "Assets/_Project/RL_Models/confidence_model.json";
-        public const string SparksVfx = FxFolder + "/Sparks.vfx";   // from the VFX Graph sample "Visual Effect Graph Additions"
         const string NoiseProfile = "Packages/com.unity.cinemachine/Presets/Noise/Handheld_normal_mild.asset";
         const string RootName = "BroadcastFX";
 
@@ -169,7 +168,6 @@ namespace PoOlympic.Editor
             fx.footDust = Pool<ParticleSystem>(fxGo, FxPrefabs + "/FootDust.prefab", 12);
             fx.slamDust = Pool<ParticleSystem>(fxGo, FxPrefabs + "/SlamDust.prefab", 4);
             fx.shockwaves = Pool<ParticleSystem>(fxGo, FxPrefabs + "/Shockwave.prefab", 4);
-            fx.sparks = Pool<VisualEffect>(fxGo, FxPrefabs + "/SparksVfx.prefab", 3);
             fx.sparksFallback = Pool<ParticleSystem>(fxGo, FxPrefabs + "/SparksFallback.prefab", 3);
             fx.marks = Pool<ParticleSystem>(fxGo, FxPrefabs + "/ScuffMark.prefab", 12);
             fx.decals = Pool<DecalProjector>(fxGo, FxPrefabs + "/ScuffDecal.prefab", 16);
@@ -253,7 +251,8 @@ namespace PoOlympic.Editor
                 {
                     var brainPath = AssetDatabase.GetAssetPath(r.brain);
                     var criticPath = Path.ChangeExtension(brainPath, null) + ".critic.onnx";
-                    r.critic = AssetDatabase.LoadAssetAtPath<ModelAsset>(criticPath);
+                    // only a calibrated critic: AthleteTelemetry ignores the value without a confidence entry
+                    r.critic = BrainConfidence.Find(conf, r.brain.name) != null ? AssetDatabase.LoadAssetAtPath<ModelAsset>(criticPath) : null;
                     // fall recovery: this body's get-up brain, where one is deployed (role "getup" in the brain manifest)
                     var getup = $"{Path.GetDirectoryName(brainPath)}/getup_{Odds.BodyOf(r).ToLowerInvariant()}.onnx".Replace('\\', '/');
                     // … and only for the model it was trained on (mattbio plays as MATT but is another fingerprint)
@@ -280,27 +279,12 @@ namespace PoOlympic.Editor
             lightDir.tension = tension;
             lightDir.crowd = root.GetComponentInChildren<CrowdDirector>(true);
 
-            var windVis = Child(root, "WindFieldVisuals").AddComponent<WindFieldVisuals>();
-            windVis.director = director;
-
-            var odds = Child(root, "LiveOddsEngine").AddComponent<LiveOddsEngine>();
-            odds.board = hud.board;
-
             var granularGo = Child(root, "GranularContactSynth");
             granularGo.AddComponent<AudioSource>();
-            var granular = granularGo.AddComponent<GranularContactSynth>();
-
-            var audioMod = Child(root, "ContinuousPhysicsAudioModulator").AddComponent<ContinuousPhysicsAudioModulator>();
-            audioMod.tension = tension;
-            audioMod.granular = granular;
+            granularGo.AddComponent<GranularContactSynth>();
 
             var acoustics = Child(root, "StadiumAcousticsController").AddComponent<StadiumAcousticsController>();
             acoustics.director = director;
-
-            var exporter = Child(root, "TelemetryExporter").AddComponent<TelemetryExporter>();
-            exporter.board = hud.board;
-            exporter.tension = tension;
-            exporter.odds = odds;
 
             var race = hud.board as TrackRaceEvent;
             if (race != null)
@@ -498,13 +482,6 @@ namespace PoOlympic.Editor
                 g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                           new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
                 c.color = g;
-            });
-            var sparks = AssetDatabase.LoadAssetAtPath<VisualEffectAsset>(SparksVfx);
-            MakePrefab("SparksVfx", go =>
-            {
-                var v = go.AddComponent<VisualEffect>();
-                v.visualEffectAsset = sparks;
-                v.initialEventName = "";                 // idle until ImpactFx plays it
             });
             AssetDatabase.SaveAssets();
         }

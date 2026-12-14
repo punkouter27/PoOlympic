@@ -56,3 +56,26 @@ def test_dynamic_batch_onnx_export_matches_batch_one(tmp_path):
         c1, a1 = sess.run(None, {"obs": obs8[i : i + 1]})
         assert np.allclose(ctrl8[i], c1[0], atol=1e-5)
         assert np.allclose(act8[i], a1[0], atol=1e-5)
+
+
+def test_onnx_to_checkpoint_grows_a_smaller_critic_with_zero_inputs():
+    # 2026-12-13: hurdle brains ship without a critic; a rung2 critic (84 inputs) goes under a v6 template (86 / 94)
+    import importlib.util
+    from pathlib import Path
+
+    import numpy as np
+    import pytest
+
+    path = Path(__file__).resolve().parents[1] / "tools" / "onnx_to_checkpoint.py"
+    spec = importlib.util.spec_from_file_location("onnx_to_checkpoint", path)
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    rng = np.random.default_rng(0)
+    w = {"mlp.0.weight": rng.normal(size=(8, 5)), "mean": rng.normal(size=(1, 5)), "std": rng.uniform(1, 2, (1, 5))}
+    g = tool._grow(w, 7)
+    assert g["mlp.0.weight"].shape == (8, 7) and not g["mlp.0.weight"][:, 5:].any()
+    assert g["mean"][0, 5:].tolist() == [0.0, 0.0] and g["std"][0, 5:] - tool.EPS == pytest.approx([1.0, 1.0])
+    x = rng.normal(size=7)
+    first = lambda v: v["mlp.0.weight"] @ ((x[: v["mean"].shape[1]] - v["mean"][0]) / v["std"][0])  # noqa: E731
+    assert first(g) == pytest.approx(first(w))  # the new inputs change nothing until PPO moves their weights
+    assert tool._grow(w, 5) is w

@@ -14,6 +14,9 @@ Verifies: the rebuilt actor reproduces the brain's pre-clip action on random obs
 
 Usage: uv run python tools/onnx_to_checkpoint.py <brain.onnx> <template model_XXXX.pt> <dst run dir> [--std 0.15]
        (the critic is read from <brain>.critic.onnx next to the brain)
+       [--critic-from <other>.critic.onnx]  for a brain shipped without a critic (the hurdle brains): another brain's
+       critic; if it has fewer inputs than the template's, the missing trailing inputs get zero-weight columns
+       (tools/expand_obs.py's rule: mean 0, std 1), e.g. <body>_rung2.critic.onnx under a v6 hurdle actor
 """
 
 from __future__ import annotations
@@ -43,6 +46,18 @@ def _fill(sd: dict, w: dict[str, np.ndarray], mean: np.ndarray, std_plus_eps: np
     sd["obs_normalizer._var"] = (std**2).to(sd["obs_normalizer._var"].dtype)
 
 
+def _grow(w: dict[str, np.ndarray], n: int) -> dict[str, np.ndarray]:
+    """Append zero-weight trailing inputs to a critic up to n inputs (normaliser mean 0, std 1)."""
+    extra = n - w["mlp.0.weight"].shape[1]
+    assert extra >= 0, f"critic has {w['mlp.0.weight'].shape[1]} inputs, template {n}"
+    if extra:
+        w = dict(w)
+        w["mlp.0.weight"] = np.pad(w["mlp.0.weight"], ((0, 0), (0, extra)))
+        w["mean"] = np.pad(w["mean"], ((0, 0), (0, extra)))
+        w["std"] = np.pad(w["std"], ((0, 0), (0, extra)), constant_values=1.0 + EPS)
+    return w
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("brain", type=Path)
@@ -59,9 +74,12 @@ def main() -> int:
     ap.add_argument(
         "--norm-count", type=float, default=1e12, help="observation-normaliser sample count (high = pinned)"
     )
+    ap.add_argument("--critic-from", type=Path, default=None, help="critic ONNX to use instead of <brain>.critic.onnx")
     a = ap.parse_args()
-    actor, critic = _init(a.brain), _init(a.brain.with_suffix("").with_suffix(".critic.onnx"))
+    actor = _init(a.brain)
+    critic = _init(a.critic_from or a.brain.with_suffix("").with_suffix(".critic.onnx"))
     sd = torch.load(a.template, map_location="cpu", weights_only=False)
+    critic = _grow(critic, sd["critic_state_dict"]["mlp.0.weight"].shape[1])
     _fill(sd["actor_state_dict"], actor, actor["obs_mean"], actor["obs_std"])
     _fill(sd["critic_state_dict"], critic, critic["mean"], critic["std"])
     sd["actor_state_dict"]["distribution.std_param"].fill_(a.std)

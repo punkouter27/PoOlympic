@@ -1,4 +1,3 @@
-using System.IO;
 using NUnit.Framework;
 using PoOlympic.Editor;
 using UnityEngine;
@@ -55,14 +54,6 @@ namespace PoOlympic.Tests
             s.ToArray(a);
             CollectionAssert.AreEqual(new[] { -0.3f, 0f, 1f, 1.5f, 0.2f, 0.4f, -0.1f, 0.5f, -0.2f, 0.3f, 1f }, a);
             Assert.AreEqual(s, SkillCommand.FromArray(System.Array.ConvertAll(a, x => (double)x)));
-        }
-
-        [Test]
-        public void V4TestBrainSidecarIsVersion4()
-        {
-            var path = Path.GetFullPath(Path.Combine(Application.dataPath, "_Project", "RL_Models", "Brains", "random_brain_v4.onnx.json"));
-            var sc = JsonUtility.FromJson<BrainSidecar>(File.ReadAllText(path));
-            Assert.AreEqual("4", sc.contract_version);
         }
     }
 }

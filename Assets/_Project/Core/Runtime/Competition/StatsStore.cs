@@ -299,7 +299,6 @@ namespace PoOlympic
         readonly Action _deleteLegacy;
         readonly Func<DateTime> _clock;
 
-        public IStatsBackend Backend => _backend;
         public LoadReport LastLoad { get; private set; }
         /// <summary>The main save is from a newer build: changes stay in memory and are never written.</summary>
         public bool ReadOnly { get; private set; }

@@ -39,116 +39,6 @@ NO_CRAWL = [
 ]  # TONG (2026-12-07) has no crawl brain: kept out of the all-fours scenes
 
 
-def march_props() -> list[dict]:
-    """7 Cadence March: the stadium metronome tower at the centre of the 2 x 4 station grid (build_venues.py: a 0.4 x 0.4 x
-    5 m steel box; its arm at 5.3 m is out of reach) as a MuJoCo box in the athlete frame of reference lane 3 — 2 m from
-    every station row, so only a falling or wandering athlete can meet it, and then it is solid."""
-    ev = json.loads(B.VENUES_JSON.read_text())["events"]["07"]
-    c = np.mean([l["pos"] for l in ev["lanes"]], axis=0)
-    return [{"name": "metronome", "pos": B.venue_to_athlete(7, 3, [c[0], c[1], 2.5]), "size": [0.2, 0.2, 2.5]}]
-
-
-def _ring_origins(radius: float) -> list[tuple[float, float, float, float]]:
-    """8 athletes evenly spaced around a circle of `radius`, each facing inward."""
-    out = []
-    for k in range(8):
-        a = 2.0 * np.pi * k / 8.0
-        x, y = radius * float(np.cos(a)), radius * float(np.sin(a))
-        yaw = float(np.degrees(np.arctan2(-y, -x)))
-        out.append((x, y, 0.0, yaw))
-    return out
-
-
-def _bridge_origins() -> list[tuple[float, float, float, float]]:
-    """4 west-side athletes (2x2 staggered) facing +x and 4 east-side athletes facing -x on one 1.60 m wide bridge."""
-    return [
-        (0.0, 0.42, 0.0, 0.0),
-        (0.0, -0.42, 0.0, 0.0),
-        (-1.4, 0.42, 0.0, 0.0),
-        (-1.4, -0.42, 0.0, 0.0),
-        (12.0, -0.42, 0.0, 180.0),
-        (12.0, 0.42, 0.0, 180.0),
-        (13.4, -0.42, 0.0, 180.0),
-        (13.4, 0.42, 0.0, 180.0),
-    ]
-
-
-def _crossroad_origins() -> list[tuple[float, float, float, float]]:
-    """4 eastbound runners from x=0 and 4 northbound runners from y=-12 crossing at (12, 0)."""
-    offsets = (1.83, 0.61, -0.61, -1.83)
-    return [(0.0, y, 0.0, 0.0) for y in offsets] + [(12.0 - x, -12.0, 0.0, 90.0) for x in offsets]
-
-
-def _funnel_props() -> list[dict]:
-    """Two 1.8 m bottleneck wall gates at x = 12 m and x = 24 m."""
-    props = []
-    for i, gx in enumerate((12.0, 24.0)):
-        for j, sy in enumerate((3.9, -3.9)):
-            props.append({"name": f"funnel_w{2 * i + j}", "pos": [gx, sy, 0.7], "size": [0.35, 3.0, 0.7]})
-    return props
-
-
-def _hill_origins() -> list[tuple[float, float, float, float]]:
-    """2 athletes on each of the 4 cardinal staging pads (r = 5.0 m, ±0.50 m lateral), facing the central summit."""
-    out = []
-    for k, (nx, ny, yaw) in enumerate(((1.0, 0.0, 180.0), (-1.0, 0.0, 0.0), (0.0, 1.0, -90.0), (0.0, -1.0, 90.0))):
-        tx, ty = -ny, nx
-        for s in (-0.5, 0.5):
-            out.append((5.0 * nx + s * tx, 5.0 * ny + s * ty, 0.0, yaw))
-    return out
-
-
-def _hill_props() -> list[dict]:
-    """Central 2.6 x 2.6 m summit (top z = +0.0785 m), 4 x 1.5 deg ramps (3 m long), and 4 flat staging pads (z = 0)."""
-    deg = 1.5
-    rad = float(np.radians(deg))
-    ramp_len, half_t = 3.0, 0.1
-    rise = ramp_len * float(np.sin(rad))
-    r_inner = 1.3
-    r_mid = r_inner + 0.5 * ramp_len * float(np.cos(rad)) - half_t * float(np.sin(rad))
-    z_mid = 0.5 * rise - half_t * float(np.cos(rad))
-    props = [{"name": "hill_summit", "pos": [0.0, 0.0, rise - half_t], "size": [r_inner, r_inner, half_t]}]
-    # Ramp normals point inward: +x side slopes up toward -x (euler="0 +deg 0"); -x side up toward +x ("0 -deg 0"), etc.
-    sides = [
-        (
-            "e",
-            [r_mid, 0.0, z_mid],
-            [ramp_len / 2, 1.1, half_t],
-            [0.0, deg, 0.0],
-            [5.3, 0.0, -half_t],
-            [1.0, 1.1, half_t],
-        ),
-        (
-            "w",
-            [-r_mid, 0.0, z_mid],
-            [ramp_len / 2, 1.1, half_t],
-            [0.0, -deg, 0.0],
-            [-5.3, 0.0, -half_t],
-            [1.0, 1.1, half_t],
-        ),
-        (
-            "n",
-            [0.0, r_mid, z_mid],
-            [1.1, ramp_len / 2, half_t],
-            [-deg, 0.0, 0.0],
-            [0.0, 5.3, -half_t],
-            [1.1, 1.0, half_t],
-        ),
-        (
-            "s",
-            [0.0, -r_mid, z_mid],
-            [1.1, ramp_len / 2, half_t],
-            [deg, 0.0, 0.0],
-            [0.0, -5.3, -half_t],
-            [1.1, 1.0, half_t],
-        ),
-    ]
-    for tag, rpos, rsize, reul, spos, ssize in sides:
-        props.append({"name": f"hill_ramp_{tag}", "pos": rpos, "size": rsize, "euler": reul})
-        props.append({"name": f"hill_pad_{tag}", "pos": spos, "size": ssize})
-    return props
-
-
 def _shaker_floor16() -> dict:
     """5 Gust Gauntlet (16 athletes in two 2 x 4 blocks): 4.0 m x 5.0 m spring-mounted floor, scaled to 16 athletes (2.0 Hz)."""
     fl = B.shaker_floor()
@@ -271,35 +161,9 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
         event=8, park_offset=(0.0, -30.0, 0.0), crowd=True, roster=NO_CRAWL
     ),  # GRANDMA crawls too since 2026-10-02 (crawl_grandma.onnx)
     "turntable8": dict(event=12, crowd=True),
-    "squat8": dict(event=3, park_offset=(0.0, -30.0, 0.0), crowd=True, roster=[]),  # legacy stance test scene
-    "flamingo8": dict(event=6, park_offset=(0.0, -30.0, 0.0), crowd=True, roster=[]),
-    "archer8": dict(event=2, park_offset=(0.0, -30.0, 0.0), crowd=True, roster=[]),
-    "reach8": dict(event=4, park_offset=(0.0, -30.0, 0.0), crowd=True, roster=[]),
-    "march8": dict(event=7, park_offset=(0.0, -30.0, 0.0), props=march_props, crowd=True, roster=[]),
     "crab8": dict(event=10, yaw=90.0, park_offset=(0.0, -30.0, 0.0), props=B.crab_rails, crowd=True),
     "shaker8": dict(event=5, park_offset=(0.0, -30.0, 0.0), shaker=B.shaker_floor, crowd=True),
     "slalom8": dict(event=11, park_offset=(0.0, -30.0, 0.0), props=B.slalom_poles, crowd=True),
-    "trench8": dict(event=23, park_offset=(0.0, -30.0, 0.0), props=B.trench_props, crowd=True, roster=NO_CRAWL),
-    # 8-athlete high-collision event scenes (2026-11-11)
-    "sumo8": dict(
-        origins=lambda: _ring_origins(1.02),
-        drop=0.5,
-        park_offset=(0.0, -30.0, 0.0),
-        props=lambda: [{"name": "sumo_ring", "type": "cylinder", "pos": [0.0, 0.0, -0.25], "size": [1.45, 0.25]}],
-        crowd=True,
-    ),
-    "bridge8": dict(
-        origins=_bridge_origins,
-        drop=0.5,
-        park_offset=(0.0, -30.0, 0.0),
-        props=lambda: [{"name": "bridge", "pos": [6.0, 0.0, -0.25], "size": [8.2, 0.80, 0.25]}],
-        crowd=True,
-    ),
-    "funnel8": dict(event=22, park_offset=(0.0, -30.0, 0.0), props=_funnel_props, crowd=True),
-    "crossroad8": dict(origins=_crossroad_origins, park_offset=(0.0, -30.0, 0.0), crowd=True),
-    "pads8": dict(origins=lambda: _ring_origins(3.2), park_offset=(0.0, -30.0, 0.0), crowd=True),
-    "beacon8": dict(origins=lambda: _ring_origins(4.2), park_offset=(0.0, -30.0, 0.0), crowd=True),
-    "hill8": dict(origins=_hill_origins, drop=0.5, park_offset=(0.0, -30.0, 0.0), props=_hill_props, crowd=True),
     # 16-athlete crowd scenes (2026-11-12): 2 rows of 8 (row 1 = venue lanes 0-7, row 2 shifted back by row_offset)
     "pedestal16": dict(
         event=1, lanes=16, row_offset=(-1.4, 0.0, 0.0), pedestal_h=B.PEDESTAL_H, beam=_pedestal_beam16, crowd=True
@@ -570,7 +434,7 @@ def verify() -> int:
 
     ok_all = True
     for scene in SCENES:
-        if not (ASSETS / f"scene_{scene}.xml").exists():  # composed-only scene (flamingo8, march8)
+        if not (ASSETS / f"scene_{scene}.xml").exists():  # composed-only scene (no base scene_<scene>.xml)
             continue
         xml, _ = compose(scene, ["matt"] * 8)
         a = mujoco.MjModel.from_xml_string(xml)

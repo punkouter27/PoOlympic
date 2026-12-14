@@ -1,19 +1,14 @@
-using System;
-using System.Collections.Generic;
 using NUnit.Framework;
-using PoOlympic.Editor;
 using UnityEngine;
 
 namespace PoOlympic.Tests
 {
     /// <summary>
-    /// Verification suite for the 6-domain Plugins &amp; Features implementation:
-    ///   - Rendering: StadiumLightingDirector, PhotoFinishRecorder, instanced Xray shader
-    ///   - GPU/Compute: VerletClothRibbon (PhysX-free cloth + finish tape snap), WindFieldVisuals
-    ///   - Physics/Biomechanics: BioLimitsRunner (exact biomech.py parity), LiveOddsEngine
+    /// Verification suite for the Plugins &amp; Features implementation:
+    ///   - Rendering: StadiumLightingDirector, PhotoFinishRecorder
+    ///   - Cloth: VerletClothRibbon (PhysX-free cloth + finish tape snap)
+    ///   - Physics/Biomechanics: BioLimitsRunner (exact biomech.py parity)
     ///   - Audio: GranularContactSynth DSP, StadiumAcousticsController, CharacterVoiceSynth crowd chants
-    ///   - AI/ML: LocalRivalryCommentator &amp; AiCommentator OpenAI/local-LLM parser
-    ///   - Data/Asset Pipelines: TelemetryExporter, HighlightClipExporter
     /// </summary>
     public class PluginsAndFeaturesTests
     {
@@ -21,29 +16,19 @@ namespace PoOlympic.Tests
         public void StadiumLightingDirectorResolvesMoodsAndPalettes()
         {
             Assert.AreEqual(StadiumLightingDirector.LightingMood.CeremonyDim,
-                StadiumLightingDirector.ResolveMood(BoardPhase.Result, ceremonyActive: true, wetWeather: true, tensionLevel: 0.9f));
-            Assert.AreEqual(StadiumLightingDirector.LightingMood.OvercastRain,
-                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, wetWeather: true, tensionLevel: 0.4f));
+                StadiumLightingDirector.ResolveMood(BoardPhase.Result, ceremonyActive: true, tensionLevel: 0.9f));
             Assert.AreEqual(StadiumLightingDirector.LightingMood.NightFloodlight,
-                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, wetWeather: false, tensionLevel: 0.9f));
+                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, tensionLevel: 0.9f));
             Assert.AreEqual(StadiumLightingDirector.LightingMood.DayClear,
-                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, wetWeather: false, tensionLevel: 0.2f));
+                StadiumLightingDirector.ResolveMood(BoardPhase.Live, ceremonyActive: false, tensionLevel: 0.2f));
 
             var (_, _, _, ambDay) = StadiumLightingDirector.MoodPalette(StadiumLightingDirector.LightingMood.DayClear);
             var (_, _, _, ambCer) = StadiumLightingDirector.MoodPalette(StadiumLightingDirector.LightingMood.CeremonyDim);
             Assert.Greater(ambDay, ambCer);
         }
 
-        /// <summary>Photo-finish strip, telemetry and highlight-clip exports (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void Exporters_PhotoFinishStripTelemetryAndHighlightClip()
-        {
-            PhotoFinishRecorderWritesSlicesWithoutError();
-            TelemetryExporterBookmarksPeakTensionAndEmitsJsonl();
-            HighlightClipExporterWritesPhotoFinishCardTelemetryAndReplayMeta();
-        }
-
-        void PhotoFinishRecorderWritesSlicesWithoutError()
+        public void PhotoFinishRecorderWritesSlicesWithoutError()
         {
             var go = new GameObject("pf_test");
             try
@@ -99,12 +84,10 @@ namespace PoOlympic.Tests
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
-        /// <summary>Biomechanics limits and live odds (one test: the EditMode suite is capped at 100).</summary>
         [Test]
-        public void Biomech_BioLimitsMatchPythonAndLiveOddsNormalize()
+        public void Biomech_BioLimitsMatchPython()
         {
             BioLimitsRunnerMatchesPythonBiomechFormulas();
-            LiveOddsEngineProbabilitiesNormalizeAndFavorLeader();
         }
 
         void BioLimitsRunnerMatchesPythonBiomechFormulas()
@@ -127,22 +110,6 @@ namespace PoOlympic.Tests
             Assert.AreEqual(5, BioLimitsRunner.GroupOf("ankle_y_l"));
         }
 
-        void LiveOddsEngineProbabilitiesNormalizeAndFavorLeader()
-        {
-            var signals = new List<LiveOddsEngine.LaneSignal>
-            {
-                new("MATT", progress: 0.90f, confidence: 0.95f, fatigue: 0.15f, elo: 1050f, eliminated: false),
-                new("KIM",  progress: 0.45f, confidence: 0.80f, fatigue: 0.40f, elo: 1000f, eliminated: false),
-                new("ZOMBIE", progress: 0.10f, confidence: 0.0f, fatigue: 0.90f, elo: 950f, eliminated: true),
-            };
-            var probs = new float[3];
-            LiveOddsEngine.ComputeProbabilities(signals, probs);
-
-            Assert.AreEqual(1f, probs[0] + probs[1] + probs[2], 1e-5f);
-            Assert.Greater(probs[0], probs[1]);
-            Assert.AreEqual(0f, probs[2], 1e-6f);
-        }
-
         [Test]
         public void GranularSynthAcousticsAndCrowdChantsProduceValidAudio()
         {
@@ -151,7 +118,7 @@ namespace PoOlympic.Tests
             {
                 go.AddComponent<AudioSource>();
                 var synth = go.AddComponent<GranularContactSynth>();
-                synth.SetParameters(slideIntensity: 0.8f, Surface.Metal, windIntensity: 0.6f, fatigueIntensity: 0.3f, gain: 0.5f);
+                synth.SetParameters(slideIntensity: 0.8f, Surface.Metal, gain: 0.5f);
                 var buf = new float[1024];
                 synth.SynthesizeBlock(buf, channels: 2, sampleRate: 44100);
                 float maxAbs = 0f;
@@ -178,90 +145,6 @@ namespace PoOlympic.Tests
             for (int i = 0; i < chant.Length; i++) peak = Mathf.Max(peak, Mathf.Abs(chant[i]));
             Assert.Greater(peak, 0.05f);
             Assert.LessOrEqual(peak, 1f);
-        }
-
-        [Test]
-        public void LocalRivalryCommentatorTracksRivalriesAndRewritesOffline()
-        {
-            LocalRivalryCommentator.ClearAll();
-            try
-            {
-                LocalRivalryCommentator.RecordResult("TEST_A", "TEST_B");
-                LocalRivalryCommentator.RecordResult("TEST_A", "TEST_B");
-                LocalRivalryCommentator.RecordResult("TEST_A", "TEST_C");
-                var (gw, mw) = LocalRivalryCommentator.GetHeadToHead("TEST_A", "TEST_B");
-                Assert.AreEqual(2, gw);
-                Assert.AreEqual(0, mw);
-                var (stAgent, stCount) = LocalRivalryCommentator.CurrentStreak();
-                Assert.AreEqual("TEST_A", stAgent);
-                Assert.AreEqual(3, stCount);
-
-                string line = LocalRivalryCommentator.Rewrite("TEST_A takes Event 1!", leader: "TEST_A", challenger: "TEST_B", leaderFatigue: 0.2f, isWin: true);
-                StringAssert.Contains("3 straight", line);
-                Assert.LessOrEqual(line.Length, LocalRivalryCommentator.MaxLineChars);
-
-                Assert.AreEqual("KIM rockets away!",
-                    AiCommentator.ParseOpenAi("{\"choices\":[{\"message\":{\"content\":\"\\\"KIM rockets\\naway!\\\"\"}}]}"));
-            }
-            finally { LocalRivalryCommentator.ClearAll(); }
-        }
-
-        void TelemetryExporterBookmarksPeakTensionAndEmitsJsonl()
-        {
-            var go = new GameObject("telemetry_test");
-            try
-            {
-                var exp = go.AddComponent<TelemetryExporter>();
-                exp.BeginHeat("Event_Test");
-                exp.RecordSample(1.0f, 0.35f, 3.2f, 0.1f, 0, 0.45f, "MATT");
-                exp.RecordSample(2.5f, 0.92f, 4.1f, 0.4f, 2, 0.68f, "KIM");
-                exp.RecordSample(4.0f, 0.40f, 3.5f, 0.5f, 2, 0.80f, "KIM");
-
-                Assert.AreEqual(3, exp.SampleCount);
-                Assert.AreEqual(2.5f, exp.BestHighlight.peakTimeSeconds, 1e-4f);
-                Assert.AreEqual("KIM", exp.BestHighlight.featuredAthlete);
-
-                string jsonl = exp.BuildJsonl();
-                var lines = jsonl.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                Assert.AreEqual(4, lines.Length, "1 highlight header + 3 samples");
-                StringAssert.Contains("\"featuredAthlete\":\"KIM\"", lines[0]);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(go); }
-        }
-
-        void HighlightClipExporterWritesPhotoFinishCardTelemetryAndReplayMeta()
-        {
-            var go = new GameObject("highlight_export_test");
-            string tmpDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "PoOlympicHighlightTest_" + Guid.NewGuid().ToString("N"));
-            try
-            {
-                var pf = go.AddComponent<PhotoFinishRecorder>();
-                pf.stripWidth = 64;
-                pf.stripHeight = 32;
-                pf.AllocateStrip();
-                for (int i = 0; i < 12; i++)
-                    pf.RecordSlice(new[] { 0.4f - i * 0.06f, 0.5f - i * 0.06f }, markFinishLine: i == 6);
-
-                var exp = go.AddComponent<TelemetryExporter>();
-                exp.BeginHeat("Event_LowHurdleDash");
-                exp.RecordSample(1.2f, 0.88f, 4.4f, 0.3f, 0, 0.72f, "KIM");
-
-                var replay = new InstantReplay();
-                var res = HighlightClipExporter.ExportHighlight(
-                    "LOW HURDLE DASH", "Event 20", 1, "K1", "7.42 s", pf, exp, replay, tmpDir);
-
-                Assert.IsTrue(res.SavedToDisk);
-                Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(res.OutputFolder, "highlight_card.json")));
-                Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(res.OutputFolder, "photo_finish.png")));
-                Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(res.OutputFolder, "telemetry.jsonl")));
-                Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(res.OutputFolder, "replay_meta.json")));
-                StringAssert.Contains("\"hasPhotoFinishPng\": true", res.CardJson);
-            }
-            finally
-            {
-                UnityEngine.Object.DestroyImmediate(go);
-                if (System.IO.Directory.Exists(tmpDir)) System.IO.Directory.Delete(tmpDir, true);
-            }
         }
     }
 }

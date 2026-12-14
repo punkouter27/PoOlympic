@@ -20,25 +20,10 @@
       "kind": "commit"
     },
     {
-      "group": "api",
-      "label": "Weather (Open-Meteo)",
-      "purpose": "Real wind and rain for the host city (Runtime/Weather.cs, Settings > Weather)",
-      "url": "https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms",
-      "expect": "json",
-      "jsonKey": "current"
-    },
-    {
       "group": "service",
       "label": "3D renderer (WebGL2)",
       "purpose": "The Unity player needs WebGL2 in this browser",
       "kind": "webgl2"
-    },
-    {
-      "group": "service",
-      "label": "AI commentator (Anthropic API)",
-      "purpose": "Runtime/AiCommentator.cs: needs the player's own API key from an environment variable or file, which a browser build never has",
-      "kind": "off",
-      "offReason": "Off in the browser build on purpose (no key); the commentator uses its built-in lines"
     }
   ]
 }

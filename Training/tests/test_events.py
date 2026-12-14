@@ -8,9 +8,9 @@ from lfs_files import brain_present
 from poolympic import contract as C
 from poolympic.events import crab, gauntlet, slalom, track, turntable
 
-BRAIN = C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "rung2.onnx"
+BRAIN = C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "matt_rung2.onnx"
 # slow tier: full-event CPU simulations with the shipped brains (local, not in CI)
-pytestmark = [pytest.mark.slow, pytest.mark.skipif(not brain_present(BRAIN), reason="rung2.onnx not exported")]
+pytestmark = [pytest.mark.slow, pytest.mark.skipif(not brain_present(BRAIN), reason="matt_rung2.onnx not exported")]
 
 
 def test_inverted_sprint_heat():
@@ -105,10 +105,10 @@ def test_crab_command_holds_the_course():
     assert crab.crab_command([math.cos(half), 0.0, 0.0, math.sin(half)], 0.0)[2] < 0
 
 
-FLIGHT = C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "r2f_v3_it100.onnx"
+FLIGHT = C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "matt_flight.onnx"
 
 
-@pytest.mark.skipif(not FLIGHT.exists(), reason="r2f_v3_it100.onnx not exported")
+@pytest.mark.skipif(not FLIGHT.exists(), reason="matt_flight.onnx not exported")
 def test_steeplechase_heat():
     res = track.run_race(FLIGHT, "steeple", seed=1)
     assert sorted(l.place for l in res.lanes) == list(range(1, 9))
@@ -121,130 +121,6 @@ def test_steeplechase_heat():
         assert l.score_s == pytest.approx(l.finish_s - l.hang_s, abs=1e-3)
     by_place = sorted(finished, key=lambda l: l.place)
     assert all(a.score_s <= b.score_s for a, b in zip(by_place, by_place[1:]))
-
-
-CRAWL = {
-    "matt": C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "crawl_matt.onnx",
-    "zombie": C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "crawl_zombie.onnx",
-}
-
-
-@pytest.mark.skipif(not CRAWL["matt"].exists(), reason="crawl brains not exported")
-def test_trench_crawl_heat():
-    from poolympic.events import all_fours
-
-    res = all_fours.run_race(
-        CRAWL,
-        seed=1,
-        scene=C.ROOT / "assets" / "scene_trench8_mzmzmzmz.xml",
-        layout_path=C.ROOT / "assets" / "trench8_mzmzmzmz_layout.json",
-        distance=all_fours.TRENCH_DISTANCE,
-    )
-    assert sorted(l.place for l in res.lanes) == list(range(1, 9))
-    finished = [l for l in res.lanes if l.status == "FINISHED"]
-    assert len(finished) >= 7
-    # 16 m: MATT squeezes under the 0.72 m ceiling (~15-19 s), the zombie crawls at its own pace (~17 s)
-    assert all(12.0 < l.finish_s < 30.0 for l in finished)
-
-
-SQUAT_BRAIN = C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "rsq_v2_it500.onnx"
-
-
-@pytest.mark.skipif(not SQUAT_BRAIN.exists(), reason="Rung S brain not exported")
-def test_deep_squat_heat():
-    from poolympic.events import squat
-
-    res = squat.run_heat(SQUAT_BRAIN, seed=1)
-    assert sorted(l.place for l in res.lanes) == list(range(1, 9))
-    assert res.duration_s == pytest.approx(squat.START_S + squat.total_s(), abs=0.03)
-    assert [l.status for l in res.lanes] == ["DONE"] * 8  # rs_v6 it 3299: feet slid apart, most out STEPPED
-    for l in res.lanes:
-        assert l.status in ("DONE", "FELL", "STEPPED")
-        assert len(l.reps) >= 8  # nobody is out before the 9th rep (~27 s)
-        assert all(0.0 <= p <= squat.REP_POINTS for p in l.reps)
-        assert l.points == pytest.approx(sum(l.reps) + (squat.BALANCE_BONUS if l.status == "DONE" else 0.0), abs=1e-2)
-        assert all(e < 0.10 for e in l.errs_m[:6])  # the first six reps (25-35 cm) are accurate
-    by_place = sorted(res.lanes, key=lambda l: l.place)
-    assert all(a.points >= b.points for a, b in zip(by_place, by_place[1:]))
-
-
-TARGET_BRAINS = {
-    "archer": C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "rs_v8_it1199.onnx",
-    "reach": C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "rs_reach_v1_it1199.onnx",
-}
-
-
-@pytest.mark.parametrize("kind", ["archer", "reach"])
-def test_target_heat(kind):
-    from poolympic.events import targets
-
-    if not TARGET_BRAINS[kind].exists():
-        pytest.skip("Rung S brain not exported")
-    res = targets.run_heat(TARGET_BRAINS[kind], seed=1, kind=kind)
-    assert sorted(l.place for l in res.lanes) == list(range(1, 9))
-    assert res.duration_s == pytest.approx(targets.START_S + targets.total_s(), abs=0.03)
-    assert [l.status for l in res.lanes] == ["DONE"] * 8  # the targets stay inside what the body can reach
-    for l in res.lanes:
-        assert len(l.rounds) == targets.ROUNDS
-        assert l.points == pytest.approx(sum(l.rounds) + targets.BALANCE_BONUS, abs=1e-2)
-        assert l.points > 0.5 * targets.ROUNDS * targets.ROUND_POINTS  # archer 71-80, reach 94-107 of 130
-    by_place = sorted(res.lanes, key=lambda l: l.place)
-    assert all(a.points >= b.points for a, b in zip(by_place, by_place[1:]))
-
-
-def test_target_schedules_stay_reachable():
-    import numpy as np
-
-    from poolympic.events import targets
-
-    rng = np.random.default_rng(3)
-    aims = targets.archer_aims(rng)
-    assert len(aims) == targets.ROUNDS + 1 and all(abs(y) <= targets.ARCHER_YAW for y, _ in aims)
-    assert targets.archer_target(aims, 0, 0.0) == aims[0] and targets.archer_target(aims, 0, 1.0) == aims[1]
-    dirs = targets.reach_dirs(rng)
-    assert [a for a, *_ in dirs[:2]] in ([-1, 1], [1, -1]) and dirs[-1][3] == pytest.approx(targets.REACH_FRAC[1])
-
-
-SLOPE_BRAINS = {
-    b: C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / f"slope_{b}.onnx"
-    for b in ("matt", "zombie", "grandma", "kim")
-}
-
-
-@pytest.mark.skipif(not all(p.exists() for p in SLOPE_BRAINS.values()), reason="slope brains not deployed")
-def test_alpine_ramp_mixed_field_climbs():
-    """Event 14: every body's slope brain gets up the 15 deg ramp (tilted gravity) in time; the flat brains do not."""
-    res = track.run_race(
-        SLOPE_BRAINS["matt"],
-        "ramp",
-        14000,
-        scene=C.ROOT / "assets" / "scene_track8_mzgkmzgk.xml",
-        layout_path=C.ROOT / "assets" / "track8_mzgkmzgk_layout.json",
-        brains=SLOPE_BRAINS,
-    )
-    assert [l.status for l in res.lanes] == ["FINISHED"] * 8
-    assert all(10.0 < l.finish_s < track.MODES["ramp"]["max_s"] for l in res.lanes)
-    by_place = sorted(res.lanes, key=lambda l: l.place)
-    assert all(a.finish_s <= b.finish_s for a, b in zip(by_place, by_place[1:]))
-
-
-FLAMINGO_BRAIN = C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "rs_v6_it2550.onnx"
-
-
-@pytest.mark.skipif(not FLAMINGO_BRAIN.exists(), reason="Rung S flamingo brain not exported")
-def test_flamingo_heat():
-    from poolympic.events import flamingo
-
-    res = flamingo.run_heat(FLAMINGO_BRAIN, seed=1)
-    assert res.foot in ("l", "r")
-    for l in res.lanes:
-        assert l.status in ("TOUCHDOWN", "HOPPED", "FELL")  # the rising gusts bring everyone down before MAX_S
-        assert l.status == "FELL" or l.out_at_s >= flamingo.LIFT_S  # touches during the lift time do not count
-        assert l.max_hop_m <= flamingo.HOP_TOL or l.status == "HOPPED"
-    by_place = sorted(res.lanes, key=lambda l: l.place)
-    assert by_place[0].place == 1 and all(a.out_at_s >= b.out_at_s for a, b in zip(by_place, by_place[1:]))
-    assert 15.0 < by_place[0].out_at_s < 60.0  # heats last 23-38 s
-    assert res.duration_s == pytest.approx(flamingo.START_S + by_place[0].out_at_s, abs=0.03)
 
 
 def test_slalom_tactician_yields_to_a_close_neighbour_ahead():
@@ -361,78 +237,3 @@ def test_terminal_pack_lines():
     assert track.pack_target(0, xs, racing, hw, 3.66) == pytest.approx(3.66)
     assert track.pack_target(4, xs, racing, hw, 3.66) == pytest.approx(3.05)
     assert track.pack_target(3, xs, racing, hw, 3.66) == pytest.approx(3.66 - 2 * 0.61)  # third in its own group
-
-
-MARCH_BRAIN = C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains" / "rs_v8_it1199.onnx"
-
-
-@pytest.mark.skipif(not MARCH_BRAIN.exists(), reason="Rung S brain not exported")
-def test_cadence_march_holds_the_spot():
-    from poolympic.events import march
-
-    res = march.run_heat(MARCH_BRAIN, seed=9000)
-    assert [l.status for l in res.lanes] == ["DONE"] * 8  # without the spot hold: 6 of 8 WANDERED in this heat
-    assert max(l.max_drift_m for l in res.lanes) < 0.4
-
-
-def _rung2_brains():
-    brains = C.ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains"
-    r2 = {
-        b: brains / f
-        for b, f in (
-            ("matt", "rung2.onnx"),
-            ("zombie", "zombie_rung2.onnx"),
-            ("grandma", "grandma_rung2.onnx"),
-            ("kim", "kim_rung2.onnx"),
-        )
-    }
-    gu = {
-        b: brains / f
-        for b, f in (
-            ("matt", "getup_matt.onnx"),
-            ("zombie", "getup_zombie.onnx"),
-            ("grandma", "getup_grandma.onnx"),
-            ("kim", "getup_kim.onnx"),
-        )
-    }
-    return r2, gu
-
-
-@pytest.mark.parametrize("mode,tag", [("funnel", "funnel8"), ("crossroad", "crossroad8"), ("pack_mile", "track8")])
-def test_collision_track_modes_mixed(mode, tag):
-    r2, gu = _rung2_brains()
-    scene = C.ROOT / "assets" / f"scene_{tag}_mzgkmzgk.xml"
-    layout = C.ROOT / "assets" / f"{tag}_mzgkmzgk_layout.json"
-    if not all(p.exists() for p in r2.values()) or not scene.exists():
-        pytest.skip("rung2 brains / mixed scene missing")
-    res = track.run_race(r2["matt"], mode, 1, scene=scene, layout_path=layout, brains=r2, recover=gu)
-    assert sorted(l.place for l in res.lanes) == list(range(1, 9))
-    assert any(l.status == "FINISHED" for l in res.lanes)
-
-
-@pytest.mark.parametrize(
-    "mode,tag",
-    [
-        ("sumo", "sumo8"),
-        ("bridge", "bridge8"),
-        ("pads", "pads8"),
-        ("beacon", "beacon8"),
-        ("hill", "hill8"),
-    ],
-)
-def test_collision_arena_events_mixed(mode, tag):
-    from poolympic.events import arena_brawl
-
-    r2, gu = _rung2_brains()
-    scene = C.ROOT / "assets" / f"scene_{tag}_mzgkmzgk.xml"
-    layout = C.ROOT / "assets" / f"{tag}_mzgkmzgk_layout.json"
-    if not all(p.exists() for p in r2.values()) or not scene.exists():
-        pytest.skip("rung2 brains / mixed scene missing")
-    res = arena_brawl.run_arena(r2["matt"], mode, 1, scene=scene, layout_path=layout, brains=r2, recover=gu)
-    assert sorted(l.place for l in res.lanes) == list(range(1, 9))
-    if mode in ("sumo", "pads"):
-        assert any(l.status == "OUT" for l in res.lanes)
-    elif mode == "bridge":
-        assert any(l.status in ("FINISHED", "FELL") for l in res.lanes)
-    else:
-        assert max(l.score_s for l in res.lanes) > 0.5
