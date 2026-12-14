@@ -48,6 +48,9 @@ namespace PoOlympic
         public float maxSeconds = 40f;
         public float countdownSeconds = 3f, resultHoldSeconds = 6f;
         public bool autoRestart = true, randomTraits = true;
+        [Tooltip("CrowdContact (2026-12-13): each racer holds a line (Aggression - 1) x crabLean m toward the nearest racer's " +
+                 "rail (rails are 0.3 m bars: neighbours meet over them). Aggression 1 = the lane centre.")]
+        public float crabLean = 0.4f;
         public int seed = 1;
         [Tooltip("MuJoCo geom names of the rails (crab8_layout.json props).")]
         public string[] railGeoms = Array.Empty<string>();
@@ -74,6 +77,24 @@ namespace PoOlympic
             double wz = Math.Clamp(headingGain * err, -wzLimit, wzLimit);
             double vx = Math.Clamp(-xGain * x, -vxLimit, vxLimit);
             return new Vector3((float)vx, -sideSpeed, (float)wz);
+        }
+
+        /// <summary>The line offset (x from the lane origin; the lanes sit side by side along x) toward the nearest racer
+        /// still racing, (Aggression − 1) × crabLean, at most 0.4 m (the rail is 0.61 m from the lane centre).</summary>
+        unsafe double CrowdLean(Racer me)
+        {
+            if (CrowdContact.Aggression <= 1f || !MjScene.InstanceExists) return 0;
+            var d = MjScene.Instance.Data;
+            int ma = me.runner.Binding.RootQposAdr;
+            double mx = d->qpos[ma], my = d->qpos[ma + 1], best = double.MaxValue, side = 0;
+            foreach (var o in racers)
+            {
+                if (o == me || !o.Racing) continue;
+                int oa = o.runner.Binding.RootQposAdr;
+                double dx = d->qpos[oa] - mx, dy = d->qpos[oa + 1] - my, d2 = dx * dx + dy * dy;
+                if (d2 < best) { best = d2; side = Math.Sign(dx); }
+            }
+            return side * Math.Min((CrowdContact.Aggression - 1f) * crabLean, 0.4);
         }
 
         void BeginAttempt(bool first)
@@ -139,7 +160,7 @@ namespace PoOlympic
                         Current = Phase.Live;
                         PhaseTime = 0;
                         _liveStartTick = lead.ControlTick;
-                        foreach (var r in racers) r.runner.steer = Steer;
+                        foreach (var r in racers) { var me = r; r.runner.steer = (x, y, yaw, c) => Steer(x - CrowdLean(me), y, yaw, c); }
                     }
                     break;
                 case Phase.Live:

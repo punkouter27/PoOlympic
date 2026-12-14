@@ -48,6 +48,9 @@ namespace PoOlympic
         public float countdownSeconds = 3f, resultHoldSeconds = 6f;
         public bool autoRestart = true, randomTraits = true;
         public int seed = 1;
+        [Tooltip("CrowdContact (2026-12-13): every nudgeSeconds while spinning, a shove of (Aggression - 1) x nudgeSpeed m/s " +
+                 "toward the nearest spinner still on the ring (Aggression 1 = no nudges).")]
+        public float nudgeSpeed = 0.25f, nudgeSeconds = 1f;
 
         public Phase Current { get; private set; } = Phase.Ready;
         public int Attempt { get; private set; }
@@ -61,6 +64,7 @@ namespace PoOlympic
 
         System.Random _rng;
         int _liveStartTick;
+        float _nextNudge;
         bool _traitsPending = true;
 
         void Start() => BeginAttempt(first: true);
@@ -128,6 +132,7 @@ namespace PoOlympic
                         Current = Phase.Live;
                         PhaseTime = 0;
                         _liveStartTick = lead.ControlTick;
+                        _nextNudge = nudgeSeconds;
                         foreach (var s in spinners) s.runner.command = new Vector3(0f, 0f, Direction * spinRate);
                     }
                     break;
@@ -139,6 +144,21 @@ namespace PoOlympic
                         if (s.judge.Eliminated(m, d) == "FELL") { Out(s, "FELL"); continue; }
                         if (s.drift > ringRadius) { Out(s, "DQ"); continue; }
                         if (s.Spinning && s.turned >= Goal) { s.status = "DONE"; s.timeS = LiveTime; s.runner.command = Vector3.zero; }
+                    }
+                    if (LiveTime >= _nextNudge && CrowdContact.Aggression > 1f)
+                    {
+                        _nextNudge += nudgeSeconds;
+                        var onRing = new List<(double x, double y)>();
+                        foreach (var o in spinners.Where(o => o.status is "" or "DONE"))
+                            onRing.Add((d->qpos[o.runner.Binding.RootQposAdr], d->qpos[o.runner.Binding.RootQposAdr + 1]));
+                        double dv = (CrowdContact.Aggression - 1f) * nudgeSpeed;
+                        foreach (var s in spinners.Where(s => s.Spinning))
+                        {
+                            int ra = s.runner.Binding.RootQposAdr;
+                            double dir = CrowdContact.TowardNearest(d->qpos[ra], d->qpos[ra + 1], onRing);
+                            if (double.IsNaN(dir)) continue;
+                            s.runner.Request(new Disturbance { kind = "shove", target = "root", dqvel = new[] { dv * Math.Cos(dir), dv * Math.Sin(dir), 0 } });
+                        }
                     }
                     if (spinners.All(s => !s.Spinning) || LiveTime >= maxSeconds) Finish();
                     break;

@@ -135,7 +135,8 @@ namespace PoOlympic
                 double dy = Math.Abs(d->qpos[ra + 1] - yw);
                 if (aggressive)
                 {
-                    if (Math.Abs(dx) >= yieldX || dy >= yieldGap) continue;
+                    // brawl range × CrowdContact.Aggression (2026-12-13): rivals further away still draw the swing in
+                    if (Math.Abs(dx) >= yieldX * CrowdContact.Aggression || dy >= yieldGap * CrowdContact.Aggression) continue;
                     (vx, a) = Brawl(a, speed);
                     break;
                 }

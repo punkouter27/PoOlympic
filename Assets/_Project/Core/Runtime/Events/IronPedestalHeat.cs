@@ -129,9 +129,15 @@ namespace PoOlympic
                     {
                         Round++;
                         float dv = GustNow;
+                        // CrowdContact (2026-12-13): every gust aimed at the nearest runner still in (spread ÷ Aggression)
+                        var standing = new List<(double x, double y)>();
+                        foreach (var r in runners.Where(r => r.In))
+                            standing.Add((d->qpos[r.runner.Binding.RootQposAdr], d->qpos[r.runner.Binding.RootQposAdr + 1]));
                         foreach (var r in runners.Where(r => r.In))
                         {
                             double a = _rng.NextDouble() * 2 * Math.PI;
+                            int ra = r.runner.Binding.RootQposAdr;
+                            a = CrowdContact.Aim(a, CrowdContact.TowardNearest(d->qpos[ra], d->qpos[ra + 1], standing));
                             cubes.Shove(r.runner, new Vector2((float)Math.Cos(a), (float)Math.Sin(a)) * dv);
                             r.gusts++;
                             if (Round % cubeEvery == 0) cubes.DropOnAthlete(r.runner, cubeDropHeight);

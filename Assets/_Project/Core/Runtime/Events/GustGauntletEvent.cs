@@ -165,12 +165,18 @@ namespace PoOlympic
                             jolter.runner.Request(new Disturbance { kind = "kick", target = "shaker_x", dqvel = new[] { shakeSpeed * Math.Cos(fa) } });
                             jolter.runner.Request(new Disturbance { kind = "kick", target = "shaker_y", dqvel = new[] { shakeSpeed * Math.Sin(fa) } });
                         }
+                        // CrowdContact (2026-12-13): every burst aimed at the nearest athlete still in (spread ÷ Aggression)
+                        var standing = new List<(double x, double y)>();
+                        foreach (var o in athletes.Where(o => o.In))
+                            standing.Add((d->qpos[o.runner.Binding.RootQposAdr], d->qpos[o.runner.Binding.RootQposAdr + 1]));
                         foreach (var a in athletes)
                         {
                             double side = _rng.NextDouble() < 0.5 ? Math.PI / 2 : -Math.PI / 2;
                             double ang = side + (_rng.NextDouble() * 2 - 1) * gustSpreadDeg * Math.PI / 180;
                             double sa = _rng.NextDouble() * 2 * Math.PI;
                             if (!a.In) continue;
+                            int ra = a.runner.Binding.RootQposAdr;
+                            ang = CrowdContact.Aim(ang, CrowdContact.TowardNearest(d->qpos[ra], d->qpos[ra + 1], standing));
                             if (a.burstAt >= 0) a.recoveries.Add(roundSeconds);
                             double bdv = dv * a.runner.Contract.SpeedScale;   // Froude: gusts scale with the body like its speeds
                             a.runner.Request(new Disturbance { kind = "shove", target = "root", dqvel = new[] { bdv * Math.Cos(ang), bdv * Math.Sin(ang), 0 } });

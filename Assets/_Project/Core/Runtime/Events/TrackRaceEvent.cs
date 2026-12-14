@@ -350,7 +350,7 @@ namespace PoOlympic
             // slope brain slid backwards and DNF'd (2026-12-07). Lane keeping's yaw (c.z) is kept.
             float vx0 = commandSpeed;
             if (mode == Mode.Terminal && laneBreak) r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
-            else if (aggressivePack && mode is Mode.Dash or Mode.Steeplechase or Mode.Resurrection or Mode.Ramp)
+            else if (aggressivePack)   // every mode (2026-12-13 CrowdContact: Inverted and All Fours brawl too)
                 r.runner.steer = (x, y, yaw, c) => BrawlSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
         }
         void Stand(Runner r) { r.runner.command = Vector3.zero; r.runner.laneKeeping = false; r.runner.steer = null; }
@@ -384,7 +384,7 @@ namespace PoOlympic
             double myY = d->qpos[me.runner.Binding.RootQposAdr + 1];
             double target = runners[0].runner.laneOriginY;
             Runner prev = null;
-            float effPack = aggressivePack ? pack * brawlPackScale : pack;
+            float effPack = aggressivePack ? pack * Mathf.Pow(brawlPackScale, CrowdContact.Aggression) : pack;
             bool contactNear = false;
             foreach (var o in runners)
             {
@@ -403,6 +403,10 @@ namespace PoOlympic
             return cmd;
         }
 
+        /// <summary>The brawl lean scaled by <see cref="CrowdContact.Aggression"/>, capped just under half a lane (0.6 m): two
+        /// neighbours leaning into each other meet on the lane line, shoulder to shoulder.</summary>
+        public double BrawlPull => Math.Min(brawlPull * CrowdContact.Aggression, 0.6);
+
         /// <summary>Feature 4: Aggressive pack steering — runners seek shoulder-to-shoulder contact with nearby rivals,
         /// leaning toward the closest neighbour's lateral line and surging forward speed to rub shoulders.</summary>
         unsafe Vector3 BrawlSteer(Runner me, double x, double yaw, Vector3 cmd)
@@ -419,20 +423,21 @@ namespace PoOlympic
                 double dx = d->qpos[ra] - o.runner.laneOriginX - x;
                 double oy = d->qpos[ra + 1];
                 double dy = Math.Abs(oy - myY);
-                if (Math.Abs(dx) < brawlRangeX && dy < brawlRangeY && dy < bestDy)
+                if (Math.Abs(dx) < brawlRangeX * CrowdContact.Aggression && dy < brawlRangeY * CrowdContact.Aggression && dy < bestDy)
                 {
                     bestDy = dy;
                     rivalY = oy;
                 }
             }
             if (bestDy == double.MaxValue) return cmd;
-            return BrawlCommand(myY, me.runner.laneOriginY, rivalY, yaw, cmd.x, me.runner.Contract);
+            return BrawlCommand(myY, me.runner.laneOriginY, rivalY, yaw, cmd.x, me.runner.Contract, BrawlPull);
         }
 
         /// <summary>Pure helper (unit-tested in SpectacleTests): leans the target line toward a rival at `rivalY` and surges.</summary>
-        public Vector3 BrawlCommand(double myY, double laneOriginY, double rivalY, double yaw, float baseVx, Contract contract)
+        public Vector3 BrawlCommand(double myY, double laneOriginY, double rivalY, double yaw, float baseVx, Contract contract,
+                                    double? lean = null)
         {
-            double pull = Math.Sign(rivalY - myY) * brawlPull;
+            double pull = Math.Sign(rivalY - myY) * (lean ?? brawlPull);
             double targetY = laneOriginY + pull;
             float vx = baseVx > 0f ? Mathf.Min(4.0f, baseVx * brawlSurge) : baseVx;
             float wz = (float)contract.SteerYawRateFromYaw(yaw, myY - targetY, vx);

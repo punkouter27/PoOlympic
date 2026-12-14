@@ -45,5 +45,27 @@ namespace PoOlympic.Tests
             }
             finally { Object.DestroyImmediate(go); }
         }
+
+        [Test]
+        public void CrowdContactAimsPushesAtTheNearestNeighbourAndCapsTheBrawlLean()
+        {
+            float keep = CrowdContact.Aggression;
+            var go = new GameObject("crowd");
+            try
+            {
+                var others = new[] { (0.0, 0.0), (0.0, 1.22), (3.0, 0.0) };   // self (skipped), lane neighbour, far
+                Assert.AreEqual(System.Math.PI / 2, CrowdContact.TowardNearest(0.0, 0.0, others), 1e-9);
+                Assert.IsNaN(CrowdContact.TowardNearest(0.0, 0.0, new[] { (0.0, 0.0) }), "nobody else = no direction");
+                CrowdContact.Aggression = 2f;
+                Assert.AreEqual(System.Math.PI / 4, CrowdContact.Aim(0.0, System.Math.PI / 2), 1e-9, "spread halved toward the target");
+                Assert.AreEqual(1.0, CrowdContact.Aim(1.0, double.NaN), 1e-9, "no neighbour: the random direction stays");
+                CrowdContact.Aggression = 1f;
+                Assert.AreEqual(1.0, CrowdContact.Aim(1.0, 0.0), 1e-9, "Aggression 1 = the scene's own rules");
+                var track = go.AddComponent<TrackRaceEvent>();
+                CrowdContact.Aggression = 10f;
+                Assert.AreEqual(0.6, track.BrawlPull, 1e-9, "the lean never crosses the lane line");
+            }
+            finally { CrowdContact.Aggression = keep; Object.DestroyImmediate(go); }
+        }
     }
 }
