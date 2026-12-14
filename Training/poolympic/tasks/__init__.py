@@ -1029,17 +1029,27 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
             # race band (2026-12-13): kh_v4 at level 0.311 finished only 20/64 CPU heats over the event's fixed 0.30 m
             # hurdles; with tops = level x U(0.75, 1) only ~14 % of its training hurdles were >= 0.30 m. Tops in the top
             # 10 % of the level, starting at the event height, train where the race is.
-            cfg = add_hurdles(base())
-            cfg.scene.num_envs = 4096
-            cfg.commands["hurdles"].level_init = max(resume_level, H_EVENT_TOP + 0.01)
-            cfg.commands["hurdles"].top_fraction = (0.9, 1.0)
-            register_mjlab_task(
-                task_id=f"PoOlympic-{body.capitalize()}-Hurdles-Race",
-                env_cfg=cfg,
-                play_env_cfg=add_hurdles(base(play=True), play=True),
-                rl_cfg=rl,
-                runner_cls=SymmetricRunner,
-            )
+            # race band start per body (2026-12-13): KIM at the event height; grandma / zombie just under where their
+            # Resume runs plateaued (gh_v2 0.19, zh_v2 0.193) - the band then climbs from there
+            race_level = {"kim": H_EVENT_TOP + 0.01, "grandma": 0.17, "zombie": 0.19}[body]
+            for suffix, crowd in (("Race", False), ("RaceCrowd", True)):
+                cfg = add_hurdles(base())
+                cfg.scene.num_envs = 4096
+                cfg.commands["hurdles"].level_init = race_level
+                cfg.commands["hurdles"].top_fraction = (0.9, 1.0)
+                if crowd:
+                    # Unity races brawl (CrowdContact.Aggression, 2026-12-13): in-editor 8 / 16 KIM hurdlers stalled in
+                    # the pack (0 / 128 in solo CPU heats) - train with the pack's shoulder bumps
+                    from .matt_env import add_crowd_bumps
+
+                    cfg = add_crowd_bumps(cfg, bodies.current().mass_scale, play=False)
+                register_mjlab_task(
+                    task_id=f"PoOlympic-{body.capitalize()}-Hurdles-{suffix}",
+                    env_cfg=cfg,
+                    play_env_cfg=add_hurdles(base(play=True), play=True),
+                    rl_cfg=rl,
+                    runner_cls=SymmetricRunner,
+                )
 
     _hurdles()
 
