@@ -54,6 +54,7 @@ ROLES = {
     "hurdle_grandma": ("hurdle", [20], "grandma"),
     "hurdle_kim": ("hurdle", [20], "kim"),
     "matt_flight": ("flight", [13], "matt"),
+    "kim_flight": ("flight", [13, 21], "kim"),
     "getup_tong": ("getup", [27], "tong"),
     "getup_kim": ("getup", [27], "kim"),
     "getup_matt": ("getup", [27], "matt"),

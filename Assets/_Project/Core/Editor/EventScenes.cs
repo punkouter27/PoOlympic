@@ -221,9 +221,10 @@ namespace PoOlympic.Editor
         public const string CrawlGrandmaBrain = "crawl_grandma.onnx";
         public const string CrawlKimBrain = "crawl_kim.onnx";
         public const string CrawlTongBrain = "crawl_tong.onnx";
-        // Event 13 (Steeplechase Jog): MATT's flight brain (tasks PoOlympic-Matt-Rung2-Flight); other bodies use Rung 2
+        // Event 13 (Steeplechase Jog) & Event 21 (Sandpit Long Jump): MATT & KIM flight brains; other bodies use Rung 2
         public const string SteepleScene = "Assets/_Project/Scenes/Event_SteeplechaseJog.unity";
         public const string FlightMattBrain = "matt_flight.onnx";
+        public const string FlightKimBrain = "kim_flight.onnx";
         // Event 14 (The Alpine Ramp): each body's slope brain (tasks PoOlympic-<Body>-Rung4-Slope15) on the track scene with
         // gravity tilted by 15 deg (TrackRaceEvent.Mode.Ramp); the stadium is turned so its ramp lies on the flat track
         public const string RampScene = "Assets/_Project/Scenes/Event_AlpineRamp.unity";
@@ -269,7 +270,7 @@ namespace PoOlympic.Editor
                                                                                              { "grandma", CrawlGrandmaBrain }, { "kim", CrawlKimBrain },
                                                                                              { "tong", CrawlTongBrain } }
                        : steeple ? new System.Collections.Generic.Dictionary<string, string> { { "matt", FlightMattBrain }, { "zombie", DefaultZombieRung2Brain },
-                                                                                               { "grandma", DefaultGrandmaRung2Brain }, { "kim", DefaultKimRung2Brain },
+                                                                                               { "grandma", DefaultGrandmaRung2Brain }, { "kim", FlightKimBrain },
                                                                                                { "tong", DefaultTongRung2Brain } }
                        : mode == TrackRaceEvent.Mode.Ramp ? new System.Collections.Generic.Dictionary<string, string> { { "matt", RampOr(RampMattBrain, DefaultRung2Brain) },
                                                                                                { "zombie", RampOr(RampZombieBrain, DefaultZombieRung2Brain) },
