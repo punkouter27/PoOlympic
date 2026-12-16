@@ -77,8 +77,8 @@ namespace PoOlympic.Editor
         public const string DefaultKimRung0Brain = "kim_rung0.onnx";
         public const string DefaultKimRung2Brain = "kim_rung2.onnx";
         // TONG (2026-12-07): SourceArt/Tong/tong.glb (convert_tong.py), a 1.13 m toddler; Rung 0 = t0c_v1 it 299 (G1 7/10,
-        // 0 falls), Rung 2 = t2_v5 it 200 (G1 8/10), get-up = tgetup_v1 it 800 (supine 10/10). No crawl / slope / flight
-        // brain: TONG is left out of the all-fours scenes (compose_mixed.py NO_CRAWL) and runs its Rung 2 brain elsewhere.
+        // 0 falls), Rung 2 = t2_v5 it 200 (G1 8/10), get-up = tgetup_v1 it 800 (supine 10/10), slope = ts15c_v3 it 299
+        // (8/8 up 15 deg), crawl = tcrawl_sq2_v1 it 1199 (10/10, 32.1-32.4 s, 100 % all fours).
         public const string TongAsset = "Assets/_Project/Agents/Characters/Tong.glb";
         public const string DefaultTongRung0Brain = "tong_rung0.onnx";
         public const string DefaultTongRung2Brain = "tong_rung2.onnx";
@@ -220,6 +220,7 @@ namespace PoOlympic.Editor
         public const string CrawlZombieBrain = "crawl_zombie.onnx";
         public const string CrawlGrandmaBrain = "crawl_grandma.onnx";
         public const string CrawlKimBrain = "crawl_kim.onnx";
+        public const string CrawlTongBrain = "crawl_tong.onnx";
         // Event 13 (Steeplechase Jog): MATT's flight brain (tasks PoOlympic-Matt-Rung2-Flight); other bodies use Rung 2
         public const string SteepleScene = "Assets/_Project/Scenes/Event_SteeplechaseJog.unity";
         public const string FlightMattBrain = "matt_flight.onnx";
@@ -265,7 +266,8 @@ namespace PoOlympic.Editor
             bool crawl = mode == TrackRaceEvent.Mode.AllFours;
             bool steeple = mode == TrackRaceEvent.Mode.Steeplechase;
             var brains = crawl ? new System.Collections.Generic.Dictionary<string, string> { { "matt", CrawlMattBrain }, { "zombie", CrawlZombieBrain },
-                                                                                             { "grandma", CrawlGrandmaBrain }, { "kim", CrawlKimBrain } }
+                                                                                             { "grandma", CrawlGrandmaBrain }, { "kim", CrawlKimBrain },
+                                                                                             { "tong", CrawlTongBrain } }
                        : steeple ? new System.Collections.Generic.Dictionary<string, string> { { "matt", FlightMattBrain }, { "zombie", DefaultZombieRung2Brain },
                                                                                                { "grandma", DefaultGrandmaRung2Brain }, { "kim", DefaultKimRung2Brain },
                                                                                                { "tong", DefaultTongRung2Brain } }
@@ -513,7 +515,7 @@ namespace PoOlympic.Editor
 
         static string BrainsLabel(string brainFile) =>
             $"v0 · {Path.GetFileNameWithoutExtension(brainFile)} + " +
-            (brainFile == CrawlMattBrain ? $"{Path.GetFileNameWithoutExtension(CrawlZombieBrain)} + {Path.GetFileNameWithoutExtension(CrawlGrandmaBrain)} + {Path.GetFileNameWithoutExtension(CrawlKimBrain)}"
+            (brainFile == CrawlMattBrain ? $"{Path.GetFileNameWithoutExtension(CrawlZombieBrain)} + {Path.GetFileNameWithoutExtension(CrawlGrandmaBrain)} + {Path.GetFileNameWithoutExtension(CrawlKimBrain)} + {Path.GetFileNameWithoutExtension(CrawlTongBrain)}"
                 : brainFile.StartsWith("hurdle_") ? string.Join(" + ", new[] { "zombie", "grandma", "kim" }.Select(b => Path.GetFileNameWithoutExtension(HurdleOr(b, $"{b}_rung2.onnx"))))
                 : $"{Path.GetFileNameWithoutExtension(DefaultZombieRung2Brain)} + {Path.GetFileNameWithoutExtension(DefaultGrandmaRung2Brain)} + {Path.GetFileNameWithoutExtension(DefaultKimRung2Brain)}");
 

@@ -1026,12 +1026,13 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
                 rl_cfg=rl,
                 runner_cls=SymmetricRunner,
             )
-            # race band (2026-12-13): kh_v4 at level 0.311 finished only 20/64 CPU heats over the event's fixed 0.30 m
-            # hurdles; with tops = level x U(0.75, 1) only ~14 % of its training hurdles were >= 0.30 m. Tops in the top
-            # 10 % of the level, starting at the event height, train where the race is.
-            # race band start per body (2026-12-13): KIM at the event height; grandma / zombie just under where their
-            # Resume runs plateaued (gh_v2 0.19, zh_v2 0.193) - the band then climbs from there
-            race_level = {"kim": H_EVENT_TOP + 0.01, "grandma": 0.17, "zombie": 0.19}[body]
+        # race band (2026-12-13): kh_v4 at level 0.311 finished only 20/64 CPU heats over the event's fixed 0.30 m
+        # hurdles; with tops = level x U(0.75, 1) only ~14 % of its training hurdles were >= 0.30 m. Tops in the top
+        # 10 % of the level, starting at the event height, train where the race is.
+        # race band start per body (2026-12-13): KIM at the event height; grandma / zombie just under where their
+        # Resume runs plateaued (gh_v2 0.19, zh_v2 0.193) - the band then climbs from there; tong starts at 0.18 after stage 1
+        race_level = {"kim": H_EVENT_TOP + 0.01, "grandma": 0.17, "zombie": 0.19, "tong": 0.18}.get(body)
+        if race_level is not None:
             for suffix, crowd in (("Race", False), ("RaceCrowd", True)):
                 cfg = add_hurdles(base())
                 cfg.scene.num_envs = 4096
@@ -1080,7 +1081,7 @@ if bodies.current().name in ("matt", "grandma"):
 
     _crawl_crowd()
 
-if bodies.current().name in ("matt", "grandma", "kim"):
+if bodies.current().name in ("matt", "grandma", "kim", "tong"):
     # 2026-10-13 straight crawl. The bump fine-tune above changed nothing (10 heats x 2 lineups x 2 events: 7.1 -> 7.2
     # of 8 finish): the tangles are not bumps. MATT, GRANDMA and KIM crawl SIDEWAYS — the spine 100 / 65 / 100 deg off
     # the direction of travel (mdp.crawl_square) — so each fills 1.5 m of a 1.1 m lane and swings 0.8-1.7 m into the
@@ -1474,7 +1475,8 @@ if bodies.current().name == "zombie":
 
 if bodies.current().name == "tong":
     # TONG (2026-12-06, toddler): KIM's one-night chain on his body (tasks/tong_env.py) — Rung 0 (KIM's tightened recipe),
-    # Rung 1, Rung 2 base -> bands -> bands2, and the body-generic get-up ladder (supine, then face down)
+    # Rung 1, Rung 2 base -> bands -> bands2, crawl (2026-12-15), and the body-generic get-up ladder (supine, then face down)
+    from .crawl_env import grandma_crawl2_env_cfg, grandma_crawl3_env_cfg
     from .getup_env import body_getup_ladder_env_cfg, body_getup_prone_env_cfg
     from .matt_env import matt_ppo_cfg
     from .symmetry import SymmetricRunner
@@ -1511,6 +1513,8 @@ if bodies.current().name == "tong":
         ("PoOlympic-Tong-Rung0-Anchor3", tong_rung0_anchor3_env_cfg, "tong_rung0", 300, MjlabOnPolicyRunner, 0.001),
         ("PoOlympic-Tong-Rung0-Anchor", tong_rung0_anchor_env_cfg, "tong_rung0", 500, MjlabOnPolicyRunner, 0.001),
         ("PoOlympic-Tong-Rung0-Anchor2", tong_rung0_anchor2_env_cfg, "tong_rung0", 500, MjlabOnPolicyRunner, 0.001),
+        ("PoOlympic-Tong-Crawl2", grandma_crawl2_env_cfg, "tong_crawl", 1500, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Tong-Crawl3", grandma_crawl3_env_cfg, "tong_crawl", 1000, MjlabOnPolicyRunner, None),
         ("PoOlympic-Tong-Getup", body_getup_ladder_env_cfg, "tong_getup", 2000, MjlabOnPolicyRunner, None),
         ("PoOlympic-Tong-Getup-Prone", body_getup_prone_env_cfg, "tong_getup", 600, MjlabOnPolicyRunner, None),
     ):

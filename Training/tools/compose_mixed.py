@@ -31,12 +31,7 @@ import build_mjcf as B  # noqa: E402  (MATT profile: only the scene helpers / co
 
 ASSETS = ROOT / "assets"
 ROSTER = ["matt", "zombie", "grandma", "kim", "tong"]  # = Unity MeetLineup.Roster (lower case)
-NO_CRAWL = [
-    "matt",
-    "zombie",
-    "grandma",
-    "kim",
-]  # TONG (2026-12-07) has no crawl brain: kept out of the all-fours scenes
+# TONG unlocked Event 8 (2026-12-16, crawl_tong.onnx: tcrawl_sq2_v1 it 1199, 10/10 32.1-32.4 s, 100 % all fours)
 
 
 def _shaker_floor16() -> dict:
@@ -158,8 +153,8 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
     "pedestal8": dict(event=1, pedestal_h=B.PEDESTAL_H, beam=lambda: B.venue_box(1, "beam"), crowd=True),
     "track8": dict(event=22, park_offset=(0.0, -30.0, 0.0), crowd=True),
     "crawl8": dict(
-        event=8, park_offset=(0.0, -30.0, 0.0), crowd=True, roster=NO_CRAWL
-    ),  # GRANDMA crawls too since 2026-10-02 (crawl_grandma.onnx)
+        event=8, park_offset=(0.0, -30.0, 0.0), crowd=True
+    ),  # all 5 roster bodies crawl (crawl_tong.onnx added 2026-12-16)
     "turntable8": dict(event=12, crowd=True),
     "crab8": dict(event=10, yaw=90.0, park_offset=(0.0, -30.0, 0.0), props=B.crab_rails, crowd=True),
     "shaker8": dict(event=5, park_offset=(0.0, -30.0, 0.0), shaker=B.shaker_floor, crowd=True),
@@ -177,7 +172,7 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
         crowd=True,
     ),
     "crawl16": dict(
-        event=8, lanes=16, row_offset=(-2.2, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True, roster=NO_CRAWL
+        event=8, lanes=16, row_offset=(-2.2, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True
     ),
     "track16": dict(event=22, lanes=16, row_offset=(-2.4, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),
     "inverted16": dict(event=22, lanes=16, row_offset=(2.4, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),

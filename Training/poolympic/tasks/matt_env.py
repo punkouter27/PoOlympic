@@ -1049,6 +1049,20 @@ def add_hurdles(cfg: ManagerBasedRlEnvCfg, play: bool = False) -> ManagerBasedRl
         func=H.obs_next_hurdle, noise=Unoise(n_min=-0.02, n_max=0.02)
     )
     obs["critic"].terms["next_hurdle"] = ObservationTermCfg(func=H.obs_next_hurdle)
-    cfg.rewards["hurdle_cleared"] = RewardTermCfg(func=H.hurdle_cleared, weight=2.0)
-    cfg.rewards["hurdle_contact"] = RewardTermCfg(func=H.hurdle_contact, weight=-1.0)
+    # Prevent the stand-still local minimum (2026-12-16): on Grandma / Tong / Zombie, static posture + yaw rewards paid
+    # 5.5-8.25/s (~110-149 over 20 s) vs track_lin 3.0-4.5/s, so PPO stopped running once hurdles reached 0.17-0.30 m
+    # (KIM had track_lin 5 + coarse 2 = 7.0/s > static 4.75/s and never stalled). Make forward speed + hurdle clears
+    # strictly out-pay standing still on every body:
+    rw = cfg.rewards
+    rw["track_lin"].weight = max(rw["track_lin"].weight, 6.0)
+    rw["track_lin_coarse"].weight = max(rw["track_lin_coarse"].weight, 2.5)
+    if "track_ang" in rw:
+        rw["track_ang"].weight = min(rw["track_ang"].weight, 1.0)
+    if "track_ang_coarse" in rw:
+        rw["track_ang_coarse"].weight = min(rw["track_ang_coarse"].weight, 0.5)
+    if "track_yaw_filt" in rw:
+        rw["track_yaw_filt"].weight = min(rw["track_yaw_filt"].weight, 0.5)
+    # cleared_now is a 1-tick impulse (dt = 0.02 s): weight 2.0 paid only +0.04/hurdle; 50.0 pays +1.0 per hurdle cleared
+    rw["hurdle_cleared"] = RewardTermCfg(func=H.hurdle_cleared, weight=50.0)
+    rw["hurdle_contact"] = RewardTermCfg(func=H.hurdle_contact, weight=-1.0)
     return cfg

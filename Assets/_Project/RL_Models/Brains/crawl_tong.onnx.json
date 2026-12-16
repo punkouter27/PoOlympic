@@ -1,0 +1,11 @@
+{
+ "name": "crawl_tong",
+ "contract_version": "3",
+ "fingerprint_sha256": "f55deb4d06532f1644161752fac10f12c5aa682a55a885d4ca49b9c7fd1f23ef",
+ "mujoco_version": "3.11.0",
+ "timestep": "0.005",
+ "decimation": "4",
+ "actuators": "[\"abdomen_flex\", \"abdomen_lat\", \"abdomen_twist\", \"shoulder_elev_l\", \"shoulder_flex_l\", \"shoulder_twist_l\", \"elbow_l\", \"shoulder_elev_r\", \"shoulder_flex_r\", \"shoulder_twist_r\", \"elbow_r\", \"hip_flex_l\", \"hip_abd_l\", \"hip_rot_l\", \"knee_l\", \"ankle_dorsi_l\", \"ankle_inv_l\", \"hip_flex_r\", \"hip_abd_r\", \"hip_rot_r\", \"knee_r\", \"ankle_dorsi_r\", \"ankle_inv_r\"]",
+ "checkpoint": "training/runs/tong_crawl/2026-12-16_07-05-38_tcrawl_sq2_v1/model_1199.pt",
+ "onnx_sha256": "dec8a0aa412e31069622a4510705340c92b5cb1eceabec05805457ccdceb8940"
+}

@@ -43,6 +43,7 @@ ROLES = {
     "crawl_zombie": ("crawl", [8, 23], "zombie"),
     "crawl_grandma": ("crawl", [8, 23], "grandma"),
     "crawl_kim": ("crawl", [8, 23], "kim"),
+    "crawl_tong": ("crawl", [8, 23], "tong"),
     "slope_matt": ("slope", [14], "matt"),
     "slope_zombie": ("slope", [14], "zombie"),
     "slope_grandma": ("slope", [14], "grandma"),
