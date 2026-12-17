@@ -171,9 +171,7 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
         shaker=_shaker_floor16,
         crowd=True,
     ),
-    "crawl16": dict(
-        event=8, lanes=16, row_offset=(-2.2, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True
-    ),
+    "crawl16": dict(event=8, lanes=16, row_offset=(-2.2, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),
     "track16": dict(event=22, lanes=16, row_offset=(-2.4, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),
     "inverted16": dict(event=22, lanes=16, row_offset=(2.4, 0.0, 0.0), park_offset=(0.0, -30.0, 0.0), crowd=True),
     "crab16": dict(

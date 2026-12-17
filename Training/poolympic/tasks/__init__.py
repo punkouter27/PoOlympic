@@ -1051,7 +1051,13 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
         # 10 % of the level, starting at the event height, train where the race is.
         # race band start per body (2026-12-13): KIM at the event height; grandma / zombie just under where their
         # Resume runs plateaued (gh_v2 0.19, zh_v2 0.193) - the band then climbs from there; tong starts at 0.18 after stage 1
-        race_level = {"matt": H_EVENT_TOP + 0.01, "kim": H_EVENT_TOP + 0.01, "grandma": 0.17, "zombie": 0.19, "tong": 0.18}.get(body)
+        race_level = {
+            "matt": H_EVENT_TOP + 0.01,
+            "kim": H_EVENT_TOP + 0.01,
+            "grandma": 0.17,
+            "zombie": 0.19,
+            "tong": 0.18,
+        }.get(body)
         if race_level is not None:
             for suffix, crowd in (("Race", False), ("RaceCrowd", True)):
                 cfg = add_hurdles(base())
