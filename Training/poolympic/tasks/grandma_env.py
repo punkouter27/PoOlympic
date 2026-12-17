@@ -281,3 +281,23 @@ def grandma_rung0_full_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 def grandma_rung2_ramp_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     """g2_v8's recipe (Cap28-Bands = grandma_rung2) + shove ramp, solref DR, privileged critic. Warm start g2_v8 it 1199."""
     return M.add_ramp_recipe(grandma_rung2_bands_env_cfg(play=play))
+
+
+def grandma_rung2_flight_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+    """gflight (Events 13 & 21, Steeplechase Jog / Sandpit Long Jump): KIM's kflight_v1 recipe on GRANDMA's Rung 2
+    Bands base (84-dim obs/critic), dropping careful_steps (feet_low) so airborne strides are not penalised."""
+    cfg = grandma_rung2_bands_env_cfg(play=play)
+    cfg.rewards.pop("careful_steps", None)
+    cfg.commands["athlete"].bands = (
+        (0.50, (2.5 * SS, GRANDMA_VX_TOP * SS), (0.0, 0.0), 0.6 * WS),
+        (0.10, (-0.5 * SS, 0.5 * SS), (0.7 * SS, 1.1 * SS), 0.0),
+    )
+    cfg.rewards["flight"] = RewardTermCfg(
+        func=mdp.flight_phase, weight=0.5, params={"command_name": "athlete", "speed_threshold": 2.2 * SS}
+    )
+    cfg.rewards["flight_landing"] = RewardTermCfg(
+        func=mdp.flight_landing,
+        weight=4.0,
+        params={"command_name": "athlete", "speed_threshold": 2.2 * SS, "min_s": 0.04 * TS, "cap_s": 0.12 * TS},
+    )
+    return cfg

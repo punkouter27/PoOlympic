@@ -383,3 +383,25 @@ def zombie_rung0_full_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 def zombie_rung2_ramp_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     """z2_v11's recipe (Wobble = zombie_rung2) + shove ramp, solref DR, privileged critic. Warm start z2_v11 it 400."""
     return M.add_ramp_recipe(zombie_rung2_wobble_env_cfg(play=play))
+
+
+def zombie_rung2_flight_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+    """zflight (Events 13 & 21, Steeplechase Jog / Sandpit Long Jump): KIM's kflight_v1 recipe on the zombie's deployed
+    Wobble base (84-dim obs/critic), dropping shuffle (feet_low) so airborne strides are not penalised."""
+    cfg = zombie_rung2_wobble_env_cfg(play=play)
+    if not play:
+        cfg.scene.num_envs = 4096
+    cfg.rewards.pop("shuffle", None)
+    cfg.commands["athlete"].bands = (
+        (0.50, (2.5 * SS, ZOMBIE_VX_TOP * SS), (0.0, 0.0), 0.6 * WS),
+        (0.10, (-0.5 * SS, 0.5 * SS), (0.7 * SS, 1.1 * SS), 0.0),
+    )
+    cfg.rewards["flight"] = RewardTermCfg(
+        func=mdp.flight_phase, weight=0.5, params={"command_name": "athlete", "speed_threshold": 2.2 * SS}
+    )
+    cfg.rewards["flight_landing"] = RewardTermCfg(
+        func=mdp.flight_landing,
+        weight=4.0,
+        params={"command_name": "athlete", "speed_threshold": 2.2 * SS, "min_s": 0.04 * TS, "cap_s": 0.12 * TS},
+    )
+    return cfg

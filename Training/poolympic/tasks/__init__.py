@@ -546,7 +546,17 @@ if bodies.current().name == "grandma":
     )
 
     # 2026-10-11 audit (opt-in variants; nothing above changed)
-    from .grandma_env import grandma_rung0_full_env_cfg, grandma_rung2_ramp_env_cfg
+    from .grandma_env import grandma_rung0_full_env_cfg, grandma_rung2_flight_env_cfg, grandma_rung2_ramp_env_cfg
+
+    _gflight_rl = _low_entropy(matt_ppo_cfg("grandma_rung2", max_iterations=600))
+    _gflight_rl.save_interval = 50
+    register_mjlab_task(
+        task_id="PoOlympic-Grandma-Rung2-Flight",
+        env_cfg=grandma_rung2_flight_env_cfg(),
+        play_env_cfg=grandma_rung2_flight_env_cfg(play=True),
+        rl_cfg=_gflight_rl,
+        runner_cls=SymmetricRunner,
+    )
 
     register_mjlab_task(
         task_id="PoOlympic-Grandma-Rung0-Full",
@@ -832,7 +842,17 @@ if bodies.current().name == "zombie":
     )
 
     # 2026-10-11 audit (opt-in variants; nothing above changed)
-    from .zombie_env import zombie_rung0_full_env_cfg, zombie_rung2_ramp_env_cfg
+    from .zombie_env import zombie_rung0_full_env_cfg, zombie_rung2_flight_env_cfg, zombie_rung2_ramp_env_cfg
+
+    _zflight_rl = _low_entropy(matt_ppo_cfg("zombie_rung2", max_iterations=600))
+    _zflight_rl.save_interval = 50
+    register_mjlab_task(
+        task_id="PoOlympic-Zombie-Rung2-Flight",
+        env_cfg=zombie_rung2_flight_env_cfg(),
+        play_env_cfg=zombie_rung2_flight_env_cfg(play=True),
+        rl_cfg=_zflight_rl,
+        runner_cls=SymmetricRunner,
+    )
 
     register_mjlab_task(
         task_id="PoOlympic-Zombie-Rung0-Full",
@@ -1031,7 +1051,7 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
         # 10 % of the level, starting at the event height, train where the race is.
         # race band start per body (2026-12-13): KIM at the event height; grandma / zombie just under where their
         # Resume runs plateaued (gh_v2 0.19, zh_v2 0.193) - the band then climbs from there; tong starts at 0.18 after stage 1
-        race_level = {"kim": H_EVENT_TOP + 0.01, "grandma": 0.17, "zombie": 0.19, "tong": 0.18}.get(body)
+        race_level = {"matt": H_EVENT_TOP + 0.01, "kim": H_EVENT_TOP + 0.01, "grandma": 0.17, "zombie": 0.19, "tong": 0.18}.get(body)
         if race_level is not None:
             for suffix, crowd in (("Race", False), ("RaceCrowd", True)):
                 cfg = add_hurdles(base())
@@ -1490,6 +1510,7 @@ if bodies.current().name == "tong":
         tong_rung2_bands2_spin_env_cfg,
         tong_rung2_bands_env_cfg,
         tong_rung2_base_env_cfg,
+        tong_rung2_flight_env_cfg,
         tong_rung2_spinturn_env_cfg,
         tong_rung2_turn2_env_cfg,
     )
@@ -1510,6 +1531,7 @@ if bodies.current().name == "tong":
         ),
         ("PoOlympic-Tong-Rung2-Omni-SpinTurn", tong_rung2_spinturn_env_cfg, "tong_rung2", 400, SymmetricRunner, 0.001),
         ("PoOlympic-Tong-Rung2-Omni-Turn2", tong_rung2_turn2_env_cfg, "tong_rung2", 600, SymmetricRunner, 0.001),
+        ("PoOlympic-Tong-Rung2-Flight", tong_rung2_flight_env_cfg, "tong_rung2", 600, SymmetricRunner, 0.001),
         ("PoOlympic-Tong-Rung0-Anchor3", tong_rung0_anchor3_env_cfg, "tong_rung0", 300, MjlabOnPolicyRunner, 0.001),
         ("PoOlympic-Tong-Rung0-Anchor", tong_rung0_anchor_env_cfg, "tong_rung0", 500, MjlabOnPolicyRunner, 0.001),
         ("PoOlympic-Tong-Rung0-Anchor2", tong_rung0_anchor2_env_cfg, "tong_rung0", 500, MjlabOnPolicyRunner, 0.001),

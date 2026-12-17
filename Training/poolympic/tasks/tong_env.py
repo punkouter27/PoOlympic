@@ -127,3 +127,23 @@ def tong_rung2_turn2_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg = tong_rung2_spinturn_env_cfg(play=play)
     cfg.rewards["track_ang"].weight = 3.0
     return cfg
+
+
+def tong_rung2_flight_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
+    """tflight (Events 13 & 21, Steeplechase Jog / Sandpit Long Jump): KIM's kflight_v1 recipe on TONG's Rung 2 base,
+    Froude-scaled to his body (vx top 2.5 m/s). Warm start: deployed tong_rung2 (t2_v5 it 200)."""
+    cfg = tong_rung2_bands2_env_cfg(play=play)
+    ss, ws, ts = GE.SS, GE.WS, GE.TS
+    cfg.commands["athlete"].bands = (
+        (0.50, (2.5 * ss, GE.GRANDMA_VX_TOP * ss), (0.0, 0.0), 0.6 * ws),
+        (0.10, (-0.5 * ss, 0.5 * ss), (0.7 * ss, 1.1 * ss), 0.0),
+    )
+    cfg.rewards["flight"] = RewardTermCfg(
+        func=mdp.flight_phase, weight=0.5, params={"command_name": "athlete", "speed_threshold": 2.2 * ss}
+    )
+    cfg.rewards["flight_landing"] = RewardTermCfg(
+        func=mdp.flight_landing,
+        weight=4.0,
+        params={"command_name": "athlete", "speed_threshold": 2.2 * ss, "min_s": 0.04 * ts, "cap_s": 0.12 * ts},
+    )
+    return cfg
