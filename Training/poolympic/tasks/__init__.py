@@ -1066,10 +1066,12 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
                 cfg.commands["hurdles"].top_fraction = (0.9, 1.0)
                 if crowd:
                     # Unity races brawl (CrowdContact.Aggression, 2026-12-13): in-editor 8 / 16 KIM hurdlers stalled in
-                    # the pack (0 / 128 in solo CPU heats) - train with the pack's shoulder bumps
+                    # the pack (0 / 128 in solo CPU heats) - train with gentle shoulder bumps (2026-12-18: full 300 N /
+                    # 1.5-4 s bumps knocked zh_crowd_v3 & kh_crowd_v2 mid-air, cratering hurdle level; 150 N / 4-9 s
+                    # hardens pack resilience without destroying 0.30 m clearance)
                     from .matt_env import add_crowd_bumps
 
-                    cfg = add_crowd_bumps(cfg, bodies.current().mass_scale, play=False)
+                    cfg = add_crowd_bumps(cfg, bodies.current().mass_scale, force=150.0, cooldown_s=(4.0, 9.0), play=False)
                 register_mjlab_task(
                     task_id=f"PoOlympic-{body.capitalize()}-Hurdles-{suffix}",
                     env_cfg=cfg,

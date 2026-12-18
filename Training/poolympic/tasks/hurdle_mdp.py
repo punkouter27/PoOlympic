@@ -178,3 +178,13 @@ def hurdle_contact(env) -> torch.Tensor:
     for n in HURDLE_NAMES:
         hit = hit | (env.scene[f"{n}_contact"].data.found > 0).reshape(env.num_envs, -1).any(-1)
     return hit.float()
+
+
+def hurdle_stall(env, command_name: str = "athlete", min_ratio: float = 0.35) -> torch.Tensor:
+    """Penalty in [0, 1] when forward body-frame speed falls below min_ratio of commanded vx.
+    Eliminates the stand-still local minimum on small/cautious bodies (Tong, Grandma) where static upright/height
+    rewards (~85/ep) previously out-paid risking a hurdle fall."""
+    cmd_vx = env.command_manager.get_command(command_name)[:, 0].clamp(min=0.2)
+    vx = env.scene["robot"].data.root_link_lin_vel_b[:, 0]
+    ratio = torch.clamp(vx / (min_ratio * cmd_vx), 0.0, 1.0)
+    return 1.0 - ratio

@@ -387,21 +387,27 @@ def zombie_rung2_ramp_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
 def zombie_rung2_flight_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     """zflight (Events 13 & 21, Steeplechase Jog / Sandpit Long Jump): KIM's kflight_v1 recipe on the zombie's deployed
-    Wobble base (84-dim obs/critic), dropping shuffle (feet_low) so airborne strides are not penalised."""
+    Wobble base (84-dim obs/critic), dropping shuffle (feet_low) so airborne strides are not penalised.
+    2026-12-18: zflight_v1/v2 stayed grounded (flight_landing 0.013, air_time 0.101 s) because the zombie's shuffle-
+    trained gait never exceeded min_s=0.04*TS while wide_stance/yaw_wobble held it flat. Stronger flight weights,
+    lower min_s (0.02*TS) and speed_threshold (2.0*SS), and halved yaw_wobble break the grounded local minimum."""
     cfg = zombie_rung2_wobble_env_cfg(play=play)
     if not play:
         cfg.scene.num_envs = 4096
     cfg.rewards.pop("shuffle", None)
+    cfg.rewards.pop("wide_stance", None)
+    if "yaw_wobble" in cfg.rewards:
+        cfg.rewards["yaw_wobble"].weight = -0.3
     cfg.commands["athlete"].bands = (
-        (0.50, (2.5 * SS, ZOMBIE_VX_TOP * SS), (0.0, 0.0), 0.6 * WS),
+        (0.55, (2.2 * SS, ZOMBIE_VX_TOP * SS), (0.0, 0.0), 0.6 * WS),
         (0.10, (-0.5 * SS, 0.5 * SS), (0.7 * SS, 1.1 * SS), 0.0),
     )
     cfg.rewards["flight"] = RewardTermCfg(
-        func=mdp.flight_phase, weight=0.5, params={"command_name": "athlete", "speed_threshold": 2.2 * SS}
+        func=mdp.flight_phase, weight=1.5, params={"command_name": "athlete", "speed_threshold": 2.0 * SS}
     )
     cfg.rewards["flight_landing"] = RewardTermCfg(
         func=mdp.flight_landing,
-        weight=4.0,
-        params={"command_name": "athlete", "speed_threshold": 2.2 * SS, "min_s": 0.04 * TS, "cap_s": 0.12 * TS},
+        weight=8.0,
+        params={"command_name": "athlete", "speed_threshold": 2.0 * SS, "min_s": 0.02 * TS, "cap_s": 0.14 * TS},
     )
     return cfg
