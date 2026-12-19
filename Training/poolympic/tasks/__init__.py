@@ -1071,7 +1071,9 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
                     # hardens pack resilience without destroying 0.30 m clearance)
                     from .matt_env import add_crowd_bumps
 
-                    cfg = add_crowd_bumps(cfg, bodies.current().mass_scale, force=150.0, cooldown_s=(4.0, 9.0), play=False)
+                    cfg = add_crowd_bumps(
+                        cfg, bodies.current().mass_scale, force=150.0, cooldown_s=(4.0, 9.0), play=False
+                    )
                 register_mjlab_task(
                     task_id=f"PoOlympic-{body.capitalize()}-Hurdles-{suffix}",
                     env_cfg=cfg,
