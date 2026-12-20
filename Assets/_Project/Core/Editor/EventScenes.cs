@@ -247,6 +247,11 @@ namespace PoOlympic.Editor
         /// 131/192 (~13.9 s); grandma trained to 0.19 m and still falls; TONG has
         /// none yet.</summary>
         static string HurdleOr(string body, string fallback) => RampOr($"hurdle_{body}.onnx", fallback);
+
+        /// <summary>Events 15 (Rubble), 16 (Platform Drop), 17 (Stair Climb), 21 (Sandpit): each body's contract v7
+        /// terrain-scan brain (tasks PoOlympic-&lt;Body&gt;-Terrain, 27 extra inputs for a 9x3 heading-frame height grid)
+        /// when deployed, else its fallback brain (Rung 2 or Flight).</summary>
+        static string TerrainOr(string body, string fallback) => RampOr($"terrain_{body}.onnx", fallback);
         // Event 27 (The Resurrection Dash): Rung 2 brains + each body's get-up brain (BroadcastFx.Install wires them)
         public const string ResurrectionScene = "Assets/_Project/Scenes/Event_ResurrectionDash.unity";
 
@@ -269,12 +274,20 @@ namespace PoOlympic.Editor
             bool reversed = mode == TrackRaceEvent.Mode.Inverted;
             bool crawl = mode == TrackRaceEvent.Mode.AllFours;
             bool steeple = mode == TrackRaceEvent.Mode.Steeplechase;
+            bool terrainEvent = eventNum is 15 or 16 or 17;
             var brains = crawl ? new System.Collections.Generic.Dictionary<string, string> { { "matt", CrawlMattBrain }, { "zombie", CrawlZombieBrain },
                                                                                              { "grandma", CrawlGrandmaBrain }, { "kim", CrawlKimBrain },
                                                                                              { "tong", CrawlTongBrain } }
+                       : eventNum == 21 ? new System.Collections.Generic.Dictionary<string, string> { { "matt", TerrainOr("matt", FlightMattBrain) }, { "zombie", TerrainOr("zombie", RampOr(FlightZombieBrain, DefaultZombieRung2Brain)) },
+                                                                                               { "grandma", TerrainOr("grandma", RampOr(FlightGrandmaBrain, DefaultGrandmaRung2Brain)) }, { "kim", TerrainOr("kim", FlightKimBrain) },
+                                                                                               { "tong", TerrainOr("tong", RampOr(FlightTongBrain, DefaultTongRung2Brain)) } }
                        : steeple ? new System.Collections.Generic.Dictionary<string, string> { { "matt", FlightMattBrain }, { "zombie", RampOr(FlightZombieBrain, DefaultZombieRung2Brain) },
                                                                                                { "grandma", RampOr(FlightGrandmaBrain, DefaultGrandmaRung2Brain) }, { "kim", FlightKimBrain },
                                                                                                { "tong", RampOr(FlightTongBrain, DefaultTongRung2Brain) } }
+                       : terrainEvent ? new System.Collections.Generic.Dictionary<string, string> { { "matt", TerrainOr("matt", DefaultRung2Brain) },
+                                                                                               { "zombie", TerrainOr("zombie", DefaultZombieRung2Brain) },
+                                                                                               { "grandma", TerrainOr("grandma", DefaultGrandmaRung2Brain) }, { "kim", TerrainOr("kim", DefaultKimRung2Brain) },
+                                                                                               { "tong", TerrainOr("tong", DefaultTongRung2Brain) } }
                        : mode == TrackRaceEvent.Mode.Ramp ? new System.Collections.Generic.Dictionary<string, string> { { "matt", RampOr(RampMattBrain, DefaultRung2Brain) },
                                                                                                { "zombie", RampOr(RampZombieBrain, DefaultZombieRung2Brain) },
                                                                                                { "grandma", RampOr(RampGrandmaBrain, DefaultGrandmaRung2Brain) }, { "kim", RampOr(RampKimBrain, DefaultKimRung2Brain) },
@@ -287,7 +300,9 @@ namespace PoOlympic.Editor
                        : null;
             if (crawl) brainFile = CrawlMattBrain;
             if (eventNum == 20) brainFile = HurdleOr("matt", brainFile);
-            if (steeple) brainFile = FlightMattBrain;
+            if (terrainEvent) brainFile = TerrainOr("matt", brainFile);
+            if (eventNum == 21) brainFile = TerrainOr("matt", FlightMattBrain);
+            else if (steeple) brainFile = FlightMattBrain;
             // Event 27 runs on the Terminal Velocity back straightaway
             int venue = mode == TrackRaceEvent.Mode.Resurrection ? 19 : eventNum;
             // TONG runs Event 14 on slope_tong (2026-12-12, ts15c_v3 it 299 after a 5 -> 8 -> 11.5 -> 15 deg ladder: 8/8 up 15 deg,

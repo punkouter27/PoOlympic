@@ -163,6 +163,76 @@ def obstacle_block() -> dict:
     }
 
 
+# ---------------------------------------------------------------- contract v7 (opt-in): terrain height-scan block
+# 2026-12-20, Events 15 (Rubble), 16 (Platform Drop), 17 (Stair Climb), 21 (Sandpit Long Jump). v7 = v3 + TERRAIN_DIM
+# values appended after the 84 v3 obs (same opt-in pattern as v4/v5/v6). A 9 x 3 heading-aligned grid of ground/obstacle
+# surface elevations relative to the pelvis (surface_z - pelvis_z, clamped to +-TERRAIN_CLIP) queried analytically
+# against static MuJoCo box geoms matching TERRAIN_PREFIXES (default ground = 0.0) for exact Python <-> Unity parity.
+TERRAIN_VERSION = 7
+TERRAIN_GRID_X = (-0.4, 0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8)  # m along heading (9 rows)
+TERRAIN_GRID_Y = (-0.30, 0.0, 0.30)  # m across heading (3 cols: right, centre, left)
+TERRAIN_DIM = len(TERRAIN_GRID_X) * len(TERRAIN_GRID_Y)  # 27 (row-major: i * 3 + j)
+TERRAIN_CLIP = 1.5  # m clamp on (surface_z - pelvis_z)
+TERRAIN_LAYOUT = [("terrain_scan", TERRAIN_DIM)]
+OBS_DIM_V7 = OBS_DIM + TERRAIN_DIM
+TERRAIN_PREFIXES = ("rubble_", "drop_", "step_", "stair_", "hurdle_", "takeoff_", "sandpit_", "terrain_")
+
+
+def terrain_boxes_from_model(m: mujoco.MjModel) -> tuple[tuple[float, float, float, float, float], ...]:
+    """Extract static terrain obstacle boxes (cx, cy, hx, hy, top_z) matching TERRAIN_PREFIXES from a compiled model."""
+    out = []
+    for g in range(m.ngeom):
+        if m.geom_type[g] != mujoco.mjtGeom.mjGEOM_BOX:
+            continue
+        name = m.geom(g).name or ""
+        if not name.startswith(TERRAIN_PREFIXES):
+            continue
+        pos = m.geom_pos[g]
+        sz = m.geom_size[g]
+        out.append((float(pos[0]), float(pos[1]), float(sz[0]), float(sz[1]), float(pos[2] + sz[2])))
+    return tuple(out)
+
+
+def terrain_obs(pelvis_pos, heading_yaw: float, boxes) -> np.ndarray:
+    """The v7 block: 9x3 heading-frame relative surface elevation (surface_z - pelvis_z) clamped to +-TERRAIN_CLIP."""
+    px, py, pz = float(pelvis_pos[0]), float(pelvis_pos[1]), float(pelvis_pos[2])
+    c, s = math.cos(heading_yaw), math.sin(heading_yaw)
+    out = np.empty(TERRAIN_DIM, dtype=np.float64)
+    idx = 0
+    for dx in TERRAIN_GRID_X:
+        for dy in TERRAIN_GRID_Y:
+            wx = px + c * dx - s * dy
+            wy = py + s * dx + c * dy
+            surf = 0.0
+            for cx, cy, hx, hy, top_z in boxes:
+                if abs(wx - cx) <= hx and abs(wy - cy) <= hy and top_z > surf:
+                    surf = top_z
+            val = surf - pz
+            if val < -TERRAIN_CLIP:
+                val = -TERRAIN_CLIP
+            elif val > TERRAIN_CLIP:
+                val = TERRAIN_CLIP
+            out[idx] = val
+            idx += 1
+    return out
+
+
+def terrain_block() -> dict:
+    """The v7 block for a brain's metadata: layout + every constant a runtime needs to reproduce it."""
+    return {
+        "version": TERRAIN_VERSION,
+        "offset": OBS_DIM,
+        "size": TERRAIN_DIM,
+        "obs_dim": OBS_DIM_V7,
+        "layout": [n for n, _ in TERRAIN_LAYOUT],
+        "grid_x_m": list(TERRAIN_GRID_X),
+        "grid_y_m": list(TERRAIN_GRID_Y),
+        "clip_m": TERRAIN_CLIP,
+        "prefixes": list(TERRAIN_PREFIXES),
+        "rule": "row-major (dx in grid_x_m, dy in grid_y_m) heading-frame clip(max(0, box_top_z) - pelvis_z, +-clip_m)",
+    }
+
+
 @dataclass(frozen=True)
 class SkillCommand:
     """One stance-skill request; to_array() is the SKILL_DIM obs block. Zero = no skill (v3 behaviour)."""
@@ -326,6 +396,7 @@ def build_obs(
     skill: np.ndarray | None = None,
     fatigue: np.ndarray | None = None,
     obstacle: np.ndarray | None = None,
+    terrain: np.ndarray | None = None,
 ) -> np.ndarray:
     """84-dim (v3) observation, computed in float64 then cast to float32 (the ONNX input dtype). skill: the v4 block
     (SKILL_DIM values, SkillCommand.to_array) appended after the v3 terms -> OBS_DIM_V4. fatigue: the v5 block
@@ -366,6 +437,10 @@ def build_obs(
         obstacle = np.asarray(obstacle, dtype=np.float64)
         assert obstacle.shape == (OBSTACLE_DIM,)
         obs = np.concatenate([obs, obstacle])
+    if terrain is not None:  # v7 terrain height-scan block (terrain_obs)
+        terrain = np.asarray(terrain, dtype=np.float64)
+        assert terrain.shape == (TERRAIN_DIM,)
+        obs = np.concatenate([obs, terrain])
     return obs.astype(np.float32)
 
 

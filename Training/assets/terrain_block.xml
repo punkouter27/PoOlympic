@@ -1,0 +1,10 @@
+<!-- Training prop for Contract v7 terrain tasks (poolympic/tasks/terrain_mdp.py): one mocap terrain slab/step moved
+     per control tick. 1.10 m deep x 1.80 m wide x 0.70 m tall (half-sizes 0.55, 0.90, 0.35), sunk into the ground so
+     its top surface can be placed anywhere from 0.0 m to 0.70 m cleanly across rubble, stairs, drops, and blocks. -->
+<mujoco model="terrain_block">
+  <worldbody>
+    <body name="tblock" pos="0 0 -1" mocap="true">
+      <geom name="tblock_geom" type="box" size="0.55 0.90 0.35" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" rgba="0.58 0.52 0.44 1" />
+    </body>
+  </worldbody>
+</mujoco>

@@ -225,6 +225,8 @@ def test_mirror_of_fatigue_and_privileged_blocks():
         90 + mdp.PRIV_DIM,
         C.OBS_DIM_V6,  # contract v6 actor: next-hurdle block
         84 + mdp.PRIV_DIM + C.OBSTACLE_DIM,  # its privileged critic
+        C.OBS_DIM_V7,  # contract v7 actor: 9x3 terrain height-scan block
+        84 + mdp.PRIV_DIM + C.TERRAIN_DIM,  # its privileged critic
     }
     torch.manual_seed(0)
     for dim in S.TAILS:

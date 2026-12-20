@@ -260,7 +260,7 @@ namespace PoOlympic
                 throw new InvalidOperationException($"Brain '{sc.name}' was trained on model {sc.fingerprint_sha256[..12]}…, contract is {Contract.fingerprint_sha256[..12]}… — refusing to run.");
             BrainVersion = int.Parse(sc.contract_version, CultureInfo.InvariantCulture);
             bool ok = BrainVersion == Contract.contract_version || (BrainVersion == 4 && Contract.SupportsSkills) || BrainVersion == 5
-                      || BrainVersion == Contract.HurdleVersion;
+                      || BrainVersion == Contract.HurdleVersion || BrainVersion == Contract.TerrainVersion;
             if (!ok) throw new InvalidOperationException($"Brain '{sc.name}' contract version {sc.contract_version} does not match contract {Contract.contract_version}" +
                                                         (Contract.SupportsSkills ? " (+ skill block v4)" : ""));
             if (int.Parse(sc.decimation) != Contract.decimation || Math.Abs(double.Parse(sc.timestep, CultureInfo.InvariantCulture) - Contract.timestep) > 0)
@@ -284,6 +284,7 @@ namespace PoOlympic
             _obs = new float[Contract.ObsDimFor(BrainVersion)];
             _skill = BrainVersion == 4 && Contract.SupportsSkills ? new float[ObservationBuilder.SkillDim] : null;
             if (BrainVersion == Contract.HurdleVersion) CacheHurdles(m, d);
+            if (BrainVersion == Contract.TerrainVersion) CacheTerrain(m, d);
             _ctrlF = new float[n];
             _actionRaw = new float[n];
             _lastAction = new float[n];
@@ -314,8 +315,9 @@ namespace PoOlympic
             {
                 var sc = JsonUtility.FromJson<BrainSidecar>(recoverSidecar.text);
                 int rv = int.Parse(sc.contract_version, CultureInfo.InvariantCulture);
-                // a v3 get-up brain also serves a v6 hurdle brain: the v6 obs are the v3 obs + the next-hurdle block
-                bool prefix = rv == Contract.contract_version && BrainVersion == Contract.HurdleVersion;
+                // a v3 get-up brain also serves v6 hurdle and v7 terrain brains (both append their tail after the v3 obs)
+                bool prefix = rv == Contract.contract_version
+                              && (BrainVersion == Contract.HurdleVersion || BrainVersion == Contract.TerrainVersion);
                 if (sc.fingerprint_sha256 == Contract.fingerprint_sha256 && (rv == BrainVersion || prefix))
                     _recover = new PolicyBrain(recoverBrain, prefix ? Contract.obs_dim : _obs.Length);
                 else Debug.LogWarning($"[PolicyRunner] get-up brain '{sc.name}' does not match {name}'s body / brain version — no fall recovery.");
@@ -351,6 +353,35 @@ namespace PoOlympic
             if (xs.Count == 0) Debug.LogWarning($"[PolicyRunner] {name}: hurdle brain but no hurdle_* geoms in the scene");
             _hurdleX = xs.ToArray();
             _hurdleTop = tops.ToArray();
+        }
+
+        double[] _terrainCx, _terrainCy, _terrainHx, _terrainHy, _terrainTop;
+
+        /// <summary>Contract v7 brains (Events 15/16/17/21): static terrain box geoms matching Contract.TerrainPrefixes,
+        /// read once after init mj_forward. Mirrors Training/poolympic/contract.py terrain_boxes_from_model.</summary>
+        void CacheTerrain(MujocoLib.mjModel_* m, MujocoLib.mjData_* d)
+        {
+            var cx = new List<double>();
+            var cy = new List<double>();
+            var hx = new List<double>();
+            var hy = new List<double>();
+            var top = new List<double>();
+            for (int g = 0; g < (int)m->ngeom; g++)
+            {
+                if (m->geom_type[g] != (int)MujocoLib.mjtGeom.mjGEOM_BOX) continue;
+                string gname = ModelFingerprint.Name(m, (int)MujocoLib.mjtObj.mjOBJ_GEOM, g);
+                if (!Contract.IsTerrainGeomName(gname)) continue;
+                cx.Add(d->geom_xpos[3 * g]);
+                cy.Add(d->geom_xpos[3 * g + 1]);
+                hx.Add(m->geom_size[3 * g]);
+                hy.Add(m->geom_size[3 * g + 1]);
+                top.Add(d->geom_xpos[3 * g + 2] + m->geom_size[3 * g + 2]);
+            }
+            _terrainCx = cx.ToArray();
+            _terrainCy = cy.ToArray();
+            _terrainHx = hx.ToArray();
+            _terrainHy = hy.ToArray();
+            _terrainTop = top.ToArray();
         }
 
         /// <summary>
@@ -547,6 +578,14 @@ namespace PoOlympic
                 Contract.HurdleObs(d->qpos[Binding.RootQposAdr], _hurdleX, _hurdleTop, out double dist, out double top);
                 _obs[Contract.obs_dim] = (float)dist;
                 _obs[Contract.obs_dim + 1] = (float)top;
+            }
+            if (_terrainTop != null)
+            {
+                int tr = Binding.RootQposAdr;
+                double tw = d->qpos[tr + 3], tqx = d->qpos[tr + 4], tqy = d->qpos[tr + 5], tqz = d->qpos[tr + 6];
+                double tyaw = Math.Atan2(2.0 * (tw * tqz + tqx * tqy), 1.0 - 2.0 * (tqy * tqy + tqz * tqz));
+                Contract.TerrainObs(d->qpos[tr], d->qpos[tr + 1], d->qpos[tr + 2], tyaw,
+                                    _terrainCx, _terrainCy, _terrainHx, _terrainHy, _terrainTop, _obs, Contract.obs_dim);
             }
             int relaxFor = RelaxTicks + RelaxStepTicks * Math.Min(_attempt, RelaxMaxSteps);
             bool relax = lieStill || (Recovering && _cycleTick < relaxFor);

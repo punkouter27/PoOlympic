@@ -84,6 +84,9 @@ def _tails() -> dict:
     fat = (list(range(_S, _S + C.FATIGUE_DIM)), [1] * C.FATIGUE_DIM)
     priv = lambda o: ([o + p for p in _PRIV_PERM], _PRIV_SIGN)  # noqa: E731
     hur = lambda o: list(range(o, o + C.OBSTACLE_DIM))  # noqa: E731
+    ny = len(C.TERRAIN_GRID_Y)
+    ter_perm = [ny * i + (ny - 1 - j) for i in range(len(C.TERRAIN_GRID_X)) for j in range(ny)]
+    ter = lambda o: [o + p for p in ter_perm]  # noqa: E731
     return {
         C.OBS_DIM: ([], []),
         C.OBS_DIM_V4: (SKILL_IDX, SKILL_SIGN),
@@ -94,6 +97,10 @@ def _tails() -> dict:
         # privileged-critic recipe holds it after the privileged block (86 actor · 94 critic)
         C.OBS_DIM_V6: (hur(_S), [1] * C.OBSTACLE_DIM),
         _S + PRIV_DIM + C.OBSTACLE_DIM: (priv(_S)[0] + hur(_S + PRIV_DIM), _PRIV_SIGN + [1] * C.OBSTACLE_DIM),
+        # contract v7 terrain height-scan block (9 x 3 heading-frame grid): left/right columns swap (dy -> -dy), heights
+        # unchanged; privileged critic holds it after the privileged block (111 actor · 119 critic)
+        C.OBS_DIM_V7: (ter(_S), [1] * C.TERRAIN_DIM),
+        _S + PRIV_DIM + C.TERRAIN_DIM: (priv(_S)[0] + ter(_S + PRIV_DIM), _PRIV_SIGN + [1] * C.TERRAIN_DIM),
     }
 
 

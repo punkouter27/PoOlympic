@@ -90,11 +90,12 @@ namespace PoOlympic
         public bool SupportsSkills => skill_block != null && skill_block.version > contract_version && skill_block.size == ObservationBuilder.SkillDim
                                       && skill_block.offset == obs_dim;
 
-        /// <summary>Policy input size for a brain of `brainVersion`: v3 obs (84), v4 (+ skill block = 95), v5 (+ fatigue block = 90)
-        /// or v6 (+ next-hurdle block = 86).</summary>
+        /// <summary>Policy input size for a brain of `brainVersion`: v3 obs (84), v4 (+ skill block = 95), v5 (+ fatigue block = 90),
+        /// v6 (+ next-hurdle block = 86), or v7 (+ 9x3 terrain height-scan block = 111).</summary>
         public int ObsDimFor(int brainVersion) =>
             brainVersion == 5 ? obs_dim + BioLimitsRunner.GroupCount :
             brainVersion == HurdleVersion ? obs_dim + HurdleDim :
+            brainVersion == TerrainVersion ? obs_dim + TerrainDim :
             brainVersion >= 4 && SupportsSkills ? skill_block.obs_dim : obs_dim;
 
         /// <summary>Contract v6 next-hurdle block (Training/poolympic/contract.py OBSTACLE_*, hurdle_obs): the nearest hurdle whose
@@ -110,6 +111,49 @@ namespace PoOlympic
             {
                 double rel = hurdleX[i] - pelvisX;
                 if (-HurdleBehind < rel && rel < dist) { dist = rel; top = hurdleTop[i]; }
+            }
+        }
+
+        /// <summary>Contract v7 terrain height-scan block (Training/poolympic/contract.py TERRAIN_*, terrain_obs):
+        /// 9 × 3 heading-frame surface elevation grid relative to pelvis_z, clamped to ±TerrainClip.</summary>
+        public const int TerrainVersion = 7, TerrainDim = 27;
+        public const double TerrainClip = 1.5;
+        public static readonly double[] TerrainGridX = { -0.4, 0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8 };
+        public static readonly double[] TerrainGridY = { -0.30, 0.0, 0.30 };
+        public static readonly string[] TerrainPrefixes = { "rubble_", "drop_", "step_", "stair_", "hurdle_", "takeoff_", "sandpit_", "terrain_" };
+
+        public static bool IsTerrainGeomName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+            for (int i = 0; i < TerrainPrefixes.Length; i++)
+                if (name.StartsWith(TerrainPrefixes[i], StringComparison.Ordinal)) return true;
+            return false;
+        }
+
+        public static void TerrainObs(double pelvisX, double pelvisY, double pelvisZ, double headingYaw,
+                                      double[] boxCx, double[] boxCy, double[] boxHx, double[] boxHy, double[] boxTop,
+                                      float[] dst, int offset)
+        {
+            double c = Math.Cos(headingYaw), s = Math.Sin(headingYaw);
+            int n = boxTop != null ? boxTop.Length : 0;
+            int k = offset;
+            for (int ix = 0; ix < TerrainGridX.Length; ix++)
+            {
+                double dx = TerrainGridX[ix];
+                for (int iy = 0; iy < TerrainGridY.Length; iy++)
+                {
+                    double dy = TerrainGridY[iy];
+                    double wx = pelvisX + c * dx - s * dy;
+                    double wy = pelvisY + s * dx + c * dy;
+                    double surf = 0.0;
+                    for (int b = 0; b < n; b++)
+                        if (Math.Abs(wx - boxCx[b]) <= boxHx[b] && Math.Abs(wy - boxCy[b]) <= boxHy[b] && boxTop[b] > surf)
+                            surf = boxTop[b];
+                    double val = surf - pelvisZ;
+                    if (val < -TerrainClip) val = -TerrainClip;
+                    else if (val > TerrainClip) val = TerrainClip;
+                    dst[k++] = (float)val;
+                }
             }
         }
 

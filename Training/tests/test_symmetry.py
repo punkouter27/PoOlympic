@@ -72,6 +72,13 @@ def test_mirror_is_an_involution():
         x = torch.randn(7, n)
         assert torch.allclose(S.mirror_obs(S.mirror_obs(x)), x)
         assert torch.equal(S.mirror_obs(x)[:, -C.OBSTACLE_DIM :], x[:, -C.OBSTACLE_DIM :])
+    for n in (C.OBS_DIM_V7, C.OBS_DIM + 8 + C.TERRAIN_DIM):  # v7 terrain scan: left/right columns swap per row
+        x = torch.randn(7, n)
+        mx = S.mirror_obs(x)
+        assert torch.allclose(S.mirror_obs(mx), x)
+        orig_grid = x[:, -C.TERRAIN_DIM :].reshape(7, len(C.TERRAIN_GRID_X), len(C.TERRAIN_GRID_Y))
+        mirr_grid = mx[:, -C.TERRAIN_DIM :].reshape(7, len(C.TERRAIN_GRID_X), len(C.TERRAIN_GRID_Y))
+        assert torch.equal(mirr_grid, orig_grid.flip(-1))
 
 
 def _partner_body(name: str) -> str:

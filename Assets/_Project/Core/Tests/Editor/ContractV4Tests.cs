@@ -29,6 +29,15 @@ namespace PoOlympic.Tests
             Assert.AreEqual(-0.3, d, 1e-12);
             Contract.HurdleObs(10.0, hx, ht, out d, out h);
             Assert.AreEqual((Contract.HurdleRange, 0.0), (d, h));
+            // v7 terrain height-scan block (contract.py terrain_obs cases): +27 inputs (9x3 heading-frame grid)
+            Assert.AreEqual(111, c.ObsDimFor(Contract.TerrainVersion));
+            Assert.IsTrue(Contract.IsTerrainGeomName("rubble_01") && Contract.IsTerrainGeomName("step_03") && !Contract.IsTerrainGeomName("ground"));
+            var dst = new float[111];
+            Contract.TerrainObs(0.0, 0.0, 0.95, 0.0, new[] { 1.2 }, new[] { 0.30 }, new[] { 0.25 }, new[] { 0.15 }, new[] { 0.40 }, dst, 84);
+            Assert.AreEqual(0.40f - 0.95f, dst[84 + 4 * 3 + 2], 1e-6f);
+            Assert.AreEqual(-0.95f, dst[84 + 4 * 3 + 0], 1e-6f);
+            Contract.TerrainObs(0.0, 0.0, 0.95, System.Math.PI * 0.5, new[] { 0.0 }, new[] { 1.2 }, new[] { 0.2 }, new[] { 0.2 }, new[] { 0.30 }, dst, 84);
+            Assert.AreEqual(0.30f - 0.95f, dst[84 + 4 * 3 + 1], 1e-6f);
         }
 
         [Test]

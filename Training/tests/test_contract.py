@@ -121,6 +121,19 @@ def test_obs_v4_appends_skill_block(ath, model):
     assert C.hurdle_obs(11.0, hx, top).tolist() == pytest.approx([1.6, 0.25])
     v6 = C.build_obs(ath, qpos, qvel, np.zeros(3), 0.25, np.zeros(23), obstacle=C.hurdle_obs(2.0, hx, top))
     assert v6.shape == (C.OBS_DIM_V6,) and np.array_equal(v6[:84], v3)
+    # v7 (Events 15/16/17/21): 9x3 heading-frame terrain height-scan block
+    flat = C.terrain_obs((0.0, 0.0, 0.95), 0.0, ())
+    assert flat.shape == (C.TERRAIN_DIM,) and np.allclose(flat, -0.95)
+    # Box centred at (1.2, +0.30) with hx=0.25, hy=0.15, top=0.40: hits row dx=1.2 (idx 4), col dy=+0.30 (idx 2) -> cell 14
+    boxes = ((1.2, 0.30, 0.25, 0.15, 0.40),)
+    scan = C.terrain_obs((0.0, 0.0, 0.95), 0.0, boxes)
+    assert scan[4 * 3 + 2] == pytest.approx(0.40 - 0.95)
+    assert scan[4 * 3 + 0] == pytest.approx(-0.95)  # opposite lateral side stays ground
+    # Heading rotated 90 deg (+y is now forward): box at (0.0, 1.2) sits at dx=1.2, dy=0.0 -> cell 13
+    scan_rot = C.terrain_obs((0.0, 0.0, 0.95), np.pi / 2, ((0.0, 1.2, 0.2, 0.2, 0.30),))
+    assert scan_rot[4 * 3 + 1] == pytest.approx(0.30 - 0.95)
+    v7 = C.build_obs(ath, qpos, qvel, np.zeros(3), 0.25, np.zeros(23), terrain=scan)
+    assert v7.shape == (C.OBS_DIM_V7,) and np.array_equal(v7[:84], v3) and np.allclose(v7[84:], scan.astype(np.float32))
 
 
 def test_march_cadence_drives_clock():

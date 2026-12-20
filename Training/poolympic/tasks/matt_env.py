@@ -1073,3 +1073,62 @@ def add_hurdles(cfg: ManagerBasedRlEnvCfg, play: bool = False) -> ManagerBasedRl
         func=H.hurdle_stall, weight=-6.0, params={"command_name": "athlete", "min_ratio": 0.35}
     )
     return cfg
+
+
+def add_terrain_scan(cfg: ManagerBasedRlEnvCfg, play: bool = False) -> ManagerBasedRlEnvCfg:
+    """Contract v7 terrain-scan tasks (2026-12-20; Events 15 Rubble, 16 Drop, 17 Stairs, 21 Sandpit): a body's Rung 2
+    recipe on the endless multi-terrain mocap course (tasks/terrain_mdp.py) + the 9x3 heading-frame height scan (27
+    floats) appended to actor and critic inputs. Warm start: rung2.onnx grown by 27 zero inputs (expand_obs
+    --actor-zeros 27 --critic-zeros 27)."""
+    from . import hurdle_mdp as H
+    from . import terrain_mdp as T
+
+    cfg.scene.entities = {**cfg.scene.entities, **{n: T.terrain_block_entity_cfg(i) for i, n in enumerate(T.BLOCK_NAMES)}}
+    course = T.TerrainCourseCfg()
+    if play:
+        course.level_start = course.level_max = 0.22
+        course.top_fraction = (0.8, 1.0)
+    cfg.commands = {"terrain": course, **cfg.commands}  # first: sets the athlete's lane-keeping yaw command
+    cmd = cfg.commands["athlete"]
+    top = cmd.ranges.lin_vel_x[1]
+    cmd.ranges = mdp.AthleteCommandCfg.Ranges(
+        lin_vel_x=(0.35 * top, top), lin_vel_y=(0.0, 0.0), ang_vel_z=(0.0, 0.0), heading=None
+    )
+    cmd.rel_standing_envs = 0.0
+    cmd.sprint_fraction, cmd.sprint_vx, cmd.sprint_wz = 0.4, (0.6 * top, top), 0.0
+    cmd.crab_fraction, cmd.bands = 0.0, ()
+    if hasattr(cmd, "spin_fraction"):
+        cmd.spin_fraction = 0.0
+    cfg.events["reset_base"].params["pose_range"]["yaw"] = (-0.2, 0.2)
+    if cfg.curriculum:
+        cfg.curriculum.pop("command_vel", None)
+    obs = cfg.observations
+    obs["actor"].terms["terrain_scan"] = ObservationTermCfg(
+        func=T.obs_terrain_scan, noise=Unoise(n_min=-0.02, n_max=0.02)
+    )
+    obs["critic"].terms["terrain_scan"] = ObservationTermCfg(func=T.obs_terrain_scan)
+    rw = cfg.rewards
+    rw.pop("careful_steps", None)
+    rw.pop("shuffle", None)
+    if "height" in rw:
+        # Measure pelvis height relative to the surface underfoot so stair climbs earn full height reward
+        rw["height"] = RewardTermCfg(
+            func=T.terrain_height_tracking,
+            weight=rw["height"].weight,
+            params={"target": rw["height"].params["target"], "std": rw["height"].params["std"]},
+        )
+    rw["track_lin"].weight = max(rw["track_lin"].weight, 6.0)
+    rw["track_lin_coarse"].weight = max(rw["track_lin_coarse"].weight, 2.5)
+    if "track_ang" in rw:
+        rw["track_ang"].weight = min(rw["track_ang"].weight, 1.0)
+    if "track_ang_coarse" in rw:
+        rw["track_ang_coarse"].weight = min(rw["track_ang_coarse"].weight, 0.5)
+    if "track_yaw_filt" in rw:
+        rw["track_yaw_filt"].weight = min(rw["track_yaw_filt"].weight, 0.5)
+    if "terminated" in rw:
+        rw["terminated"].weight = max(rw["terminated"].weight, -100.0)
+    rw["terrain_cleared"] = RewardTermCfg(func=T.terrain_cleared, weight=25.0)
+    rw["terrain_stall"] = RewardTermCfg(
+        func=H.hurdle_stall, weight=-6.0, params={"command_name": "athlete", "min_ratio": 0.35}
+    )
+    return cfg

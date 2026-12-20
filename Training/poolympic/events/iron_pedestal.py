@@ -126,6 +126,8 @@ class _Lane:
             [float(m.geom_pos[g][0]) for g in hz],
             [float(m.geom_pos[g][2] + m.geom_size[g][2]) for g in hz],
         )
+        # contract v7 brains (111 inputs, Events 15/16/17/21): static terrain obstacle boxes (cx, cy, hx, hy, top_z)
+        self.terrain_boxes = C.terrain_boxes_from_model(m)
         self.last = np.zeros(C.NUM_ACTIONS)
         self.ctrl_now = self.ath.default_pos.copy()
         self.ctrl_prev = self.ath.default_pos.copy()
@@ -165,6 +167,13 @@ class _Lane:
             None if self.bio is None else self.bio.tick(self.m, d),
             C.hurdle_obs(float(d.qpos[self.ath.root_qposadr]), *self.hurdles)
             if _inputs(sess) == C.OBS_DIM_V6
+            else None,
+            C.terrain_obs(
+                d.qpos[self.ath.root_qposadr : self.ath.root_qposadr + 3],
+                C.yaw_of(d.qpos[self.ath.root_qposadr + 3 : self.ath.root_qposadr + 7]),
+                self.terrain_boxes,
+            )
+            if _inputs(sess) == C.OBS_DIM_V7
             else None,
         )
         if self.traits.obs_noise > 0:  # the skill block is a command: no noise (as in training)

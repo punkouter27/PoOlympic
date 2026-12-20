@@ -1084,6 +1084,53 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
 
     _hurdles()
 
+    # 2026-12-20 Contract v7 terrain-scan perception (Events 15 Rubble, 16 Platform Drop, 17 Stair Climb, 21 Sandpit):
+    # each body's deployed Rung 2 recipe on the multi-terrain mocap course + 9x3 heading-frame height scan (27 floats).
+    def _terrain():
+        from .matt_env import add_crowd_bumps, add_terrain_scan, matt_ppo_cfg, matt_rung2_sym5_env_cfg
+        from .symmetry import SymmetricRunner
+
+        body = bodies.current().name
+        if body == "matt":
+            base = matt_rung2_sym5_env_cfg
+        elif body == "grandma":
+            from .grandma_env import grandma_rung2_ramp_env_cfg as base
+        elif body == "zombie":
+            from .zombie_env import zombie_rung2_wobble_env_cfg as base
+        elif body == "tong":
+            from .tong_env import tong_rung2_turn2_env_cfg as base
+        else:
+            from .kim_env import kim_rung2_bands3_env_cfg
+            from .matt_env import add_ramp_recipe
+
+            def base(play: bool = False):
+                cfg = add_ramp_recipe(kim_rung2_bands3_env_cfg(play=play))
+                cfg.rewards["track_lin"].weight, cfg.rewards["track_lin_coarse"].weight = 5.0, 2.0
+                return cfg
+
+        rl = matt_ppo_cfg(f"{body}_terrain", max_iterations=1000)
+        rl.algorithm.entropy_coef, rl.save_interval = 0.001, 50
+        cfg = add_terrain_scan(base())
+        cfg.scene.num_envs = 4096
+        register_mjlab_task(
+            task_id=f"PoOlympic-{body.capitalize()}-Terrain",
+            env_cfg=cfg,
+            play_env_cfg=add_terrain_scan(base(play=True), play=True),
+            rl_cfg=rl,
+            runner_cls=SymmetricRunner,
+        )
+        cfg_c = add_crowd_bumps(add_terrain_scan(base()), bodies.current().mass_scale, play=False)
+        cfg_c.scene.num_envs = 4096
+        register_mjlab_task(
+            task_id=f"PoOlympic-{body.capitalize()}-Terrain-Crowd",
+            env_cfg=cfg_c,
+            play_env_cfg=add_terrain_scan(base(play=True), play=True),
+            rl_cfg=rl,
+            runner_cls=SymmetricRunner,
+        )
+
+    _terrain()
+
 if bodies.current().name in ("matt", "grandma"):
     # 2026-10-13 crawl in a pack. Events 8 / 23 (12 heats each, mixed lineups): MATT does not finish 11 of 72 crawls and
     # GRANDMA 3 of 20 trench crawls — they tumble against the neighbour (lanes 1.1 m) and do not come back; with
