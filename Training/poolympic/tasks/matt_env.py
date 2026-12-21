@@ -1083,7 +1083,10 @@ def add_terrain_scan(cfg: ManagerBasedRlEnvCfg, play: bool = False) -> ManagerBa
     from . import hurdle_mdp as H
     from . import terrain_mdp as T
 
-    cfg.scene.entities = {**cfg.scene.entities, **{n: T.terrain_block_entity_cfg(i) for i, n in enumerate(T.BLOCK_NAMES)}}
+    cfg.scene.entities = {
+        **cfg.scene.entities,
+        **{n: T.terrain_block_entity_cfg(i) for i, n in enumerate(T.BLOCK_NAMES)},
+    }
     course = T.TerrainCourseCfg()
     if play:
         course.level_start = course.level_max = 0.22
