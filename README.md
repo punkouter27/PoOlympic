@@ -5,11 +5,12 @@ and driven by its own reinforcement-learning brain (PPO on MuJoCo Warp via mjlab
 Engine). No animation and no PhysX.
 
 - Play: https://icy-field-055e0430f.6.azurestaticapps.net · status: https://icy-field-055e0430f.6.azurestaticapps.net/diag
-- Unity 6000.6.9f1 (exact), URP, UI Toolkit, MuJoCo 3.11.0 (`Packages/org.mujoco`, embedded), WebGL + Android.
+- Unity 6000.7.1f1 (exact), URP, UI Toolkit, MuJoCo 3.11.0 (`Packages/org.mujoco`, embedded), WebGL + Android.
 - Training: `Training/` (uv project, Python 3.11, MuJoCo Warp + mjlab), tasks registered in `Training/poolympic/tasks/__init__.py`.
 
 ## Run locally
-- Fresh clone: `git lfs pull`, open the folder in Unity 6000.6.9f1, scene `Assets/_Project/Scenes/MainMenu.unity`.
+- Fresh clone: `git lfs pull`, open the folder in Unity 6000.7.1f1, scene `Assets/_Project/Scenes/MainMenu.unity`.
+- CLI auto-play: `"C:\Program Files\Unity\Hub\Editor\6000.7.1f1\Editor\Unity.exe" -projectPath . -executeMethod PoOlympic.Editor.PlaySceneLauncher.OpenAndPlay [-scene MainMenu]` (or menu `PoOlympic › Play › Play Main Menu`).
 - Python: `cd Training; uv sync; uv run pytest tests -q -m "not slow"`.
 - `Tab` / `F3` / a three-finger tap (or the bottom-left debug button, development builds only) opens the debug
   readout: FPS (the top FPS pill shows only then), episode reward, inference latency, curriculum stage, build version,
