@@ -12,8 +12,12 @@
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
                    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-      body { height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-      #frame { position: relative; width: 100%; height: 100%; }
+      body { display: flex; flex-direction: column; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+      .po-bar { flex: 0 0 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+      .po-brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 13px; }
+      .po-spacer { flex: 1; }
+      .po-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; align-items: center; padding: 2px 10px; background: var(--surface); border-top: 1px solid var(--line); }
+      #frame { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; }
       #unity-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: var(--bg); outline: none; touch-action: none; }
       .po-pill { position: fixed; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); z-index: 10;
                  display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px;
@@ -33,15 +37,19 @@
     </style>
   </head>
   <body>
+    <header class="po-bar">
+      <a class="po-brand" href="/">{{{ PRODUCT_NAME }}}</a>
+      <span class="po-spacer"></span>
+      <button class="po-btn" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen" hidden>⛶</button>
+    </header>
     <main id="frame">
       <canvas id="unity-canvas" tabindex="-1"></canvas>
       <div id="loading"><div>LOADING</div><div id="bar"><div id="fill"></div></div></div>
       <div id="error"></div>
     </main>
-    <div class="po-pill" aria-label="Player controls">
+    <footer class="po-foot">
       <span class="po-version">v{{{ PRODUCT_VERSION }}}</span>
-      <button class="po-btn" id="fullscreen" type="button" aria-label="Fullscreen" title="Fullscreen" hidden>⛶</button>
-    </div>
+    </footer>
     <script>
       var canvas = document.getElementById("unity-canvas");
       var loading = document.getElementById("loading");
