@@ -763,6 +763,51 @@ namespace PoOlympic.Editor
             Debug.Log("[RebindAllAthletes]\n" + report);
         }
 
+        [MenuItem("PoOlympic/Events/Reassign TONG Brains (Hurdles & Terrain)")]
+        public static void ReassignTongBrainsCli()
+        {
+            if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
+            AssetDatabase.Refresh();
+            var targetScenes = new System.Collections.Generic.Dictionary<string, string>
+            {
+                { HurdlesScene, "hurdle_tong.onnx" },
+                { RubbleScene, "terrain_tong.onnx" },
+                { DropScene, "terrain_tong.onnx" },
+                { StairsScene, "terrain_tong.onnx" },
+                { SandpitScene, "terrain_tong.onnx" },
+            };
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in targetScenes)
+            {
+                var scene = EditorSceneManager.OpenScene(kv.Key, OpenSceneMode.Single);
+                var brain = AssetDatabase.LoadAssetAtPath<ModelAsset>($"{ParityHarness.ModelsFolder}/Brains/{kv.Value}");
+                var sidecar = AssetDatabase.LoadAssetAtPath<TextAsset>($"{ParityHarness.ModelsFolder}/Brains/{kv.Value}.json");
+                if (brain == null || sidecar == null)
+                    throw new FileNotFoundException($"Missing asset for {kv.Value} (brain={brain != null}, sidecar={sidecar != null})");
+                int updated = 0;
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    foreach (var r in root.GetComponentsInChildren<PolicyRunner>(true))
+                    {
+                        bool isTong = r.name.EndsWith("_TONG", StringComparison.OrdinalIgnoreCase)
+                                      || (!string.IsNullOrEmpty(r.athletePrefix) && r.athletePrefix.StartsWith("T", StringComparison.OrdinalIgnoreCase));
+                        if (!isTong) continue;
+                        r.brain = brain;
+                        r.brainSidecar = sidecar;
+                        EditorUtility.SetDirty(r);
+                        updated++;
+                    }
+                }
+                if (updated == 0)
+                    throw new InvalidOperationException($"{Path.GetFileNameWithoutExtension(kv.Key)}: found 0 TONG PolicyRunners");
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                sb.AppendLine($"{Path.GetFileNameWithoutExtension(kv.Key)}: assigned {kv.Value} to {updated} TONG runner(s)");
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[ReassignTongBrains]\n" + sb);
+        }
+
         [MenuItem("PoOlympic/Events/Bake Missing Lightmaps (unbaked EventScenes)")]
         public static void BakeMissingLightmaps()
         {
