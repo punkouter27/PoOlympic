@@ -85,6 +85,16 @@ namespace PoOlympic
         [Tooltip("Lead-gap (m) under which a race result is called a photo finish.")]
         public float photoFinishGap = 0.25f;
 
+        /// <summary>Raised whenever an athlete speaks a voice line (used by FaceExpressionController for mood &amp; lip-sync).</summary>
+        public static event System.Action<PolicyRunner, CharacterEmotion, float> VoiceSpoken;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetAudioStatics()
+        {
+            VoiceSpoken = null;
+            s_detached = null;
+        }
+
         IBroadcastBoard B => board as IBroadcastBoard;
         // the player's volume settings on top of the scene's mix (GameSettings; the mixer snapshots still duck per phase)
         float Master => master * GameSettings.VolMaster;
@@ -138,8 +148,9 @@ namespace PoOlympic
         {
             float now = Time.unscaledTime;
             float t = tension != null ? tension.Tension : 0.3f;
+            var acoustics = CrowdAcousticsCue.Compute(t, 22f, GameSettings.Weather);
             float k = 1f - Mathf.Exp(-3f * Time.unscaledDeltaTime);
-            float bedTarget = CrowdVol * Mathf.Lerp(bedMin, bedMax, t);
+            float bedTarget = CrowdVol * Mathf.Lerp(bedMin, bedMax, t) * (0.85f + 0.35f * acoustics.RoarGain);
             if (bed != null)
             {
                 bed.volume = Mathf.Lerp(bed.volume, bedTarget * (crowdSectors != null && crowdSectors.Length > 0 ? 0.55f : 1f), k);
@@ -164,7 +175,7 @@ namespace PoOlympic
                 Countdown(b);
                 if (b.BoardState != _phase) PhaseChange(b, now);
                 if (b.BoardState == BoardPhase.Live) LiveCalls(b, now);
-                if (b.BoardState == BoardPhase.Result && !_winCalled && _resultAt >= 0f && now - _resultAt > 1.3f) WinnerCall(b);
+                if (b.BoardState == BoardPhase.Result && !_winCalled && _resultAt >= 0f && now - _resultAt > 0.7f) WinnerCall(b);
             }
             Announcer(now);
             Mix();
@@ -241,6 +252,9 @@ namespace PoOlympic
                 }
                 _leader = lead;
             }
+            // Keep slow climbs (e.g., AlpineRamp) lively with periodic effort voice + facial expression
+            if (lead != null && now - _liveSince > 4.0f && now - _lastAnyCharVoice > 6.0f)
+                PlayCharacterVoice(lead, CharacterEmotion.Happy, 2);
         }
 
         void WinnerCall(IBroadcastBoard b)
@@ -253,6 +267,9 @@ namespace PoOlympic
             if (photo) Say(photoFinishLine, chime: true, ttl: 3f);
             Say(Line(winLines, w.name), chime: !photo, ttl: 5f);
             PlayCharacterVoice(w.runner, CharacterEmotion.Celebrate, photo ? 5 : 4, ignoreGlobalCooldown: true);
+            var runnerUp = rows.FirstOrDefault(r => r.place >= 2 && r.runner != null && r.runner != w.runner);
+            if (runnerUp.runner != null)
+                PlayCharacterVoice(runnerUp.runner, CharacterEmotion.Sad, 3, ignoreGlobalCooldown: true);
             // procedural crowd chant for the winner
             if (w.runner != null && w.runner.Contract != null)
             {
@@ -444,7 +461,9 @@ namespace PoOlympic
         {
             if (whoosh == null || cubes == null) return;
             float u = cubes.Fastest(out var at, out float speed) ? Mathf.InverseLerp(whooshFrom, whooshFull, speed) : 0f;
-            Loop(whoosh, u, whooshMax, at, Mathf.Lerp(0.8f, 1.3f, u));
+            float wind = GameSettings.Weather == WeatherPreset.Rain ? 4.5f : 1.0f;
+            var aero = AeroDopplerCue.Compute(wind, 0f, speed);
+            Loop(whoosh, u, whooshMax, at, Mathf.Clamp(Mathf.Lerp(0.8f, 1.3f, u) * aero.DopplerRatio, 0.7f, 1.6f));
         }
 
         /// <summary>The most tired athlete is heard breathing, harder and faster as the fatigue fills.</summary>
@@ -474,6 +493,7 @@ namespace PoOlympic
 
         void OnImpact(ImpactEvent e)
         {
+            PoOlympicLiveHub.LatestGranularCue = GranularContactCue.Compute(e.forceN, e.speedMps, e.surface);
             switch (e.kind)
             {
                 case ImpactEvent.Kind.FootStrike:
@@ -533,6 +553,7 @@ namespace PoOlympic
             Vector3 pos = runner.PelvisTransform != null ? runner.PelvisTransform.position : runner.transform.position;
             float vol = characterVoiceVolume * Mathf.Lerp(0.55f, 1f, (lvl - 1) / 4f);
             Voice(clip, pos, vol, Random(0.97f, 1.03f));
+            VoiceSpoken?.Invoke(runner, emotion, Mathf.Clamp01(lvl / 5f));
             var sfx = bank.GetSfxClip(id, emotion, lvl);
             if (sfx != null) Voice(sfx, pos, vol, 1f);
 
@@ -545,9 +566,12 @@ namespace PoOlympic
                     CharacterEmotion.Insult => AnimalVoiceSynth.CallKind.LeadTaunt,
                     CharacterEmotion.Hurt => lvl >= 4 ? AnimalVoiceSynth.CallKind.ImpactYelp : AnimalVoiceSynth.CallKind.DangerAlarm,
                     CharacterEmotion.Angry => AnimalVoiceSynth.CallKind.DangerAlarm,
+                    CharacterEmotion.Sad => AnimalVoiceSynth.CallKind.SadWhimper,
                     _ => AnimalVoiceSynth.CallKind.EffortGrunt,
                 };
                 float tVal = tension != null ? tension.Tension : 0.25f;
+                var route = MascotVocalRoute.Resolve(id, tVal, PoOlympicLiveHub.CloudPolicy);
+                PoOlympicLiveHub.LatestMascotRoute = route;
                 var state = BuildAthleteAudioState(runner, (lvl - 1) / 4f, tVal);
                 var animalClip = AnimalVoiceSynth.GetClip(id, callKind, state, variant);
                 if (animalClip != null) Voice(animalClip, pos, vol * animalVoiceBlend, Random(0.98f, 1.02f));

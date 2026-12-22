@@ -135,9 +135,10 @@ namespace PoOlympic
                 double dy = Math.Abs(d->qpos[ra + 1] - yw);
                 if (aggressive)
                 {
-                    // brawl range × CrowdContact.Aggression (2026-12-13): rivals further away still draw the swing in
+                    // brawl range × CrowdContact.Aggression + shared hero-gate convergence (#8, #15)
                     if (Math.Abs(dx) >= yieldX * CrowdContact.Aggression || dy >= yieldGap * CrowdContact.Aggression) continue;
                     (vx, a) = Brawl(a, speed);
+                    a += CrowdContact.CenterBonusGatePull(x, yw, 10.0) * 0.4;
                     break;
                 }
                 bool ahead = dx > levelX || (Math.Abs(dx) <= levelX && j < i);

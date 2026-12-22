@@ -73,6 +73,37 @@ namespace PoOlympic
 
         public static string SpeedLabel => SimSpeedController.FastForward ? "FF" : _speed == 1f ? "1×" : $"{_speed:0.##}×";
 
+        // ---- weather & quality (#04, #16, Golden Hour)
+        public static WeatherPreset Weather
+        {
+            get => (WeatherPreset)Mathf.Clamp(Mathf.RoundToInt(F("weather", 0f)), 0, 3);
+            set => Set("weather", (int)value);
+        }
+        public static void NextWeather() => Weather = (WeatherPreset)(((int)Weather + 1) % 4);
+        public static string WeatherLabel => Weather == WeatherPreset.GoldenHour ? "Golden Hour" : Weather.ToString();
+
+        public static QualityTier Quality
+        {
+            get => (QualityTier)Mathf.Clamp(Mathf.RoundToInt(F("quality", 1f)), 0, 2);
+            set => Set("quality", (int)value);
+        }
+        public static void NextQuality() => Quality = (QualityTier)(((int)Quality + 1) % 3);
+        public static string QualityLabel => Quality.ToString();
+
+        // ---- collision / brawl chaos knob (Calm=1, Normal=2, Chaos=3.5)
+        public enum BrawlLevel { Calm, Normal, Chaos }
+        public static BrawlLevel Brawl
+        {
+            get => (BrawlLevel)Mathf.Clamp(Mathf.RoundToInt(F("brawl", 1f)), 0, 2);
+            set
+            {
+                Set("brawl", (int)value);
+                CrowdContact.Aggression = value == BrawlLevel.Chaos ? 3.5f : value == BrawlLevel.Normal ? 2.0f : 1.0f;
+            }
+        }
+        public static void NextBrawl() => Brawl = (BrawlLevel)(((int)Brawl + 1) % 3);
+        public static string BrawlLabel => Brawl.ToString();
+
         /// <summary>Wipe the save: every world record, the demo season, and Elo ratings. Options stay.</summary>
         public static void ResetSave(System.Collections.Generic.IEnumerable<int> eventNumbers)
         {

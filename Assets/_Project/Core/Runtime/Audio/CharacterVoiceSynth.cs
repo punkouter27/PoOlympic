@@ -13,6 +13,8 @@ namespace PoOlympic
         /// <summary>Victory whoop (event win, medal, series win). Appended last so the slots of the first four
         /// emotions keep their indices in saved <see cref="CharacterVoiceBank"/> assets.</summary>
         Celebrate = 4,
+        /// <summary>Procedural-only sad / disappointed sigh &amp; whimper (falls outside the 5×5 recorded matrix).</summary>
+        Sad = 5,
     }
 
     /// <summary>
@@ -226,6 +228,18 @@ namespace PoOlympic
                     if (level >= 4) p.Add(S(Onset.N, A, A, 0.18f, 1.25f, 1.05f, SylFlags.Nasal));
                     break;
 
+                case CharacterEmotion.Sad:        // dejected downward minor-third sigh / whimper
+                    p.AddRange(take switch
+                    {
+                        0 => new[] { S(Onset.None, A, O, 0.34f, 1.05f, 0.72f, SylFlags.Break) },                                       // aww
+                        1 => new[] { S(Onset.None, O, U, 0.42f, 0.98f, 0.68f, SylFlags.Hold | SylFlags.Break) },                       // ohhh
+                        2 => new[] { S(Onset.H, A, X, 0.38f, 1.02f, 0.66f, SylFlags.Break) },                                          // sigh
+                        3 => new[] { S(Onset.None, X, X, 0.16f, 1.05f, 0.92f), S(Onset.None, O, U, 0.30f, 0.90f, 0.66f, SylFlags.Break) }, // uh-oh
+                        _ => new[] { S(Onset.None, U, U, 0.20f, 1.08f, 0.85f), S(Onset.H, U, U, 0.36f, 0.95f, 0.64f, SylFlags.Break) }, // boo-hoo
+                    });
+                    if (level >= 4) p.Add(S(Onset.H, O, U, 0.28f, 0.88f, 0.62f, SylFlags.Break));
+                    break;
+
                 default:                          // celebrate: rising whoop, held wide-vibrato last vowel, laughs
                     p.AddRange(take switch
                     {
@@ -261,14 +275,14 @@ namespace PoOlympic
 
             bool angry = emotion == CharacterEmotion.Angry, hurt = emotion == CharacterEmotion.Hurt,
                  insult = emotion == CharacterEmotion.Insult, celebrate = emotion == CharacterEmotion.Celebrate,
-                 happy = emotion == CharacterEmotion.Happy;
+                 happy = emotion == CharacterEmotion.Happy, sad = emotion == CharacterEmotion.Sad;
 
             // level scaling + small, deterministic take variation
-            float lengthScale = prof.TempoScale * Mathf.Lerp(0.80f, 1.30f, x) * (1f + (Rnd() - 0.5f) * 0.12f);
+            float lengthScale = prof.TempoScale * (sad ? 1.18f : 1f) * Mathf.Lerp(0.80f, 1.30f, x) * (1f + (Rnd() - 0.5f) * 0.12f);
             float pitchRange = Mathf.Lerp(0.50f, 1.60f, x);
-            float pitchBase = prof.BaseF0 * (1f + (Rnd() - 0.5f) * 0.08f) * (celebrate ? Mathf.Lerp(1.04f, 1.18f, x) : angry ? 1.06f : 1f);
+            float pitchBase = prof.BaseF0 * (1f + (Rnd() - 0.5f) * 0.08f) * (celebrate ? Mathf.Lerp(1.04f, 1.18f, x) : angry ? 1.06f : sad ? 0.90f : 1f);
             float rasp = Mathf.Clamp01(prof.Grit + x * (angry ? 0.45f : hurt ? 0.25f : celebrate ? 0.06f : 0.12f));
-            float breath = Mathf.Clamp01(prof.Breathiness + (hurt ? 0.25f : 0.06f) * (0.4f + 0.6f * x));
+            float breath = Mathf.Clamp01(prof.Breathiness + (hurt ? 0.25f : sad ? 0.22f : 0.06f) * (0.4f + 0.6f * x));
             float vibDepth = prof.VibratoDepth * Mathf.Lerp(0.5f, 1.8f, x) * (happy ? 1.2f : 1f);
             float jitterAmt = Mathf.Lerp(0.005f, 0.015f, Mathf.Clamp01(rasp + 0.3f * x));
             float shimmerAmt = Mathf.Lerp(0.03f, 0.06f, Mathf.Clamp01(rasp + 0.3f * x));
@@ -524,8 +538,8 @@ namespace PoOlympic
             var buf = new float[total];
             var prof = ProfileOf(id);
             float baseF0 = Mathf.Clamp(prof.BaseF0 * 0.92f, 110f, 220f);
-            float f1 = id == "KIM" ? 420f : (id == "GRANDMA" ? 680f : 600f);
-            float f2 = id == "KIM" ? 2100f : (id == "ZOMBIE" ? 1050f : 1350f);
+            float f1 = id == "TONG" ? 760f : (id == "KIM" ? 420f : (id == "GRANDMA" ? 680f : 600f));
+            float f2 = id == "TONG" ? 2450f : (id == "KIM" ? 2100f : (id == "ZOMBIE" ? 1050f : 1350f));
             var rng = new System.Random(id.GetHashCode() ^ 0x43484E54);
 
             // 6 layered detuned voices for a realistic stadium crowd section

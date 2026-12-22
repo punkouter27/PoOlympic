@@ -106,6 +106,19 @@ namespace PoOlympic
         System.Random _rng;
         int _liveStartTick, _prevTick;
         bool _traitsPending = true;
+        string _sceneName = "";
+
+        bool IsPlatformDrop => _sceneName.IndexOf("PlatformDrop", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool IsStairClimb => _sceneName.IndexOf("StairClimb", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool IsRubbleOrHurdles => _sceneName.IndexOf("Rubble", StringComparison.OrdinalIgnoreCase) >= 0
+                               || _sceneName.IndexOf("Hurdle", StringComparison.OrdinalIgnoreCase) >= 0;
+        float EffectiveMaxSeconds => IsStairClimb ? Mathf.Max(maxSeconds, 48f)
+                                   : IsPlatformDrop ? Mathf.Max(maxSeconds, 42f)
+                                   : IsRubbleOrHurdles ? Mathf.Max(maxSeconds, 36f)
+                                   : maxSeconds;
+        float EffectiveCommandSpeed => IsStairClimb ? Mathf.Min(commandSpeed, 2.20f)
+                                     : IsPlatformDrop ? Mathf.Min(commandSpeed, 2.40f)
+                                     : commandSpeed;
 
         public static (float distance, float speed, float maxS) Defaults(Mode m) => m switch
         {
@@ -124,6 +137,7 @@ namespace PoOlympic
 
         void BeginAttempt(bool first)
         {
+            _sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
             if (!first) Attempt++;
             _rng = new System.Random(seed + Attempt);
             foreach (var r in runners)
@@ -261,10 +275,10 @@ namespace PoOlympic
                             }
                             Out(r, "FELL"); continue;
                         }
-                        if (mode == Mode.Inverted && Mathf.Abs(r.y) > laneHalf) { Out(r, "DQ"); continue; }
+                        if (mode == Mode.Inverted && Mathf.Abs(r.y) > Mathf.Max(laneHalf, 0.88f)) { Out(r, "DQ"); continue; }
                         if (r.x >= distance) { r.status = "FINISHED"; r.finishS = SubstepFinishTime(r, elapsed, tick); Stand(r); }
                     }
-                    if (runners.All(r => !r.Racing) || LiveTime >= maxSeconds) Finish();
+                    if (runners.All(r => !r.Racing) || LiveTime >= EffectiveMaxSeconds) Finish();
                     break;
                 case Phase.Result:
                     if (autoRestart && PhaseTime >= resultHoldSeconds) Restart();
@@ -342,15 +356,18 @@ namespace PoOlympic
         /// <summary>Race command + steering (the start, and a fallen runner back on its feet).</summary>
         void Go(Runner r)
         {
-            r.runner.command = new Vector3(commandSpeed, 0f, 0f);
+            float vx0 = EffectiveCommandSpeed;
+            r.runner.command = new Vector3(vx0, 0f, 0f);
             r.runner.laneKeeping = true;
             // PolicyRunner writes the steer result back into `command` every control tick, so each steer must start from
             // the race speed, not from its own last output: the brawl surge (×brawlSurge) otherwise compounds tick after
             // tick up to the 4 m/s cap. That sent the Alpine Ramp field (0.6 m/s event) up a 15° slope at 4 m/s, where every
             // slope brain slid backwards and DNF'd (2026-12-07). Lane keeping's yaw (c.z) is kept.
-            float vx0 = commandSpeed;
-            if (mode == Mode.Terminal && laneBreak) r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
-            else if (aggressivePack)   // every mode (2026-12-13 CrowdContact: Inverted and All Fours brawl too)
+            // #1 Enable break-to-inside pack merge on forward flat races (keep Inverted, Ramp, Drop, and Stairs aligned)
+            bool useBreak = mode != Mode.Inverted && mode != Mode.Ramp && !IsPlatformDrop && !IsStairClimb && (laneBreak || CrowdContact.Aggression > 1.2f);
+            if (useBreak)
+                r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
+            else if (aggressivePack)
                 r.runner.steer = (x, y, yaw, c) => BrawlSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
         }
         void Stand(Runner r) { r.runner.command = Vector3.zero; r.runner.laneKeeping = false; r.runner.steer = null; }
@@ -379,24 +396,42 @@ namespace PoOlympic
         /// with whoever is alongside (`runners` is in lane order). x = progress from this runner's lane origin.</summary>
         unsafe Vector3 BreakSteer(Runner me, double x, double yaw, Vector3 cmd)
         {
-            if (x < breakX) return aggressivePack ? BrawlSteer(me, x, yaw, cmd) : cmd;
+            double effBreak = mode == Mode.Terminal ? breakX : IsRubbleOrHurdles ? Math.Min(breakX, 8.0) : Math.Min(breakX, 4.0);
+            if (x < effBreak) return aggressivePack ? BrawlSteer(me, x, yaw, cmd) : cmd;
             var d = MjScene.Instance.Data;
             double myY = d->qpos[me.runner.Binding.RootQposAdr + 1];
             double target = runners[0].runner.laneOriginY;
             Runner prev = null;
+            float leaderX = (float)x;
             float effPack = aggressivePack ? pack * Mathf.Pow(brawlPackScale, CrowdContact.Aggression) : pack;
             bool contactNear = false;
+            double draftOff = 0.0;
             foreach (var o in runners)
             {
                 double ox = d->qpos[o.runner.Binding.RootQposAdr] - o.runner.laneOriginX;
+                if (o.Racing && ox > leaderX) leaderX = (float)ox;
                 bool alongside = o.Racing && !o.down && Math.Abs(ox - x) < packX;
+                if (o != me && o.Racing && !o.down)
+                    draftOff += CrowdContact.DraftAndCutOffOffset(x, myY, ox, d->qpos[o.runner.Binding.RootQposAdr + 1], CrowdContact.Aggression);
                 if (o != me && !alongside) continue;
                 if (o != me && Math.Abs(ox - x) < brawlRangeX) contactNear = true;
                 if (prev != null) target -= effPack * (prev.halfWidth + o.halfWidth);
                 prev = o;
                 if (o == me) break;
             }
-            if (aggressivePack && contactNear) cmd.x = Mathf.Min(4.0f, cmd.x * brawlSurge);
+            // #2 Funnel + #5/#6 Draft/Cut-off + #18 Center gate + #16 Slick patch + #19 Outer bumper
+            target = CrowdContact.FunnelTargetY(target, x)
+                   + Math.Clamp(draftOff, -0.5, 0.5)
+                   + CrowdContact.CenterBonusGatePull(x, myY)
+                   + CrowdContact.SlickPatchSkid(x, myY, cmd.x, GameSettings.Weather == WeatherPreset.Rain)
+                   + CrowdContact.OuterBumperNudge(myY, -5.0, 5.0);
+            float speedCap = mode == Mode.AllFours ? Mathf.Max(commandSpeed * 1.25f, 1.5f)
+                           : mode == Mode.Ramp ? Mathf.Max(commandSpeed * 1.12f, 0.72f)
+                           : IsRubbleOrHurdles ? Mathf.Min(commandSpeed * 1.05f, 3.6f)
+                           : 4.0f;
+            if (cmd.x > 0f)
+                cmd.x = Mathf.Min(speedCap, CrowdContact.RubberBandSpeed(cmd.x, (float)x, leaderX, CrowdContact.Aggression));
+            if (aggressivePack && contactNear) cmd.x = Mathf.Min(speedCap, cmd.x * brawlSurge);
             double cap = Math.Tan(mergeDeg * Math.PI / 180.0) / me.runner.Contract.steering.lane_gain;
             double off = Math.Clamp(myY - target, -cap, cap);
             cmd.z = (float)me.runner.Contract.SteerYawRateFromYaw(yaw, off, cmd.x);
@@ -430,7 +465,16 @@ namespace PoOlympic
                 }
             }
             if (bestDy == double.MaxValue) return cmd;
-            return BrawlCommand(myY, me.runner.laneOriginY, rivalY, yaw, cmd.x, me.runner.Contract, BrawlPull);
+            double rivalBonus = CrowdContact.RivalryPullBonus(Odds.BodyOf(me.runner), null);
+            double lean = Math.Min(0.6, BrawlPull + rivalBonus);
+            if (mode == Mode.Inverted) lean = Math.Min(0.24, BrawlPull * 0.40);
+            else if (IsPlatformDrop || IsStairClimb) lean = Math.Min(0.18, BrawlPull * 0.35);
+            var outCmd = BrawlCommand(myY, me.runner.laneOriginY, rivalY, yaw, cmd.x, me.runner.Contract, lean);
+            if (mode == Mode.Ramp)
+                outCmd.x = Mathf.Min(outCmd.x, Mathf.Max(commandSpeed * 1.12f, 0.72f));
+            else if (IsPlatformDrop || IsStairClimb)
+                outCmd.x = Mathf.Min(outCmd.x, EffectiveCommandSpeed * 1.04f);
+            return outCmd;
         }
 
         /// <summary>Pure helper (unit-tested in SpectacleTests): leans the target line toward a rival at `rivalY` and surges.</summary>

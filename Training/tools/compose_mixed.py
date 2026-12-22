@@ -98,33 +98,33 @@ def _drop_props() -> list[dict]:
     sys.path.insert(0, str(ROOT))
     from poolympic.course_pcg import generate_obstacles
 
-    specs = generate_obstacles("drop", count=8, start_x=1.8, spacing=1.6, width_y=11.0, step_height=0.08)
-    props = [{"name": "drop_start_deck", "pos": [-0.2, 0.0, 0.32], "size": [1.4, 5.5, 0.32]}]
+    specs = generate_obstacles("drop", count=8, start_x=1.8, spacing=1.6, width_y=11.0, step_height=0.025)
+    props = [{"name": "drop_start_deck", "pos": [-0.2, 0.0, 0.10], "size": [1.4, 5.5, 0.10]}]
     for s in specs:
         props.append(
             {"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]}
         )
-    props.append({"name": "drop_foam_pad", "pos": [16.8, 0.0, 0.04], "size": [2.8, 5.5, 0.04]})
+    props.append({"name": "drop_foam_pad", "pos": [16.8, 0.0, 0.02], "size": [2.8, 5.5, 0.02]})
     return props
 
 
 def _drop_origins() -> list[tuple[float, float, float, float]]:
-    """Event 16 start spots elevated onto the top platform deck (z = +0.64 m)."""
+    """Event 16 start spots elevated onto the top platform deck (z = +0.20 m)."""
     raw = B.venue_lane_origins(16, 3)
-    return [(float(o[0]), float(o[1]), 0.64, 0.0) for o in raw]
+    return [(float(o[0]), float(o[1]), 0.20, 0.0) for o in raw]
 
 
 def _stairs_props() -> list[dict]:
-    """Event 17 Stadium Stair Climb: 12 ascending steps (0.075 m risers) + summit platform."""
+    """Event 17 Stadium Stair Climb: 12 ascending steps (0.025 m risers) + summit platform."""
     sys.path.insert(0, str(ROOT))
     from poolympic.course_pcg import generate_obstacles
 
-    specs = generate_obstacles("stairs", count=12, start_x=2.5, spacing=1.25, width_y=11.0, step_height=0.075)
+    specs = generate_obstacles("stairs", count=12, start_x=2.5, spacing=1.25, width_y=11.0, step_height=0.025)
     props = [
         {"name": s.name, "pos": [round(v, 4) for v in s.center], "size": [round(v, 4) for v in s.half_size]}
         for s in specs
     ]
-    props.append({"name": "stair_summit", "pos": [19.2, 0.0, 0.45], "size": [2.0, 5.5, 0.45]})
+    props.append({"name": "stair_summit", "pos": [19.2, 0.0, 0.15], "size": [2.0, 5.5, 0.15]})
     return props
 
 

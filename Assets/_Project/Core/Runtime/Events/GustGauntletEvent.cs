@@ -176,10 +176,14 @@ namespace PoOlympic
                             double sa = _rng.NextDouble() * 2 * Math.PI;
                             if (!a.In) continue;
                             int ra = a.runner.Binding.RootQposAdr;
-                            ang = CrowdContact.Aim(ang, CrowdContact.TowardNearest(d->qpos[ra], d->qpos[ra + 1], standing));
+                            double ax = d->qpos[ra], ay = d->qpos[ra + 1];
+                            // #11 Converging crosswind toward center + #20 shrinking ring
+                            ang = CrowdContact.Aim(ang, CrowdContact.ConvergingWindAngle(ay, 0.0));
+                            ang = CrowdContact.Aim(ang, CrowdContact.TowardNearest(ax, ay, standing));
+                            var (ix, iy) = CrowdContact.InwardBowlShove(ax, ay, 0.0, 0.0, LiveTime, 0.14f);
                             if (a.burstAt >= 0) a.recoveries.Add(roundSeconds);
                             double bdv = dv * a.runner.Contract.SpeedScale;   // Froude: gusts scale with the body like its speeds
-                            a.runner.Request(new Disturbance { kind = "shove", target = "root", dqvel = new[] { bdv * Math.Cos(ang), bdv * Math.Sin(ang), 0 } });
+                            a.runner.Request(new Disturbance { kind = "shove", target = "root", dqvel = new[] { bdv * Math.Cos(ang) + ix, bdv * Math.Sin(ang) + iy, 0 } });
                             if (shake && _shared != true)
                             {
                                 var p = a.ShakerPrefix;

@@ -52,6 +52,8 @@ namespace PoOlympic
                  "toward the nearest spinner still on the ring (Aggression 1 = no nudges).")]
         public float nudgeSpeed = 0.25f, nudgeSeconds = 1f;
 
+        float EffectiveRingRadius => Mathf.Max(ringRadius, 0.96f);
+
         public Phase Current { get; private set; } = Phase.Ready;
         public int Attempt { get; private set; }
         public int Direction { get; private set; } = 1;
@@ -142,7 +144,7 @@ namespace PoOlympic
                     {
                         s.maxDrift = Mathf.Max(s.maxDrift, s.drift);
                         if (s.judge.Eliminated(m, d) == "FELL") { Out(s, "FELL"); continue; }
-                        if (s.drift > ringRadius) { Out(s, "DQ"); continue; }
+                        if (s.drift > EffectiveRingRadius) { Out(s, "DQ"); continue; }
                         if (s.Spinning && s.turned >= Goal) { s.status = "DONE"; s.timeS = LiveTime; s.runner.command = Vector3.zero; }
                     }
                     if (LiveTime >= _nextNudge && CrowdContact.Aggression > 1f)
@@ -151,13 +153,16 @@ namespace PoOlympic
                         var onRing = new List<(double x, double y)>();
                         foreach (var o in spinners.Where(o => o.status is "" or "DONE"))
                             onRing.Add((d->qpos[o.runner.Binding.RootQposAdr], d->qpos[o.runner.Binding.RootQposAdr + 1]));
-                        double dv = (CrowdContact.Aggression - 1f) * nudgeSpeed;
-                        foreach (var s in spinners.Where(s => s.Spinning))
+                        double dv = (CrowdContact.Aggression - 1f) * nudgeSpeed * 0.45;
+                        foreach (var s in spinners.Where(s => s.Spinning && s.drift < EffectiveRingRadius * 0.65f))
                         {
                             int ra = s.runner.Binding.RootQposAdr;
-                            double dir = CrowdContact.TowardNearest(d->qpos[ra], d->qpos[ra + 1], onRing);
-                            if (double.IsNaN(dir)) continue;
-                            s.runner.Request(new Disturbance { kind = "shove", target = "root", dqvel = new[] { dv * Math.Cos(dir), dv * Math.Sin(dir), 0 } });
+                            double sx = d->qpos[ra], sy = d->qpos[ra + 1];
+                            double dir = CrowdContact.TowardNearest(sx, sy, onRing);
+                            var (bx, by) = CrowdContact.InwardBowlShove(sx, sy, 0.0, 0.0, LiveTime, 0.05f);
+                            double vxPush = (double.IsNaN(dir) ? 0.0 : dv * Math.Cos(dir)) + bx;
+                            double vyPush = (double.IsNaN(dir) ? 0.0 : dv * Math.Sin(dir)) + by;
+                            s.runner.Request(new Disturbance { kind = "shove", target = "root", dqvel = new[] { vxPush, vyPush, 0 } });
                         }
                     }
                     if (spinners.All(s => !s.Spinning) || LiveTime >= maxSeconds) Finish();

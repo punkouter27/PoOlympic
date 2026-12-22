@@ -235,6 +235,34 @@ namespace PoOlympic.Editor
             return ms.ToArray();
         }
 
+        /// <summary>CLI entry point: normalizes every .wav under CharacterVoiceManifest.Root to -16 LUFS / &lt;= -1 dBTP and rebuilds the manifest.</summary>
+        public static void NormalizeAllVoiceWavsCli()
+        {
+            if (!Directory.Exists(CharacterVoiceManifest.Root))
+            {
+                Debug.Log("[AudioIngestion] voice folder missing: " + CharacterVoiceManifest.Root);
+                return;
+            }
+            var report = new List<string>();
+            foreach (var f in Directory.GetFiles(CharacterVoiceManifest.Root, "*.wav", SearchOption.AllDirectories))
+            {
+                string path = f.Replace('\\', '/');
+                var d = ReadWav(File.ReadAllBytes(path));
+                if (d.Codec != "pcm" || d.Samples == null) { report.Add($"{path}: skipped ({d.Codec} {d.Error})"); continue; }
+                if (d.SampleRate != SampleRate) { report.Add($"{path}: skipped ({d.SampleRate} Hz)"); continue; }
+                double lufs = LoudnessMeter.IntegratedLufs(d.Samples, d.SampleRate), tp = LoudnessMeter.TruePeakDb(d.Samples);
+                double gain = NormalizationGainDb(lufs, tp);
+                float k = (float)Math.Pow(10.0, gain / 20.0);
+                foreach (var ch in d.Samples) for (int i = 0; i < ch.Length; i++) ch[i] *= k;
+                File.WriteAllBytes(path, WriteWav(d.Samples, d.SampleRate, d.BitsPerSample == 16 ? 16 : 24));
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var after = Check(path);
+                report.Add($"{path}: {lufs:0.0} -> {after.Lufs:0.0} LUFS, {after.TruePeakDb:0.0} dBTP ({gain:+0.0;-0.0} dB) ok={after.Ok}");
+            }
+            Debug.Log("[AudioIngestion] CLI normalized:\n" + string.Join("\n", report));
+            CharacterVoiceAssets.Rebuild();
+        }
+
         [MenuItem("PoOlympic/Audio/Normalize Selected VOX-SFX WAVs (-16 LUFS, -1 dBTP)")]
         static void NormalizeSelected()
         {

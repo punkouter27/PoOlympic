@@ -137,8 +137,11 @@ namespace PoOlympic
                         {
                             double a = _rng.NextDouble() * 2 * Math.PI;
                             int ra = r.runner.Binding.RootQposAdr;
-                            a = CrowdContact.Aim(a, CrowdContact.TowardNearest(d->qpos[ra], d->qpos[ra + 1], standing));
-                            cubes.Shove(r.runner, new Vector2((float)Math.Cos(a), (float)Math.Sin(a)) * dv);
+                            double rx = d->qpos[ra], ry = d->qpos[ra + 1];
+                            a = CrowdContact.Aim(a, CrowdContact.TowardNearest(rx, ry, standing));
+                            // #11 Converging crosswind + #20 shrinking-ring inward pulse
+                            var (ix, iy) = CrowdContact.InwardBowlShove(rx, ry, 0.0, 0.0, LiveTime, 0.16f);
+                            cubes.Shove(r.runner, new Vector2((float)Math.Cos(a) * dv + (float)ix, (float)Math.Sin(a) * dv + (float)iy));
                             r.gusts++;
                             if (Round % cubeEvery == 0) cubes.DropOnAthlete(r.runner, cubeDropHeight);
                         }

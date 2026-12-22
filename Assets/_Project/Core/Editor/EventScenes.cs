@@ -696,6 +696,73 @@ namespace PoOlympic.Editor
             Debug.Log("[BuildPlayableEight]\n" + sb);
         }
 
+        public static void RebuildDropAndStairsCli()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(BuildTrackRace(16, TrackRaceEvent.Mode.Dash, "THE PLATFORM DROP", DropScene, DefaultRung2Brain, DropSource, DropLayout, 17f));
+            sb.AppendLine(BuildTrackRace(17, TrackRaceEvent.Mode.Dash, "STADIUM STAIR CLIMB", StairsScene, DefaultRung2Brain, StairsSource, StairsLayout, 19f));
+            AssetDatabase.SaveAssets();
+            BakeMissingLightmaps();
+            StadiumLook.AthleteFillAllScenes();
+            Debug.Log("[RebuildDropAndStairsCli]\n" + sb);
+        }
+
+        [MenuItem("PoOlympic/Events/Rebind Missing BoneBinders (All 16 Scenes)")]
+        public static void RebindAllAthletesCli()
+        {
+            if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
+            var report = new System.Text.StringBuilder();
+            foreach (var scenePath in EventScenePaths.Values.Distinct())
+            {
+                var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+                var physics = scene.GetRootGameObjects().FirstOrDefault(g => g.name == AthleteImport.SceneRootName);
+                if (physics == null) continue;
+                int repaired = 0, total = 0;
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    foreach (var r in root.GetComponentsInChildren<PolicyRunner>(true))
+                    {
+                        Transform vis = r.transform.Cast<Transform>().FirstOrDefault(t => t.name.EndsWith("_Visual", StringComparison.OrdinalIgnoreCase));
+                        if (vis == null)
+                        {
+                            var smr = r.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                            vis = smr != null && smr.transform.parent != null ? smr.transform.parent : null;
+                        }
+                        if (vis == null) continue;
+                        var binder = vis.GetComponent<BoneBinder>() ?? vis.gameObject.AddComponent<BoneBinder>();
+                        total++;
+                        bool hasAllRefs = binder.bindings != null && binder.bindings.Count >= 16
+                                          && binder.bindings.All(b => b != null && b.bone != null && b.body != null);
+                        var (prePosErr, preRotErr) = hasAllRefs ? binder.BindError() : (999f, 999f);
+                        float maxOff = hasAllRefs
+                            ? binder.bindings.Where(b => b != null).Select(b => b.offsetPos.magnitude).DefaultIfEmpty(999f).Max()
+                            : 999f;
+                        bool broken = !hasAllRefs || prePosErr > 0.01f || preRotErr > 1f || maxOff > 0.02f;
+                        if (!broken) continue;
+                        vis.localScale = Vector3.one;
+                        vis.SetPositionAndRotation(new Vector3((float)r.laneOriginX, 0f, (float)r.laneOriginY), VisualBinding.GltfToPlugin);
+                        var pelvis = physics.GetComponentsInChildren<MjBody>(true).FirstOrDefault(b => b.name == r.athletePrefix + "pelvis");
+                        var hips = vis.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Hips");
+                        if (pelvis != null && hips != null)
+                            vis.position += Vector3.up * (pelvis.transform.position.y - hips.position.y);
+                        EditorUtility.SetDirty(vis);
+                        binder.Capture(physics.transform, r.athletePrefix);
+                        var (pe, re) = binder.BindError();
+                        if (pe > 0.01f || re > 1f)
+                            throw new InvalidOperationException($"{Path.GetFileNameWithoutExtension(scenePath)} / {r.name}: post-snap bind error {pe * 1000f:F2} mm / {re:F2} deg");
+                        EditorUtility.SetDirty(binder);
+                        repaired++;
+                    }
+                }
+                StadiumLook.AthleteFill(scene);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                report.AppendLine($"{Path.GetFileNameWithoutExtension(scenePath)}: repaired={repaired}, totalBinders={total}");
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[RebindAllAthletes]\n" + report);
+        }
+
         [MenuItem("PoOlympic/Events/Bake Missing Lightmaps (unbaked EventScenes)")]
         public static void BakeMissingLightmaps()
         {
