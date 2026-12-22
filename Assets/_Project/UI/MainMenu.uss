@@ -358,3 +358,31 @@
 }
 .sr-ok:hover { background-color: var(--po-green-soft); scale: 1.02 1.02; }
 .sr-ok:active { scale: 0.96 0.96; }
+
+/* ---------- Top 20 GPU-composited utilities (opacity, scale, translate only) ---------- */
+.po-drawer {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 380px;
+    background-color: var(--po-dock);
+    border-left-width: var(--po-line);
+    border-left-color: var(--po-cyan);
+    padding: var(--po-pad);
+    opacity: 0;
+    translate: 400px 0;
+    transition-property: translate, opacity;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out-cubic;
+}
+.po-drawer--open { opacity: 1; translate: 0 0; }
+.po-radar-card {
+    border-radius: var(--po-radius-l);
+    background-color: var(--po-card);
+    border-width: var(--po-line);
+    border-color: var(--po-rim-gold);
+    padding: var(--po-pad);
+    transition-property: scale, opacity;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}

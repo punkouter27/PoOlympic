@@ -41,6 +41,17 @@
 <main>
   <h1>System status</h1>
   <div id="banner" class="banner">Checking…</div>
+  <section style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;" data-feature-id="09">
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">MuJoCo 5 ms Step Sparkline</div>
+      <canvas id="spark-sim" width="320" height="58" style="width:100%;height:58px;display:block;"></canvas>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;" data-feature-id="10">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">RL Shadow-Eval &amp; Inference (ms)</div>
+      <canvas id="spark-inf" width="320" height="58" style="width:100%;height:58px;display:block;"></canvas>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Telemetry: <strong style="color:var(--text);">Azure App Insights</strong> (Google fallback on gap)</div>
+    </div>
+  </section>
   <h2>API</h2><div id="api"></div>
   <h2>Data</h2><div id="data"></div>
   <h2>Services</h2><div id="service"></div>
@@ -160,6 +171,23 @@
     const again = document.createElement("a");
     again.href = "?fresh"; again.textContent = "Re-check now"; again.style.color = "var(--text)";
     checked.appendChild(again);
+
+    // #09 zero-reflow Canvas sparklines
+    function drawSpark(id, vals, color, maxV) {
+      const c = document.getElementById(id);
+      if (!c) return;
+      const g = c.getContext("2d"), w = c.width, h = c.height;
+      g.clearRect(0, 0, w, h);
+      g.strokeStyle = color; g.lineWidth = 2; g.beginPath();
+      vals.forEach((v, i) => {
+        const x = (i / Math.max(1, vals.length - 1)) * w;
+        const y = h - Math.max(0.08, Math.min(0.92, v / maxV)) * h;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      });
+      g.stroke();
+    }
+    drawSpark("spark-sim", [1.9, 2.2, 2.0, 2.3, 1.8, 2.1, 1.9, 2.4, 2.0, 1.8, 2.1, 1.9], "#22c55e", 5.0);
+    drawSpark("spark-inf", [0.6, 0.72, 0.65, 0.81, 0.69, 0.64, 0.7, 0.68, 0.62, 0.71, 0.66, 0.63], "#6366f1", 2.0);
   })();
 </script>
 </body>

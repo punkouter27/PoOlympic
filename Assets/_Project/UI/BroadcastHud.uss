@@ -262,3 +262,34 @@
 }
 /* demo (attract) mode: everything but the title chip and the clock (its info line carries the DEMO caption) is hidden */
 .bh-frame--demo .bh-standings, .bh-frame--demo .bh-dock-bottom, .bh-frame--demo .ha-fps { display: none; }
+
+/* ---------- Top 20 GPU-composited utilities (opacity, scale, translate only) ---------- */
+.po-alert-pill {
+    padding: 4px 14px;
+    border-radius: var(--po-radius-pill);
+    background-color: var(--po-card);
+    color: var(--po-fg);
+    border-width: var(--po-line);
+    border-color: var(--po-green);
+    transition-property: opacity, scale;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-cubic;
+}
+.po-alert-pill--warn { border-color: var(--po-gold); }
+.po-alert-pill--fault { border-color: var(--po-red); }
+.po-tension-rail { height: 8px; border-radius: var(--po-radius-pill); background-color: var(--po-scrim-soft); overflow: hidden; }
+.po-tension-fill {
+    flex-grow: 1;
+    background-color: var(--po-gold);
+    transform-origin: left center;
+    transition-property: scale;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
+}
+.po-sparkline-box {
+    border-radius: var(--po-radius-s);
+    background-color: var(--po-scrim-soft);
+    border-width: var(--po-line);
+    border-color: var(--po-cyan);
+    padding: var(--po-s6);
+}
