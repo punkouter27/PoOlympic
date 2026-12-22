@@ -17,8 +17,8 @@ namespace PoOlympic
     /// </summary>
     public static class AnimalVoiceSynth
     {
-        public enum Species { LionStag, RavenHyena, SongbirdOwl, CheetahFalcon }
-        public enum CallKind { EffortGrunt, DangerAlarm, ImpactYelp, LeadTaunt, VictoryCall }
+        public enum Species { LionStag, RavenHyena, SongbirdOwl, CheetahFalcon, OtterPup }
+        public enum CallKind { EffortGrunt, DangerAlarm, ImpactYelp, LeadTaunt, VictoryCall, SadWhimper }
 
         public readonly struct SimAudioState
         {
@@ -52,7 +52,8 @@ namespace PoOlympic
                 "ZOMBIE" => Species.RavenHyena,
                 "GRANDMA" => Species.SongbirdOwl,
                 "KIM" => Species.CheetahFalcon,
-                _ => (Species)(Math.Abs(id.GetHashCode()) % 4),
+                "TONG" => Species.OtterPup,
+                _ => (Species)(Math.Abs(id.GetHashCode()) % 5),
             };
         }
 
@@ -98,6 +99,15 @@ namespace PoOlympic
                     breath = 0.16f + 0.28f * state.Fatigue;
                     form1Hz = 1150f; form2Hz = 2600f; q1 = 7.5f; q2 = 9.0f;
                     break;
+                case Species.OtterPup:
+                    f0Base = call == CallKind.VictoryCall ? 1120f : call == CallKind.SadWhimper ? 620f : 780f;
+                    f0End = call == CallKind.LeadTaunt ? 1240f : call == CallKind.SadWhimper ? 440f : 960f;
+                    fmRateHz = 22f + 12f * state.Intensity; // bouncy toddler-otter chirps
+                    fmDepth = 0.16f + 0.10f * state.Danger;
+                    subHarm = 0.08f;
+                    breath = 0.20f + 0.22f * state.Fatigue;
+                    form1Hz = 960f; form2Hz = 2420f; q1 = 6.2f; q2 = 7.8f;
+                    break;
                 default: // CheetahFalcon
                     f0Base = call == CallKind.VictoryCall ? 1850f : 1480f;
                     f0End = call == CallKind.LeadTaunt ? 2250f : 980f; // crisp falcon keen sweep
@@ -107,6 +117,13 @@ namespace PoOlympic
                     breath = 0.20f + 0.25f * state.Fatigue;
                     form1Hz = 1520f; form2Hz = 3100f; q1 = 6.5f; q2 = 8.5f;
                     break;
+            }
+            if (call == CallKind.SadWhimper)
+            {
+                // Dejected downward minor-third contour across all 5 species
+                f0End = f0Base * 0.72f;
+                breath = Mathf.Clamp01(breath + 0.18f);
+                fmRateHz *= 0.65f;
             }
 
             // Continuous simulation state modulation
@@ -127,7 +144,8 @@ namespace PoOlympic
             float twoPi = 6.2831853f;
             float invSr = 1f / sampleRate;
             int pulses = species == Species.CheetahFalcon && call != CallKind.ImpactYelp ? 2 :
-                         (species == Species.RavenHyena && call == CallKind.LeadTaunt ? 3 : 1);
+                         (species == Species.OtterPup && call != CallKind.SadWhimper ? 3 :
+                         (species == Species.RavenHyena && call == CallKind.LeadTaunt ? 3 : 1));
 
             for (int i = 0; i < n; i++)
             {

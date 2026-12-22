@@ -118,10 +118,11 @@ foreach ($f in Get-ChildItem (Join-Path $buildDir 'Build') -File | Sort-Object N
         url = "Build/$($f.Name)"; method = 'HEAD' })
 }
 $product = [regex]::Match($page, '<title>([^<]+)</title>').Groups[1].Value
+$checksJson = if ($checks.Count -eq 0) { '[]' } elseif ($checks.Count -eq 1) { '[' + ($checks[0] | ConvertTo-Json -Depth 4 -Compress) + ']' } else { $checks.ToArray() | ConvertTo-Json -Depth 4 -Compress }
 $diag = (Get-Content (Join-Path $PSScriptRoot 'webgl\diag.html') -Raw).
     Replace('{{NAME}}', [System.Net.WebUtility]::HtmlEncode($product)).
     Replace('{{VERSION}}', $stamp).
-    Replace('{{CHECKS}}', ($checks | ConvertTo-Json -Depth 4 -AsArray -Compress))
+    Replace('{{CHECKS}}', $checksJson)
 [IO.File]::WriteAllText((Join-Path $buildDir 'diag.html'), $diag)
 
 if (Test-Path $zip) { Remove-Item $zip -Force }

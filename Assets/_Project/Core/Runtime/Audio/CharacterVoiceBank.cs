@@ -94,6 +94,7 @@ namespace PoOlympic
 
         AudioClip Bound(string characterId, VoiceMatrix.Prefix prefix, CharacterEmotion emotion, int tier)
         {
+            if (VoiceMatrix.EmotionIndex(emotion) < 0) return null;
             string id = CharacterVoiceSynth.NormalizeId(characterId);
             int idx = SlotIndex(emotion, tier);
             foreach (var set in characters)
@@ -108,6 +109,7 @@ namespace PoOlympic
         /// <summary>A recording plays for this cell: the manifest says it exists and the clip is bound.</summary>
         public bool HasRecording(string characterId, CharacterEmotion emotion, int tier, VoiceMatrix.Prefix prefix = VoiceMatrix.Prefix.VOX)
         {
+            if (VoiceMatrix.EmotionIndex(emotion) < 0) return false;
             int t = Mathf.Clamp(tier, 1, VoiceMatrix.TierCount);
             var m = Manifest;
             return m != null && m.Exists(characterId, emotion, t, prefix) && Bound(characterId, prefix, emotion, t) != null;
@@ -127,6 +129,7 @@ namespace PoOlympic
         /// <summary>The athlete's recorded non-vocal effect for the cell, or null (SFX are never synthesized).</summary>
         public AudioClip GetSfxClip(string characterId, CharacterEmotion emotion, int tier)
         {
+            if (VoiceMatrix.EmotionIndex(emotion) < 0) return null;
             int t = Mathf.Clamp(tier, 1, VoiceMatrix.TierCount);
             return HasRecording(characterId, emotion, t, VoiceMatrix.Prefix.SFX) ? Bound(characterId, VoiceMatrix.Prefix.SFX, emotion, t) : null;
         }

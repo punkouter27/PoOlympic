@@ -7,19 +7,19 @@
   <worldbody>
     <light name="sun" pos="0 0 5" dir="0 0 -1" directional="true" />
     <geom name="ground" type="plane" size="0 0 0.05" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_00" type="box" pos="2.5 0 0.0375" size="0.625 5.5 0.0375" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_01" type="box" pos="3.75 0 0.075" size="0.625 5.5 0.075" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_02" type="box" pos="5 0 0.1125" size="0.625 5.5 0.1125" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_03" type="box" pos="6.25 0 0.15" size="0.625 5.5 0.15" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_04" type="box" pos="7.5 0 0.1875" size="0.625 5.5 0.1875" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_05" type="box" pos="8.75 0 0.225" size="0.625 5.5 0.225" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_06" type="box" pos="10 0 0.2625" size="0.625 5.5 0.2625" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_07" type="box" pos="11.25 0 0.3" size="0.625 5.5 0.3" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_08" type="box" pos="12.5 0 0.3375" size="0.625 5.5 0.3375" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_09" type="box" pos="13.75 0 0.375" size="0.625 5.5 0.375" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_10" type="box" pos="15 0 0.4125" size="0.625 5.5 0.4125" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="step_11" type="box" pos="16.25 0 0.45" size="0.625 5.5 0.45" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
-    <geom name="stair_summit" type="box" pos="19.2 0 0.45" size="2 5.5 0.45" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_00" type="box" pos="2.5 0 0.0125" size="0.625 5.5 0.0125" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_01" type="box" pos="3.75 0 0.025" size="0.625 5.5 0.025" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_02" type="box" pos="5 0 0.0375" size="0.625 5.5 0.0375" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_03" type="box" pos="6.25 0 0.05" size="0.625 5.5 0.05" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_04" type="box" pos="7.5 0 0.0625" size="0.625 5.5 0.0625" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_05" type="box" pos="8.75 0 0.075" size="0.625 5.5 0.075" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_06" type="box" pos="10 0 0.0875" size="0.625 5.5 0.0875" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_07" type="box" pos="11.25 0 0.1" size="0.625 5.5 0.1" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_08" type="box" pos="12.5 0 0.1125" size="0.625 5.5 0.1125" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_09" type="box" pos="13.75 0 0.125" size="0.625 5.5 0.125" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_10" type="box" pos="15 0 0.1375" size="0.625 5.5 0.1375" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="step_11" type="box" pos="16.25 0 0.15" size="0.625 5.5 0.15" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="stair_summit" type="box" pos="19.2 0 0.15" size="2 5.5 0.15" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
     <body name="L0_pelvis" pos="0.014059 3.66 0.966775">
       <inertial pos="-0.01696645 0 -0.003757688" quat="0.7071068 -0.7071068 0 0" mass="8.937766" diaginertia="0.0907144 0.0907144 0.07049761" />
       <freejoint name="L0_root" />

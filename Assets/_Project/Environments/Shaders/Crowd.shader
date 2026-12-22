@@ -97,13 +97,21 @@ Shader "PoOlympic/Crowd"
                 clip(c.a - 0.5);                                         // empty space: the row behind shows through
                 flash = (Hash(float2(seat, row + floor(t * 9.0) * 0.37)) < _PoCrowdFlash * 0.02 && local > 0.55) ? 1.0 : 0.0;
 
+                // Per-seat tint/luminance breakup + row AO + sun rim highlight (GFX realism #12)
+                float seatShade = lerp(0.84, 1.14, h);
+                float h2 = Hash(float2(seat * 3.17, row * 5.41));
+                half3 shirtShift = lerp(half3(1.0, 0.96, 0.92), half3(0.92, 0.97, 1.06), h2);
+                float rowAo = lerp(0.68, 1.04, saturate(local));
+                float3 vDir = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                half rim = pow(1.0h - saturate(dot(normalize(input.normalWS), vDir)), 3.0h) * 0.14h;
+
                 s = (SurfaceData)0;
-                s.albedo = c.rgb * _BaseColor.rgb;
+                s.albedo = c.rgb * _BaseColor.rgb * shirtShift * (seatShade * rowAo) + rim.xxx;
                 s.alpha = 1;
-                s.specular = half3(0.02, 0.02, 0.02);
-                s.smoothness = 0.1;
+                s.specular = half3(0.03, 0.03, 0.03);
+                s.smoothness = 0.14;
                 s.normalTS = half3(0, 0, 1);
-                s.occlusion = 1;
+                s.occlusion = rowAo;
                 s.emission = flash * half3(6, 6, 6);
             }
 

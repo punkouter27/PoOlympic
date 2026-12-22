@@ -76,7 +76,7 @@ namespace PoOlympic.Tests
                 menu.events = new System.Collections.Generic.List<MainMenuController.MenuEvent>
                 {
                     new() { number = 1, name = "The Iron Pedestal", rules = "Hold the beam.", brain = "rung0", scene = "Event_Test", lineup = Array.Empty<string>() },
-                    new() { number = 5, name = "The Gust Gauntlet", rules = "Survive gusts.", brain = "rung2", scene = "Event_Test", lineup = Array.Empty<string>() },
+                    new() { number = 5, name = "The Hourglass Chokepoint", rules = "Sprint through the chokepoint.", brain = "rung2", scene = "Event_Test", lineup = Array.Empty<string>() },
                     new() { number = 8, name = "30m All Fours", rules = "Crawl 30m.", brain = "crawl", scene = "Event_Test", lineup = Array.Empty<string>() },
                     new() { number = 9, name = "The Inverted Sprint", rules = "Run backwards.", brain = "rung2", scene = "Event_Test", lineup = Array.Empty<string>() },
                 };

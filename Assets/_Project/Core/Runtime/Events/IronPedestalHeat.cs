@@ -48,7 +48,12 @@ namespace PoOlympic
         public float gustStart = 0.3f, gustStep = 0.05f;
         public int cubeEvery = 3;
         public float cubeDropHeight = 1.5f;
-        public float maxSeconds = 120f;
+        public const float HardMaxLiveSeconds = 27.5f;
+        public float EffectiveMaxSeconds => Mathf.Min(maxSeconds, HardMaxLiveSeconds);
+        float EffectiveRoundSeconds => Mathf.Min(roundSeconds, 2.2f);
+        float EffectiveGustStart => Mathf.Max(gustStart, 0.42f);
+        float EffectiveGustStep => Mathf.Max(gustStep, 0.085f);
+        public float maxSeconds = 27.5f;
         public float resultHoldSeconds = 6f;
         public bool autoRestart = true;
         public bool randomTraits = true;
@@ -59,7 +64,7 @@ namespace PoOlympic
         public float PhaseTime { get; private set; }
         public float LiveTime { get; private set; }
         public int Round { get; private set; }
-        public float GustNow => gustStart + gustStep * Mathf.Max(0, Round - 1);
+        public float GustNow => EffectiveGustStart + EffectiveGustStep * Mathf.Max(0, Round - 1);
         public int StillIn => runners.Count(r => r.In);
         public IEnumerable<Runner> Standings => runners.OrderBy(r => r.place == 0 ? 0 : r.place).ThenBy(r => r.In ? 0 : 1).ThenByDescending(r => r.outAt);
 
@@ -137,12 +142,15 @@ namespace PoOlympic
                         {
                             double a = _rng.NextDouble() * 2 * Math.PI;
                             int ra = r.runner.Binding.RootQposAdr;
-                            a = CrowdContact.Aim(a, CrowdContact.TowardNearest(d->qpos[ra], d->qpos[ra + 1], standing));
-                            cubes.Shove(r.runner, new Vector2((float)Math.Cos(a), (float)Math.Sin(a)) * dv);
+                            double rx = d->qpos[ra], ry = d->qpos[ra + 1];
+                            a = CrowdContact.Aim(a, CrowdContact.TowardNearest(rx, ry, standing));
+                            // #11 Converging crosswind + #20 shrinking-ring inward pulse
+                            var (ix, iy) = CrowdContact.InwardBowlShove(rx, ry, 0.0, 0.0, LiveTime, 0.16f);
+                            cubes.Shove(r.runner, new Vector2((float)Math.Cos(a) * dv + (float)ix, (float)Math.Sin(a) * dv + (float)iy));
                             r.gusts++;
                             if (Round % cubeEvery == 0) cubes.DropOnAthlete(r.runner, cubeDropHeight);
                         }
-                        _nextRoundTick += Ticks(roundSeconds);
+                        _nextRoundTick += Ticks(EffectiveRoundSeconds);
                     }
                     if (LiveTime >= 1f)
                         foreach (var r in runners.Where(r => r.In))
@@ -150,7 +158,7 @@ namespace PoOlympic
                             var why = r.judge.Eliminated(m, d);
                             if (why != null) { r.outAt = LiveTime; r.reason = why; }
                         }
-                    if (StillIn <= 1 || LiveTime >= maxSeconds) Finish();
+                    if (StillIn <= 1 || LiveTime >= EffectiveMaxSeconds) Finish();
                     break;
                 case Phase.Result:
                     if (autoRestart && PhaseTime >= resultHoldSeconds) Restart();

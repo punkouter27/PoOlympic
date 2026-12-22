@@ -59,8 +59,9 @@ namespace PoOlympic
         readonly List<(VisualElement row, Label place, Label chip, Label name, Label badge, Label result, Label expand)> _rows = new();
         readonly List<StatusBars> _gauges = new();
         readonly List<PolicyRunner> _rowRunner = new();
-        VisualElement _story;
-        Label _storyChip, _storyName, _storyTag, _sSpeed, _sTired;
+        VisualElement _story, _tensionRail, _tensionFill;
+        Label _storyChip, _storyName, _storyTag, _sSpeed, _sTired, _rulePill;
+        LanePriorityInput[] _priorityBuf = Array.Empty<LanePriorityInput>();
         float _storyNext;
         BoardPhase _storyPhase;
         PolicyRunner _storyFor;
@@ -118,10 +119,16 @@ namespace PoOlympic
                 var who = _storyFor != null ? _storyFor : Director != null ? Director.Subject : null;
                 return (_storyName != null ? _storyName.text : "", who);
             };
+            _rulePill = AddLabel(_anchors.Extra, "po-alert-pill", "OK");
+            _rulePill.style.display = DisplayStyle.None;
             var clockBox = Add(_anchors.Extra, "bh-clockbox");
             _clock = AddLabel(clockBox, "bh-clock", "0.00 s");
             _info = AddLabel(clockBox, "bh-info", "");
             _anchors.SetMenu(MenuItems);
+
+            _tensionRail = Add(_dockTop, "po-tension-rail");
+            _tensionFill = Add(_tensionRail, "po-tension-fill");
+            _tensionFill.style.scale = new StyleScale(new Scale(new Vector3(0.08f, 1f, 1f)));
 
             var standings = Add(_dockTop, "bh-standings");
             _rowsBox = Add(standings, "bh-rows");
@@ -158,6 +165,8 @@ namespace PoOlympic
             }
             if (!DemoMode.Active && !_replay.Playing) yield return (Paused ? "Resume" : "Pause", () => TogglePause());
             if (CanReplay) yield return ("Replay the finish", StartReplay);
+            yield return ($"Weather: {GameSettings.WeatherLabel}", GameSettings.NextWeather);
+            yield return ($"Brawl: {GameSettings.BrawlLabel}", GameSettings.NextBrawl);
             yield return ("New heat", () => AskFirst("Yes, restart the heat", Restart));
             if (MeetLineup.MenuAvailable)
                 yield return (MeetSeries.Active ? "Main menu (stops series)" : Gauntlet.Active ? "Main menu (ends gauntlet)" : "Main menu",
@@ -249,9 +258,13 @@ namespace PoOlympic
             string balance = float.IsNaN(t.BalanceMargin) ? $"air ({t.AirborneMs:0} ms)" : t.BalanceMargin >= 0f ? $"+{t.BalanceMargin * 100f:0} cm" : $"{t.BalanceMargin * 100f:0} cm";
             string gait = $"{(t.FootLeftOn ? "L" : "·")}{(t.FootRightOn ? "R" : "·")}";
             string recStage = string.IsNullOrEmpty(t.RecoveryStage) ? "" : $" · {t.RecoveryStage}";
+            var spot = PoOlympicLiveHub.LatestSpotlight;
+            var alert = PoOlympicLiveHub.LatestAlert;
+            string liveLine = $"alert {(alert != null ? alert.Summary : "OK")} · spot L{(spot != null ? spot.FocusLane + 1 : 1)} {(spot != null ? spot.Tension01 * 100f : 0f):0}% · " +
+                              $"spark {PoOlympicLiveHub.SimSparkline.Average():0.1}ms · lookahead {PoOlympicLiveHub.LatestLookahead.Length} · cloud {PoOlympicLiveHub.CloudPolicy.Provider}";
             return $"{NameOf(who)} {Body(who)} · cam {BroadcastDirector.Mode} · brain {(who.brain != null ? who.brain.name : "none")} · " +
                    $"{who.BrainMs:0.00} ms ({n} brains {brains:0.0} ms) · NaN {nanInf}{recStage}\n" +
-                   $"balance {balance} · tilt {t.TiltDeg:0}° · effort {t.Effort * 100f:0}% · steps {t.CadenceSpm:0}/m [{gait}] · contacts {t.Contacts}" +
+                   $"balance {balance} · tilt {t.TiltDeg:0}° · effort {t.Effort * 100f:0}% · steps {t.CadenceSpm:0}/m [{gait}] · contacts {t.Contacts}\n{liveLine}" +
                    (ActionLog.Active ? " · logging" : "");
         }
 #endif
@@ -259,8 +272,13 @@ namespace PoOlympic
         void Restart()
         {
             _matchOver = false;
+            _frozen = null;
             _match.style.display = DisplayStyle.None;
-            B?.Restart();
+            if (B != null)
+            {
+                B.HoldStart = false;
+                B.Restart();
+            }
         }
 
         void PrimaryAction()
@@ -323,6 +341,7 @@ namespace PoOlympic
             _anchors.Tick();
             FitToScreen();
             if (_replay.Playing && !_replay.Step()) StopReplay();
+            PoOlympicLiveHub.SimSparkline.Push(Time.unscaledDeltaTime * 1000f);
             Refresh();
             if (_demoAdvance) { _demoAdvance = false; DemoMode.Advance(null); }
             if (_seriesAdvance) { _seriesAdvance = false; MeetSeries.Advance(null); }
@@ -507,7 +526,51 @@ namespace PoOlympic
                 ui.row.EnableInClassList("bh-row--lock", Director != null && r.runner != null && Director.FocusLock == r.runner);
                 ui.row.EnableInClassList("bh-row--bad", r.bad);
                 ui.row.EnableInClassList("bh-row--first", r.place == 1 && !result);
+                ui.row.style.opacity = ranks[i] < 3 ? 1f : 0.86f;
                 for (int m = 0; m < 3; m++) ui.row.EnableInClassList("bh-row--" + medal[m], result && r.place == m + 1);
+            }
+            UpdateLiveEnhancements(all, result);
+        }
+
+        void UpdateLiveEnhancements(List<(int place, string name, string result, bool bad, PolicyRunner runner)> all, bool result)
+        {
+            if (_priorityBuf.Length != all.Count) _priorityBuf = new LanePriorityInput[all.Count];
+            float maxTorque = 0f, minH = 1f, infSum = 0f;
+            int infCount = 0;
+            bool brainOk = true;
+            for (int i = 0; i < all.Count; i++)
+            {
+                var r = all[i].runner;
+                var tel = Telemetry(r);
+                float tilt = tel != null && tel.Ready ? Mathf.Clamp01(tel.TiltDeg / 60f) : 0f;
+                float effort = tel != null && tel.Ready ? tel.Effort : 0f;
+                if (tel != null && tel.Ready)
+                {
+                    if (effort > maxTorque) maxTorque = effort;
+                    if (tel.PelvisPosition.y < minH) minH = tel.PelvisPosition.y;
+                }
+                if (r != null && r.isActiveAndEnabled)
+                {
+                    infSum += r.BrainMs;
+                    infCount++;
+                    if (r.NanInfCount > 0) brainOk = false;
+                }
+                _priorityBuf[i] = new LanePriorityInput(i, i * 0.45f, 0f, tilt, effort);
+            }
+            if (infCount > 0) PoOlympicLiveHub.InfSparkline.Push(infSum / infCount);
+            var spot = BroadcastPriorityScorer.Score(_priorityBuf);
+            PoOlympicLiveHub.LatestSpotlight = spot;
+            if (_tensionFill != null)
+                _tensionFill.style.scale = new StyleScale(new Scale(new Vector3(Mathf.Clamp(result ? 1f : spot.Tension01, 0.06f, 1f), 1f, 1f)));
+
+            var alert = TelemetryRuleEvaluator.Evaluate(minH, 0.85f, maxTorque, 0f, brainOk);
+            PoOlympicLiveHub.LatestAlert = alert;
+            if (_rulePill != null)
+            {
+                _rulePill.style.display = alert.Expanded ? DisplayStyle.Flex : DisplayStyle.None;
+                _rulePill.text = alert.Summary;
+                _rulePill.EnableInClassList("po-alert-pill--warn", alert.Severity == RuleAlertSeverity.Warning);
+                _rulePill.EnableInClassList("po-alert-pill--fault", alert.Severity == RuleAlertSeverity.Fault);
             }
         }
 
@@ -516,6 +579,13 @@ namespace PoOlympic
             _settledHeat = b.Heat;
             _resultSince = Time.unscaledTime;
             var winner = rows.FirstOrDefault(r => r.place == 1);
+            var runnerUp = rows.FirstOrDefault(r => r.place == 2);
+            if (winner.name != null && runnerUp.name != null)
+            {
+                string wb = Body(winner.runner), rb = Body(runnerUp.runner);
+                PoOlympicLiveHub.Rivalries.Record(new MatchMemoryEntry(title, wb, rb, 0f, false));
+                Debug.Log($"[AzureAI] {AzureAiClient.BuildOfflineRecap(wb, rb, title)}");
+            }
             ActionLog.EndHeat(eventNumber, b.Heat, rows);
             if (eventNumber > 0) WorldRecords(b, winner);
             bool hasWinner = b.TryWinningMark(out _, out _, out _);

@@ -53,6 +53,7 @@ ROLES = {
     "hurdle_zombie": ("hurdle", [20], "zombie"),
     "hurdle_grandma": ("hurdle", [20], "grandma"),
     "hurdle_kim": ("hurdle", [20], "kim"),
+    "hurdle_tong": ("hurdle", [20], "tong"),
     "terrain_matt": ("terrain", [15, 16, 17, 21], "matt"),
     "terrain_zombie": ("terrain", [15, 16, 17, 21], "zombie"),
     "terrain_grandma": ("terrain", [15, 16, 17, 21], "grandma"),

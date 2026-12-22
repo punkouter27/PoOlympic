@@ -1081,6 +1081,26 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
                     rl_cfg=rl,
                     runner_cls=SymmetricRunner,
                 )
+        if body == "tong":
+            # Power retry (2026-12-22): th_v3 stalled at 0.1857 m vs 0.30 m game hurdles; start higher and push forward speed
+            cfg_p = add_hurdles(base())
+            cfg_p.scene.num_envs = 4096
+            cfg_p.commands["hurdles"].level_start = 0.16
+            cfg_p.commands["hurdles"].level_init = 0.22
+            cfg_p.commands["hurdles"].level_max = 0.32
+            cfg_p.commands["hurdles"].top_fraction = (0.85, 1.0)
+            cfg_p.rewards["track_lin"].weight = 5.0
+            if "track_lin_coarse" in cfg_p.rewards:
+                cfg_p.rewards["track_lin_coarse"].weight = 2.0
+            rl_p = matt_ppo_cfg("tong_hurdles", max_iterations=600)
+            rl_p.algorithm.entropy_coef, rl_p.save_interval = 0.001, 50
+            register_mjlab_task(
+                task_id="PoOlympic-Tong-Hurdles-Power",
+                env_cfg=cfg_p,
+                play_env_cfg=add_hurdles(base(play=True), play=True),
+                rl_cfg=rl_p,
+                runner_cls=SymmetricRunner,
+            )
 
     _hurdles()
 
@@ -1128,6 +1148,26 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
             rl_cfg=rl,
             runner_cls=SymmetricRunner,
         )
+        if body == "tong":
+            # Power retry (2026-12-22): tt_v1 stalled at level 0.1585; start higher and push forward speed
+            cfg_p = add_terrain_scan(base())
+            cfg_p.scene.num_envs = 4096
+            cfg_p.commands["terrain"].level_start = 0.15
+            cfg_p.commands["terrain"].level_init = 0.20
+            cfg_p.commands["terrain"].level_max = 0.30
+            cfg_p.commands["terrain"].top_fraction = (0.8, 1.0)
+            cfg_p.rewards["track_lin"].weight = 5.0
+            if "track_lin_coarse" in cfg_p.rewards:
+                cfg_p.rewards["track_lin_coarse"].weight = 2.0
+            rl_p = matt_ppo_cfg("tong_terrain", max_iterations=600)
+            rl_p.algorithm.entropy_coef, rl_p.save_interval = 0.001, 50
+            register_mjlab_task(
+                task_id="PoOlympic-Tong-Terrain-Power",
+                env_cfg=cfg_p,
+                play_env_cfg=add_terrain_scan(base(play=True), play=True),
+                rl_cfg=rl_p,
+                runner_cls=SymmetricRunner,
+            )
 
     _terrain()
 

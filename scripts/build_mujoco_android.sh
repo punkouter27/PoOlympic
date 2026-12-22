@@ -13,7 +13,7 @@ set -euo pipefail
 VERSION=3.11.0
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${1:-$REPO/../mujoco-android}"
-UNITY="C:/Program Files/Unity/Hub/Editor/6000.6.9f1/Editor/Data/PlaybackEngines/AndroidPlayer"
+UNITY="C:/Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/AndroidPlayer"
 NDK="$UNITY/NDK"
 BIN="$NDK/toolchains/llvm/prebuilt/windows-x86_64/bin"
 mkdir -p "$WORK" && cd "$WORK"

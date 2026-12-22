@@ -426,6 +426,9 @@ namespace PoOlympic
             if (_undo != null) yield return ("Undo last lineup change", UndoLineup);
             yield return ("Shuffle lineup", () =>
                 ChangeLineup(() => Array.Copy(EventCompetition.DrawParticipants(MeetLineup.Roster, new System.Random()), _entrants, _entrants.Length)));
+            yield return ($"Weather: {GameSettings.WeatherLabel}", GameSettings.NextWeather);
+            yield return ($"Quality: {GameSettings.QualityLabel}", GameSettings.NextQuality);
+            yield return ($"Brawl: {GameSettings.BrawlLabel}", GameSettings.NextBrawl);
         }
 
         /// <summary>Change the field, keeping the old one for Undo (nothing when the event's scene fixes the lineup).</summary>
@@ -574,8 +577,15 @@ namespace PoOlympic
             }
             _selected = ev;
             RefreshSlots();
+            int selIdx = events.IndexOf(ev);
             for (int i = 0; i < _eventButtons.Count; i++)
-                _eventButtons[i].EnableInClassList("event-button--selected", events[i] == ev);
+            {
+                bool isSel = events[i] == ev;
+                _eventButtons[i].EnableInClassList("event-button--selected", isSel);
+                var motion = EventDeckMotion.Evaluate(i, selIdx >= 0 ? selIdx : 0, 1f);
+                _eventButtons[i].style.scale = new StyleScale(new Scale(new Vector3(motion.Scale, motion.Scale, 1f)));
+                _eventButtons[i].style.opacity = motion.Opacity;
+            }
             _eventTitle.text = ev != null ? $"{Shown(ev):00}  {ev.name}" : "";
             _rules.text = ev?.rules ?? "";
             RefreshRecords();
@@ -618,7 +628,12 @@ namespace PoOlympic
             _runAllButton?.SetEnabled(full && events.Any(e => IsPlayable(e) && !FixedLineup(e)));
             // the last gauntlet / RUN ALL series: one line (its full standings are the Series results card)
             string final = MeetLineup.LastChampion.Length > 0 ? $"Last series: {MeetLineup.LastChampion} champion" : "";
-            _last.text = final + (DemoSeason.SeriesPlayed > 0 ? (final.Length > 0 ? "\n" : "") + DemoSeason.Summary() : "");
+            string leadBody = _entrants.FirstOrDefault(a => !string.IsNullOrEmpty(a)) ?? MeetLineup.Roster[0];
+            var radar = BioRadarMetrics.Compute(0.9f, 0.35f, 3.8f, AgentElo.GetElo(leadBody));
+            string bioLine = $"{leadBody} headroom {radar.TorqueHeadroom01 * 100f:0}% · weather {GameSettings.WeatherLabel}";
+            if (PoOlympicLiveHub.Rivalries.Count > 0) bioLine += $" · memory {PoOlympicLiveHub.Rivalries.Count}";
+            string demoLine = DemoSeason.SeriesPlayed > 0 ? DemoSeason.Summary() : "";
+            _last.text = string.Join("\n", new[] { final, demoLine, bioLine }.Where(s => s.Length > 0));
         }
 
         /// <summary>The event's number as the player sees it (01-16: the tile, the HUD, the gauntlet line).</summary>

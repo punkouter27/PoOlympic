@@ -36,6 +36,9 @@ namespace PoOlympic
         /// root position relative to the lane origin, the heading and the current command; returns the new command.
         /// Same tick as the Python event loops, so event commands stay tick-exact. Runs after laneKeeping.</summary>
         public Func<double, double, double, Vector3, Vector3> steer;
+        /// <summary>Optional dynamic walkable surface height callback (world MuJoCo x, y -> z) for moving platforms
+        /// such as the Event 10 Seesaw Bridge plank.</summary>
+        [NonSerialized] public Func<double, double, double> dynamicSurfaceHeight;
 
         [Header("Stance skills (contract v4 brains only)")]
         [Tooltip("Stance-skill command (body units) appended to the observation of a contract v4 brain; ignored by v3 brains.")]
@@ -57,8 +60,8 @@ namespace PoOlympic
         [NonSerialized] public bool lieStill;
 
         [Header("Lane (meet scenes; solo = no prefix, origin 0, cube slots 0..3)")]
-        [Tooltip("MuJoCo world x/y of this lane's origin: root position = contract default + origin.")]
-        public double laneOriginX, laneOriginY;
+        [Tooltip("MuJoCo world x/y/z of this lane's origin: root position = contract default + origin.")]
+        public double laneOriginX, laneOriginY, laneOriginZ;
         [Tooltip("Initial heading yaw (deg) about world +Z applied on ResetToDefault (0 = default +X).")]
         public double startYawDeg;
         [Tooltip("Pool cube slots this lane owns: a lane-local script's cube<i> is cube<cubeSlots[i]> in the scene.")]
@@ -279,6 +282,7 @@ namespace PoOlympic
             Binding = new AthleteBinding(m, Contract, athletePrefix);
             _jointIndex = AthleteBinding.NameIndex(m, (int)MujocoLib.mjtObj.mjOBJ_JOINT, (int)m->njnt);
             ResetToDefault(m, d);
+            CacheWalkableSurfaces(m, d);
 
             int n = Contract.num_actions;
             _obs = new float[Contract.ObsDimFor(BrainVersion)];
@@ -356,6 +360,43 @@ namespace PoOlympic
         }
 
         double[] _terrainCx, _terrainCy, _terrainHx, _terrainHy, _terrainTop;
+        double[] _walkCx, _walkCy, _walkHx, _walkHy, _walkTop;
+
+        void CacheWalkableSurfaces(MujocoLib.mjModel_* m, MujocoLib.mjData_* d)
+        {
+            var cx = new List<double>();
+            var cy = new List<double>();
+            var hx = new List<double>();
+            var hy = new List<double>();
+            var top = new List<double>();
+            for (int g = 0; g < (int)m->ngeom; g++)
+            {
+                if (m->geom_type[g] != (int)MujocoLib.mjtGeom.mjGEOM_BOX) continue;
+                string gname = ModelFingerprint.Name(m, (int)MujocoLib.mjtObj.mjOBJ_GEOM, g);
+                if (!Contract.IsTerrainGeomName(gname) || gname.StartsWith("hurdle_", StringComparison.Ordinal)) continue;
+                cx.Add(d->geom_xpos[3 * g]);
+                cy.Add(d->geom_xpos[3 * g + 1]);
+                hx.Add(m->geom_size[3 * g]);
+                hy.Add(m->geom_size[3 * g + 1]);
+                top.Add(d->geom_xpos[3 * g + 2] + m->geom_size[3 * g + 2]);
+            }
+            _walkCx = cx.ToArray();
+            _walkCy = cy.ToArray();
+            _walkHx = hx.ToArray();
+            _walkHy = hy.ToArray();
+            _walkTop = top.ToArray();
+        }
+
+        public double SurfaceHeightAt(double x, double y)
+        {
+            if (dynamicSurfaceHeight != null) return dynamicSurfaceHeight(x, y);
+            if (_walkTop == null || _walkTop.Length == 0) return 0.0;
+            double z = 0.0;
+            for (int i = 0; i < _walkTop.Length; i++)
+                if (Math.Abs(x - _walkCx[i]) <= _walkHx[i] && Math.Abs(y - _walkCy[i]) <= _walkHy[i] && _walkTop[i] > z)
+                    z = _walkTop[i];
+            return z;
+        }
 
         /// <summary>Contract v7 brains (Events 15/16/17/21): static terrain box geoms matching Contract.TerrainPrefixes,
         /// read once after init mj_forward. Mirrors Training/poolympic/contract.py terrain_boxes_from_model.</summary>
@@ -399,7 +440,7 @@ namespace PoOlympic
                 int qa = m->jnt_qposadr[j];
                 bool free = m->jnt_type[j] == 0;
                 for (int i = 0; i < jq.qpos.Length; i++)
-                    d->qpos[qa + i] = jq.qpos[i] + (free && i == 0 ? laneOriginX : free && i == 1 ? laneOriginY : 0.0);
+                    d->qpos[qa + i] = jq.qpos[i] + (free && i == 0 ? laneOriginX : free && i == 1 ? laneOriginY : free && i == 2 ? laneOriginZ : 0.0);
             }
             if (Math.Abs(startYawDeg) > 1e-6)
             {
@@ -489,9 +530,13 @@ namespace PoOlympic
         }
 
         /// <summary>Back on its feet right now (hold it for <see cref="UpHoldSeconds"/> before racing on).</summary>
-        public bool Upright(MujocoLib.mjData_* d) =>
-            PelvisHeight(d) > UpZ * Contract.FallPelvisZ &&
-            Math.Acos(Math.Clamp(d->xmat[9 * _torso + 8], -1.0, 1.0)) * 180.0 / Math.PI < UpTiltDeg;
+        public bool Upright(MujocoLib.mjData_* d)
+        {
+            int ra = Binding.RootQposAdr;
+            double relZ = d->qpos[ra + 2] - SurfaceHeightAt(d->qpos[ra], d->qpos[ra + 1]);
+            return relZ > UpZ * Contract.FallPelvisZ &&
+                   Math.Acos(Math.Clamp(d->xmat[9 * _torso + 8], -1.0, 1.0)) * 180.0 / Math.PI < UpTiltDeg;
+        }
 
         public double PelvisHeight(MujocoLib.mjData_* d) => d->qpos[Binding.RootQposAdr + 2];
 
@@ -570,6 +615,12 @@ namespace PoOlympic
             _phase = Contract.AdvancePhase(_phase, bodyCommand, _skill != null ? skill.marchHz : 0.0);
             ObservationBuilder.Build(Contract, Binding, d->qpos, d->qvel, bodyCommand, _phase, _lastAction, _obs, _skill,
                                      _skill != null ? 0 : _obs.Length - Contract.obs_dim);
+            if ((dynamicSurfaceHeight != null || (_walkTop != null && _walkTop.Length > 0)) && BrainVersion != Contract.TerrainVersion)
+            {
+                int ra = Binding.RootQposAdr;
+                double surfZ = SurfaceHeightAt(d->qpos[ra], d->qpos[ra + 1]);
+                if (dynamicSurfaceHeight != null || surfZ > 0.0) _obs[9] = (float)(d->qpos[ra + 2] - surfZ);
+            }
             if (BrainVersion == 5 && BioLimits != null && _obs.Length >= Contract.obs_dim + BioLimitsRunner.GroupCount)
                 for (int g = 0; g < BioLimitsRunner.GroupCount; g++)
                     _obs[Contract.obs_dim + g] = (float)BioLimits.Levels[g];

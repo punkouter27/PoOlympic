@@ -61,7 +61,7 @@ namespace PoOlympic.Tests
             var retained = new[] { 1, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 27 };
             Assert.AreEqual(EventScenes.CatalogEventCount, events.Length);
             CollectionAssert.AreEqual(retained, events.Select(e => e.number).ToArray());
-            Assert.AreEqual("Crab Shuffle Relay", events.Single(e => e.number == 10).name);
+            Assert.AreEqual("The Seesaw Bridge", events.Single(e => e.number == 10).name);
 
             var playable = new[] { 1, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 27 };
             CollectionAssert.AreEqual(playable, EventScenes.EventScenePaths.Keys.OrderBy(n => n).ToArray());

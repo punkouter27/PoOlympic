@@ -98,6 +98,56 @@ namespace PoOlympic
                 if ((x.Body1 != null && !x.Body1.gameObject.activeInHierarchy) || (x.Body2 != null && !x.Body2.gameObject.activeInHierarchy))
                     x.gameObject.SetActive(false);
 
+            // Belt-and-suspenders: heal any missing/broken BoneBinder (prevents frozen T-pose after GLB re-exports)
+            // and tighten athlete-to-athlete MuJoCo contact stiffness & clothing clearance (skip feet/toes to match RL training).
+            foreach (var e in entries.Where(x => x.lane < used && x.body == Kept[x.lane]))
+            {
+                if (e.runner != null && physicsRoot != null)
+                {
+                    var binder = e.runner.GetComponentInChildren<BoneBinder>(true);
+                    bool broken = binder == null || binder.bindings == null || binder.bindings.Count < 12
+                                  || binder.bindings.Any(b => b == null || b.bone == null || b.body == null)
+                                  || binder.bindings.Any(b => b.offsetPos.magnitude > 0.05f);
+                    if (broken)
+                    {
+                        var smr = e.runner.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                        Transform visRoot = binder != null ? binder.transform
+                                          : smr != null && smr.transform.parent != null ? smr.transform.parent
+                                          : e.runner.transform.childCount > 0 ? e.runner.transform.GetChild(0)
+                                          : e.runner.transform;
+                        visRoot.localScale = Vector3.one;
+                        visRoot.SetPositionAndRotation(new Vector3((float)e.runner.laneOriginX, 0f, (float)e.runner.laneOriginY), Quaternion.Euler(0f, 90f, 0f));
+                        var pelvisBody = e.pelvis != null ? e.pelvis.GetComponent<MjBody>() : null;
+                        var hipsBone = visRoot.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Hips");
+                        if (pelvisBody != null && hipsBone != null)
+                            visRoot.position += Vector3.up * (pelvisBody.transform.position.y - hipsBone.position.y);
+                        binder ??= visRoot.gameObject.AddComponent<BoneBinder>();
+                        binder.Capture(physicsRoot.transform, e.runner.athletePrefix);
+                        Debug.Log($"[LaneLineup] Self-healed BoneBinder for {e.runner.name} ({binder.bindings.Count} bones)");
+                    }
+                }
+                if (e.pelvis != null)
+                {
+                    foreach (var g in e.pelvis.GetComponentsInChildren<MjGeom>(true))
+                    {
+                        string gn = g.gameObject.name;
+                        if (gn.IndexOf("foot", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            gn.IndexOf("toe", StringComparison.OrdinalIgnoreCase) >= 0)
+                            continue;
+                        bool core = gn.IndexOf("pelvis", StringComparison.OrdinalIgnoreCase) >= 0
+                                 || gn.IndexOf("torso", StringComparison.OrdinalIgnoreCase) >= 0
+                                 || gn.IndexOf("chest", StringComparison.OrdinalIgnoreCase) >= 0
+                                 || gn.IndexOf("head", StringComparison.OrdinalIgnoreCase) >= 0;
+                        g.Settings.Solver.SolRef.TimeConst = 0.01f;
+                        g.Settings.Solver.SolRef.DampRatio = 1.0f;
+                        g.Settings.Solver.SolImp.DMin = 0.95f;
+                        g.Settings.Solver.SolImp.DMax = 0.99f;
+                        g.Settings.Solver.SolImp.Width = 0.001f;
+                        g.Settings.Solver.Margin = Mathf.Max(g.Settings.Solver.Margin, core ? 0.018f : 0.012f);
+                    }
+                }
+            }
+
             foreach (var ev in FindObjectsByType<MonoBehaviour>().OfType<ILaneRoster>())
                 ev.DropInactiveLanes();
 

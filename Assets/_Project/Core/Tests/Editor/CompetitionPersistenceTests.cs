@@ -247,7 +247,7 @@ namespace PoOlympic.Tests
                 var field = new[] { "KIM", "MATT", "ZOMBIE", "GRANDMA", "KIM", "MATT", "ZOMBIE", "GRANDMA" };
                 AgentElo.RecordEvent(field, new[] { 10, 8, 6, 5, 4, 3, 2, 1 }, 11, "Event_SlalomSprint");
                 AgentElo.RecordEvent(field, new[] { 10, 8, 6, 5, 4, 3, 2, 1 }, 11, "Event_SlalomSprint");
-                AgentElo.RecordEvent(field, new[] { 1, 10, 6, 5, 4, 3, 2, 8 }, 12, "Event_360Turntable");
+                AgentElo.RecordEvent(field, new[] { 1, 10, 6, 5, 4, 3, 2, 8 }, 12, "Event_SumoRingOut");
 
                 var history = AgentElo.History();
                 Assert.AreEqual(3, history.Count);

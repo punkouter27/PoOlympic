@@ -84,7 +84,7 @@ while ($true) {
         $before = RunDir $exp $name
         $rundir = $null; $ended = 'launcher stopped (queue script ended before training)'
         try {
-            $argv = @('run', 'train', $task, '--log-root', 'runs') + $resume + @('--agent.run-name', $name, '--agent.max-iterations', "$todo")
+            $argv = @('run', '--no-sync', 'train', $task, '--log-root', 'runs') + $resume + @('--agent.run-name', $name, '--agent.max-iterations', "$todo")
             $train = Start-Process $uv -ArgumentList $argv -WindowStyle Hidden -PassThru `
                 -RedirectStandardOutput "runs\$name$suffix.log" -RedirectStandardError "runs\$name$suffix.err.log"
             for ($i = 0; $i -lt 120 -and -not $rundir -and -not $train.HasExited; $i++) {
@@ -93,7 +93,7 @@ while ($true) {
                 # gates at or below the resume point were already run in the first part
                 $w = [regex]::Replace($watch, '--its\s+(\S+)', { param($m) '--its ' + (($m.Groups[1].Value.Split(',') | Where-Object { [int]$_ -gt $from }) -join ',') })
                 if ($w -notmatch '--its\s*($|--)') {
-                    $wargv = @('run', 'python', 'tools/watch_gate.py', $rundir, $name) + ($w -split '\s+' | Where-Object { $_ })
+                    $wargv = @('run', '--no-sync', 'python', 'tools/watch_gate.py', $rundir, $name) + ($w -split '\s+' | Where-Object { $_ })
                     $watcher = Start-Process $uv -ArgumentList $wargv -WindowStyle Hidden -PassThru `
                         -RedirectStandardOutput "runs\${name}${suffix}_watch.log" -RedirectStandardError "runs\${name}${suffix}_watch.err.log"
                 }

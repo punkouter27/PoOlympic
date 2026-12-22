@@ -130,8 +130,8 @@ namespace PoOlympic.Tests
 
         static List<MainMenuController.MenuEvent> MenuEvents() => new[]
         {
-            (1, "The Iron Pedestal"), (5, "The Gust Gauntlet"), (8, "30m All Fours"), (9, "The Inverted Sprint"),
-            (10, "Crab Shuffle Relay"), (11, "Slalom Sprint"), (12, "The 360 Turntable"), (13, "Steeplechase Jog"),
+            (1, "The Iron Pedestal"), (5, "The Hourglass Chokepoint"), (8, "30m All Fours"), (9, "The Inverted Sprint"),
+            (10, "The Seesaw Bridge"), (11, "Slalom Sprint"), (12, "Sumo Ring-Out"), (13, "Steeplechase Jog"),
             (19, "Terminal Velocity Sprint"), (22, "Emergency Brake"), (23, "The Trench Crawl"),
         }.Select(e => new MainMenuController.MenuEvent
         {

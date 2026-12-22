@@ -57,7 +57,10 @@ namespace PoOlympic
         public Vector2 lineRange = new(0.40f, 0.56f);
         public float lookahead = 0.8f, yGain = 1f, headingGain = 2f, maxLateralAccel = 4f;
         public float missPenalty = 2f, clipPenalty = 0.5f;
-        public float maxSeconds = 30f;
+        public const float HardMaxLiveSeconds = 27.5f;
+        public float finishGraceSeconds = 7.5f;
+        public float EffectiveMaxSeconds => Mathf.Min(maxSeconds, HardMaxLiveSeconds);
+        public float maxSeconds = 27.5f;
         public float countdownSeconds = 3f, resultHoldSeconds = 6f;
         [Header("Race tactics (= slalom.py tactician / brawler)")]
         [Tooltip("A racer eases off and tightens its line when a neighbour is just ahead and close (when aggressive is false).")]
@@ -79,6 +82,7 @@ namespace PoOlympic
 
         System.Random _rng;
         int _liveStartTick, _prevTick;
+        float _firstFinishAt = -1f;
         bool _traitsPending = true, _bound;
 
         void Start() => BeginAttempt(first: true);
@@ -135,9 +139,10 @@ namespace PoOlympic
                 double dy = Math.Abs(d->qpos[ra + 1] - yw);
                 if (aggressive)
                 {
-                    // brawl range × CrowdContact.Aggression (2026-12-13): rivals further away still draw the swing in
+                    // brawl range × CrowdContact.Aggression + shared hero-gate convergence (#8, #15)
                     if (Math.Abs(dx) >= yieldX * CrowdContact.Aggression || dy >= yieldGap * CrowdContact.Aggression) continue;
                     (vx, a) = Brawl(a, speed);
+                    a += CrowdContact.CenterBonusGatePull(x, yw, 10.0) * 0.4;
                     break;
                 }
                 bool ahead = dx > levelX || (Math.Abs(dx) <= levelX && j < i);
@@ -168,6 +173,7 @@ namespace PoOlympic
             }
             Current = Phase.Ready;
             PhaseTime = LiveTime = 0;
+            _firstFinishAt = -1f;
             _traitsPending = true;
         }
 
@@ -263,9 +269,10 @@ namespace PoOlympic
                             if ((CourseSide(r.lane) * r.y > 0) != (r.nextPole % 2 == 0)) r.misses++;
                             r.nextPole++;
                         }
-                        if (r.x >= distance) { r.status = "FINISHED"; r.finishS = LiveTime; Stand(r); }
+                        if (r.x >= distance) { r.status = "FINISHED"; r.finishS = LiveTime; if (_firstFinishAt < 0f) _firstFinishAt = LiveTime; Stand(r); }
                     }
-                    if (racers.All(r => !r.Racing) || LiveTime >= maxSeconds) Finish();
+                    bool graceDone = _firstFinishAt >= 0f && LiveTime - _firstFinishAt >= finishGraceSeconds;
+                    if (racers.All(r => !r.Racing) || LiveTime >= EffectiveMaxSeconds || graceDone) Finish();
                     break;
                 case Phase.Result:
                     if (autoRestart && PhaseTime >= resultHoldSeconds) Restart();
