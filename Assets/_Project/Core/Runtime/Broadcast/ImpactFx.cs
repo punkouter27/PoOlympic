@@ -79,10 +79,33 @@ namespace PoOlympic
         IBroadcastBoard _board;
         bool _boardSearched;
         readonly Dictionary<PolicyRunner, float> _lastPuff = new();
+        static readonly int RippleTexId = Shader.PropertyToID("_PoRippleTex");
+        static readonly int HeatHazeId = Shader.PropertyToID("_PoHeatHaze");
+        Texture2D _rippleTex;
+        Color32[] _ripplePixels;
+        readonly float[] _torqueBuf = new float[28];
+        readonly float[] _rimBuf = new float[28];
 
         void OnEnable()
         {
             AthleteTelemetry.Impact += OnImpact;
+            if (Application.isPlaying && GameSettings.Quality == QualityTier.High) UpgradeDustShader();
+        }
+
+        void UpgradeDustShader()
+        {
+            var shader = Shader.Find("PoOlympic/URP/VolumetricSmoke");
+            if (shader == null) return;
+            var mat = new Material(shader) { name = "VolumetricSmoke_Runtime" };
+            void ApplyPool(ParticleSystem[] pool)
+            {
+                if (pool == null) return;
+                for (int i = 0; i < pool.Length; i++)
+                    if (pool[i] != null && pool[i].TryGetComponent<ParticleSystemRenderer>(out var pr))
+                        pr.sharedMaterial = mat;
+            }
+            ApplyPool(footDust);
+            ApplyPool(slamDust);
         }
 
         void OnDisable()
@@ -96,12 +119,16 @@ namespace PoOlympic
             switch (e.kind)
             {
                 case ImpactEvent.Kind.FootStrike:
+                    PoOlympicLiveHub.Fluid.InjectFootImpulse(Mathf.Repeat(e.position.x * 0.1f, 1f), Mathf.Repeat(e.position.z * 0.1f, 1f), e.forceN);
+                    PoOlympicLiveHub.Sand.StampFoot(Mathf.Repeat(e.position.x * 0.1f, 1f), Mathf.Repeat(e.position.z * 0.1f, 1f), e.forceN);
                     if (e.speedMps < footDustMinSpeed || footDust == null || footDust.Length == 0) return;
                     if (_lastPuff.TryGetValue(e.runner, out var t) && Time.time - t < 0.2f) return;
                     _lastPuff[e.runner] = Time.time;
                     Burst(footDust, ref _dust, e.position + Vector3.up * 0.02f, Mathf.Clamp01((e.speedMps - footDustMinSpeed) / 3f), e.surface, true);
                     break;
                 case ImpactEvent.Kind.BodySlam:
+                    PoOlympicLiveHub.Smoke.EmitBurst(e.position + Vector3.up * 0.05f, 8);
+                    PoOlympicLiveHub.Fluid.InjectFootImpulse(Mathf.Repeat(e.position.x * 0.1f, 1f), Mathf.Repeat(e.position.z * 0.1f, 1f), e.forceN * 1.4f);
                     float need = slamMinWeights * (e.runner != null && e.runner.crawlSteering ? crawlerSlamFactor : 1f);
                     if (e.weightRatio < need) return;
                     float s = Mathf.Clamp01((e.weightRatio - need) / (bigSlamWeights * 2f));
@@ -238,12 +265,46 @@ namespace PoOlympic
         {
             SlideMarks();
             FadeDecals();
+            StepLiveVfxBuffers();
             // real time: the flash runs through a hit-stop
             _pulse = Mathf.Max(0f, _pulse - Time.unscaledDeltaTime / Mathf.Max(0.02f, pulseSeconds));
             if (pulseVolume != null) pulseVolume.weight = GameSettings.FocusBlur ? Mathf.Clamp01(_pulse) : 0f;
             if (!_stopping || Time.realtimeSinceStartup < _stopUntil) return;
             Time.timeScale = SimSpeedController.EffectiveScale;       // the viewing speed chosen meanwhile, not the one before the stop
             _stopping = false;
+        }
+
+        void StepLiveVfxBuffers()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            float windX = GameSettings.Weather == WeatherPreset.Rain ? 4.5f : GameSettings.Weather == WeatherPreset.Overcast ? 2.2f : 0.8f;
+            PoOlympicLiveHub.Fluid.Step(dt);
+            PoOlympicLiveHub.Smoke.Step(dt, Vector3.right * windX);
+
+            if (_rippleTex == null && Application.isPlaying)
+            {
+                _rippleTex = new Texture2D(FluidAdvectionSurface.GridSize, FluidAdvectionSurface.GridSize, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                _ripplePixels = new Color32[FluidAdvectionSurface.GridSize * FluidAdvectionSurface.GridSize];
+            }
+            if (_rippleTex != null)
+            {
+                PoOlympicLiveHub.Fluid.WriteToPixels(_ripplePixels);
+                _rippleTex.SetPixels32(_ripplePixels);
+                _rippleTex.Apply(false);
+                Shader.SetGlobalTexture(RippleTexId, _rippleTex);
+            }
+
+            int idx = 0;
+            for (int i = 0; i < AthleteTelemetry.All.Count && idx < _torqueBuf.Length; i++)
+            {
+                var tel = AthleteTelemetry.All[i];
+                if (tel != null && tel.Ready) _torqueBuf[idx++] = tel.Effort;
+            }
+            for (int i = idx; i < _torqueBuf.Length; i++) _torqueBuf[i] = 0f;
+            TorqueHeatRimPacker.Pack(_torqueBuf, _rimBuf, out float haze);
+            PoOlympicLiveHub.LatestHeatHaze01 = haze;
+            Shader.SetGlobalFloat(HeatHazeId, haze);
         }
     }
 

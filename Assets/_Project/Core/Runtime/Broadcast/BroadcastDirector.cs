@@ -5,6 +5,7 @@ using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 
 namespace PoOlympic
 {
@@ -230,13 +231,16 @@ namespace PoOlympic
             if (tension == null) tension = FindAnyObjectByType<TensionMeter>();
             ApplyCalm();
             InitLook();
+            ApplyQualityOptics();
             GameSettings.Changed += ApplyShake;
+            GameSettings.Changed += ApplyQualityOptics;
             AthleteTelemetry.Impact += OnImpact;
         }
 
         void OnDestroy()
         {
             GameSettings.Changed -= ApplyShake;
+            GameSettings.Changed -= ApplyQualityOptics;
             AthleteTelemetry.Impact -= OnImpact;
         }
 
@@ -260,6 +264,8 @@ namespace PoOlympic
         Volume _volume;
         DepthOfField _dof;
         Bloom _bloom;
+        MotionBlur _motionBlur;
+        ColorAdjustments _colorAdj;
         float _bloomBase, _pulse, _zoom, _closeFov, _hotFov, _flare, _spotAngle;
         Vector3 _flareAt;
 
@@ -277,6 +283,40 @@ namespace PoOlympic
             _dof.highQualitySampling.Override(false);
             _dof.active = false;
             if (p.TryGet(out _bloom)) _bloomBase = _bloom.intensity.value;
+            if (!p.TryGet(out _motionBlur)) _motionBlur = p.Add<MotionBlur>(false);
+            _motionBlur.intensity.Override(0.22f);
+            _motionBlur.clamp.Override(0.04f);
+            _motionBlur.quality.Override(MotionBlurQuality.Medium);
+            _motionBlur.active = false;
+            if (!p.TryGet(out _colorAdj)) _colorAdj = p.Add<ColorAdjustments>(false);
+        }
+
+        /// <summary>Applies TAA+CAS, telephoto Bokeh DoF, motion blur & grading per QualityTier / Weather (GFX realism #16-#19).</summary>
+        void ApplyQualityOptics()
+        {
+            bool desktop = !Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer;
+            var camData = GetComponent<Camera>()?.GetUniversalAdditionalCameraData();
+            if (camData != null)
+            {
+                if (desktop && GameSettings.Quality >= QualityTier.UrpBalanced)
+                {
+                    camData.antialiasing = AntialiasingMode.TemporalAntiAliasing;
+                    camData.antialiasingQuality = AntialiasingQuality.High;
+                    camData.taaSettings.contrastAdaptiveSharpening = 0.25f;
+                }
+                else
+                {
+                    camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                }
+            }
+            if (_motionBlur != null)
+                _motionBlur.active = desktop && GameSettings.Quality == QualityTier.High && GameSettings.CameraFx;
+            if (_colorAdj != null)
+            {
+                _colorAdj.colorFilter.Override(GameSettings.Weather == WeatherPreset.GoldenHour ? new Color(1f, 0.96f, 0.90f)
+                                              : GameSettings.Weather == WeatherPreset.Rain ? new Color(0.92f, 0.95f, 1f)
+                                              : Color.white);
+            }
         }
 
         /// <summary>A short glow (BroadcastHud: new world record), with the follow spot flashing.</summary>
@@ -300,9 +340,21 @@ namespace PoOlympic
                 if (_dof.active)
                 {
                     float d = Vector3.Distance(transform.position, target.position);
-                    _dof.gaussianStart.Override(d + focusNear);
-                    _dof.gaussianEnd.Override(d + focusFar);
-                    _dof.gaussianMaxRadius.Override(focusRadius);
+                    bool tightShot = Current == Shot.Hot || Current == Shot.Winner;
+                    bool bokeh = tightShot && !Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer && GameSettings.Quality == QualityTier.High;
+                    _dof.mode.Override(bokeh ? DepthOfFieldMode.Bokeh : DepthOfFieldMode.Gaussian);
+                    if (bokeh)
+                    {
+                        _dof.focusDistance.Override(Mathf.Max(0.5f, d));
+                        _dof.focalLength.Override(65f);
+                        _dof.aperture.Override(4.2f);
+                    }
+                    else
+                    {
+                        _dof.gaussianStart.Override(d + (tightShot ? focusNear : focusNear * 2.5f));
+                        _dof.gaussianEnd.Override(d + (tightShot ? focusFar : focusFar * 2.5f));
+                        _dof.gaussianMaxRadius.Override(tightShot ? focusRadius : Mathf.Min(focusRadius, 0.35f));
+                    }
                 }
             }
             if (_bloom != null) _bloom.intensity.Override(_bloomBase * (1f + (cinematic ? 2.5f * _pulse : 0f)));
@@ -411,6 +463,8 @@ namespace PoOlympic
             // result blend (calm camera)
             bool snap = !_init || (_snap && b.BoardState == BoardPhase.Ready);
             focusProxy.position = _focusGlide.Step(focus, snap, this);
+            if (b.BoardState == BoardPhase.Live)
+                PoOlympicLiveHub.LatestLookahead = LookaheadTrajectoryPlanner.Plan(SceneManager.GetActiveScene().name, focusProxy.position, 0f, 6);
             if (snap) foreach (var c in new[] { wide, headOn, high, hot, winner, leaderClose }) if (c != null) c.PreviousStateIsValid = false;
             _snap = false;
             _init = true;

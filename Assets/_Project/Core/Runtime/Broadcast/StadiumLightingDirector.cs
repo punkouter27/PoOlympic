@@ -175,6 +175,12 @@ namespace PoOlympic
                 atmosphere.indoorEquator = _curEq;
                 atmosphere.indoorGround = _curGround;
                 atmosphere.ambientIntensity = _curAmbient;
+                if (GameSettings.Weather == WeatherPreset.GoldenHour)
+                {
+                    // Warm golden sky fill & crimson track bounce during low-angle sun (GFX realism #5, #6)
+                    _curSky = Color.Lerp(_curSky, new Color(0.95f, 0.72f, 0.48f), dt * moodBlendSpeed);
+                    _curGround = Color.Lerp(_curGround, new Color(0.42f, 0.20f, 0.16f), dt * moodBlendSpeed);
+                }
                 if (atmosphere.indoor)   // outdoors the ambient comes from the skybox: only its intensity follows the mood
                 {
                     RenderSettings.ambientSkyColor = _curSky * _curAmbient;

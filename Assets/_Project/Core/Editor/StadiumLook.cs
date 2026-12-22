@@ -23,7 +23,51 @@ namespace PoOlympic.Editor
     {
         const string ProfilePath = "Assets/_Project/Data/Settings/StadiumLook_Volume.asset";
         const string SkyPath = "Assets/_Project/Environments/Materials/Sky_Stadium.mat";
+        public const string HdriPath = "Assets/_Project/Environments/Textures/Sky_Stadium_HDRI.exr";
         const string PrefabPath = "Assets/_Project/Environments/Prefabs/StadiumAtmosphere.prefab";
+
+        [MenuItem("PoOlympic/Stadium/Apply HDRI Skybox")]
+        public static string ApplyHdriSkybox()
+        {
+            var imp = AssetImporter.GetAtPath(HdriPath) as TextureImporter;
+            if (imp == null)
+            {
+                AssetDatabase.ImportAsset(HdriPath, ImportAssetOptions.ForceSynchronousImport);
+                imp = AssetImporter.GetAtPath(HdriPath) as TextureImporter;
+            }
+            if (imp == null) throw new FileNotFoundException("HDRI skybox not found", HdriPath);
+            imp.textureShape = TextureImporterShape.Texture2D;
+            imp.sRGBTexture = false;
+            imp.mipmapEnabled = false;
+            imp.wrapModeU = TextureWrapMode.Repeat;
+            imp.wrapModeV = TextureWrapMode.Clamp;
+            imp.maxTextureSize = 2048;
+            imp.SaveAndReimport();
+
+            var hdri = AssetDatabase.LoadAssetAtPath<Texture2D>(HdriPath);
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(SkyPath);
+            var pano = Shader.Find("Skybox/Panoramic") ?? throw new InvalidOperationException("Skybox/Panoramic shader missing");
+            if (mat == null)
+            {
+                mat = new Material(pano) { name = "Sky_Stadium" };
+                AssetDatabase.CreateAsset(mat, SkyPath);
+            }
+            else if (mat.shader != pano)
+            {
+                mat.shader = pano;
+            }
+            mat.SetTexture("_MainTex", hdri);
+            mat.SetFloat("_Mapping", 1f);
+            mat.SetFloat("_ImageType", 0f);
+            mat.SetFloat("_Exposure", 1.12f);
+            mat.SetColor("_Tint", new Color(0.52f, 0.54f, 0.58f, 1f));
+            mat.SetFloat("_Rotation", 0f);
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssets();
+            string msg = $"applied HDRI skybox {HdriPath} -> {SkyPath}";
+            Debug.Log("[StadiumLook] " + msg);
+            return msg;
+        }
 
         [MenuItem("PoOlympic/Stadium/Rebuild Stadium Look assets")]
         public static void RebuildAssets()
@@ -85,7 +129,16 @@ namespace PoOlympic.Editor
                 {
                     var data = cam.GetUniversalAdditionalCameraData();
                     data.renderPostProcessing = true;
-                    data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                    if (!Application.isMobilePlatform && EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
+                    {
+                        data.antialiasing = AntialiasingMode.TemporalAntiAliasing;
+                        data.antialiasingQuality = AntialiasingQuality.High;
+                        data.taaSettings.contrastAdaptiveSharpening = 0.25f;
+                    }
+                    else
+                    {
+                        data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+                    }
                 }
             StadiumLighting(stadium);
             StadiumShowcase.Dress(stadium, false);        // screens go live when the broadcast layer is installed
@@ -322,9 +375,10 @@ namespace PoOlympic.Editor
             var tm = Add<Tonemapping>(p);
             tm.mode.value = TonemappingMode.Neutral;   // ACES crushed the dark track red to near black
             var bloom = Add<Bloom>(p);
-            bloom.threshold.value = 1.1f;
-            bloom.intensity.value = 0.2f;
-            bloom.scatter.value = 0.55f;
+            bloom.threshold.value = 1.05f;
+            bloom.intensity.value = 0.24f;
+            bloom.scatter.value = 0.62f;
+            bloom.highQualityFiltering.value = true;
             bloom.clamp.value = 8f;                     // no single hot pixel can flood the frame
             var ca = Add<ColorAdjustments>(p);
             ca.postExposure.value = 0f;                 // was +0.35 EV under the indoor rig: daylight needs no lift
@@ -350,6 +404,20 @@ namespace PoOlympic.Editor
         {
             var m = AssetDatabase.LoadAssetAtPath<Material>(SkyPath);
             if (m != null) return m;
+            var hdri = AssetDatabase.LoadAssetAtPath<Texture2D>(HdriPath);
+            var pano = Shader.Find("Skybox/Panoramic");
+            if (hdri != null && pano != null)
+            {
+                m = new Material(pano) { name = "Sky_Stadium" };
+                m.SetTexture("_MainTex", hdri);
+                m.SetFloat("_Mapping", 1f);
+                m.SetFloat("_ImageType", 0f);
+                m.SetFloat("_Exposure", 1.12f);
+                m.SetColor("_Tint", new Color(0.52f, 0.54f, 0.58f, 1f));
+                m.SetFloat("_Rotation", 0f);
+                AssetDatabase.CreateAsset(m, SkyPath);
+                return m;
+            }
             m = new Material(Shader.Find("Skybox/Procedural") ?? throw new InvalidOperationException("Skybox/Procedural shader missing"));
             m.SetFloat("_SunSize", 0.035f);
             m.SetFloat("_SunSizeConvergence", 6f);
