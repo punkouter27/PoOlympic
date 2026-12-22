@@ -400,56 +400,93 @@ namespace PoOlympic.Editor
             return $"{scenePath}: {mode}, {race.runners.Count} runners, {race.distance} m, brain {brainFile}";
         }
 
-        public const string TurntableScene = "Assets/_Project/Scenes/Event_360Turntable.unity";
-        public const string TurntableSource = "Training/assets/scene_turntable8_roster.xml";
-        public const string TurntableLayout = "Training/assets/turntable8_roster_layout.json";
+        public const string SumoScene = "Assets/_Project/Scenes/Event_SumoRingOut.unity";
+        public const string SumoSource = "Training/assets/scene_sumo8_roster.xml";
+        public const string SumoLayout = "Training/assets/sumo8_roster_layout.json";
 
-        /// <summary>Event 12: 8 athletes on the venue's ring of spin spots, 0.75 m apart (scene_turntable8.xml, crowd scene),
-        /// TurntableEvent + HUD.</summary>
-        [MenuItem("PoOlympic/Events/Build Event 12 — 360 Turntable")]
-        public static string BuildTurntable() => BuildTurntable(DefaultRung2Brain);
+        /// <summary>Event 12: 8 athletes on a raised circular dohyo facing inward (scene_sumo8_roster.xml);
+        /// SumoRingOutEvent + BroadcastHud.</summary>
+        [MenuItem("PoOlympic/Events/Build Event 12 — Sumo Ring-Out")]
+        public static string BuildSumoRingOut() => BuildSumoRingOut(DefaultRung2Brain);
 
-        public static string BuildTurntable(string brainFile)
+        public static string BuildSumoRingOut(string brainFile)
         {
-            var meet = BuildMeetScene(TurntableSource, TurntableLayout, 12, AthleteLane, 0f, brainFile);
-            var ev = new GameObject("TurntableEvent").AddComponent<TurntableEvent>();
-            foreach (var (k, r) in meet.Lanes) ev.spinners.Add(new TurntableEvent.Spinner { runner = r, name = LaneLabel($"S{k + 1}", r) });
-            meet.Pool.runner = ev.spinners[0].runner;
+            var meet = BuildMeetScene(SumoSource, SumoLayout, 12, AthleteLane, 0f, brainFile);
+            var stadium = meet.Scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Stadium");
+            if (stadium != null) stadium.transform.position += Vector3.down * 1.00f;
+
+            var ev = new GameObject("SumoRingOutEvent").AddComponent<SumoRingOutEvent>();
+            foreach (var (k, r) in meet.Lanes) ev.wrestlers.Add(new SumoRingOutEvent.Wrestler { runner = r, name = LaneLabel($"L{k + 1}", r) });
+            meet.Pool.runner = ev.wrestlers[0].runner;
+
+            ColorMjGeoms(name => name == "sumo_dohyo", StageMaterial("SumoDohyo", new Color(0.80f, 0.70f, 0.50f), 0.25f));
+            ColorMjGeoms(name => name == "sumo_rim", StageMaterial("SumoRim", new Color(0.74f, 0.22f, 0.16f), 0.40f));
+            ColorMjGeoms(name => name == "sumo_center_ring", StageMaterial("SumoCenter", new Color(0.94f, 0.80f, 0.26f), 0.45f));
 
             var bc = meet.Camera.GetComponent<BroadcastCamera>();
             bc.target = meet.FocusPelvis;
-            bc.focusOffset = new Vector3(-0.69f, 0f, 0.69f); // centre of the ring (spot S4 is the origin)
-            bc.offset = new Vector3(5.2f, 3.6f, -5.2f);      // front three-quarter: the athletes start facing +x
-            AddBroadcast(ev, "THE 360 TURNTABLE", "Event 12", 12, BrainsLabel(brainFile), meet.Camera, BroadcastDirector.Kind.Arena, Vector3.right);
-            HandTunedSave.SaveBuilt(meet.Scene, TurntableScene);
-            return $"{TurntableScene}: {ev.spinners.Count} athletes, {ev.turns} turns at {ev.spinRate} rad/s, brain {brainFile}";
+            bc.focusOffset = new Vector3(1.52f, 0f, -1.52f);
+            bc.offset = new Vector3(0.0f, 6.2f, -9.8f);
+            AddBroadcast(ev, "SUMO RING-OUT", "Event 12", 12, BrainsLabel(brainFile), meet.Camera, BroadcastDirector.Kind.Arena, Vector3.right);
+            if (meet.Camera.TryGetComponent<BroadcastDirector>(out var sDir))
+            {
+                sDir.preferOverhead = true;
+                sDir.orbitSpeed = 0.08f;
+                EditorUtility.SetDirty(sDir);
+            }
+            HandTunedSave.SaveBuilt(meet.Scene, SumoScene);
+            return $"{SumoScene}: {ev.wrestlers.Count} athletes, dohyo r={ev.startRadius}->{ev.minRadius} m, brain {brainFile}";
         }
 
-        public const string CrabScene = "Assets/_Project/Scenes/Event_CrabShuffle.unity";
-        public const string CrabSource = "Training/assets/scene_crab8_roster.xml";
-        public const string CrabLayout = "Training/assets/crab8_roster_layout.json";
+        public const string SeesawScene = "Assets/_Project/Scenes/Event_SeesawBridge.unity";
+        public const string SeesawSource = "Training/assets/scene_seesaw8_roster.xml";
+        public const string SeesawLayout = "Training/assets/seesaw8_roster_layout.json";
 
-        /// <summary>Event 10: 8 athletes turned 90° to the course (they side-step to their right) between the physical
-        /// rails of scene_crab8.xml; CrabShuffleEvent + StandingsHud.</summary>
-        [MenuItem("PoOlympic/Events/Build Event 10 — Crab Shuffle")]
-        public static string BuildCrabShuffle() => BuildCrabShuffle(DefaultRung2Brain);
+        /// <summary>Event 10: 4 athletes start on each end of a narrow 12 m hinged seesaw plank (scene_seesaw8_roster.xml)
+        /// and race across head-on; SeesawBridgeEvent + BroadcastHud.</summary>
+        [MenuItem("PoOlympic/Events/Build Event 10 — The Seesaw Bridge")]
+        public static string BuildSeesawBridge() => BuildSeesawBridge(DefaultRung2Brain);
 
-        public static string BuildCrabShuffle(string brainFile)
+        public static string BuildSeesawBridge(string brainFile)
         {
-            var meet = BuildMeetScene(CrabSource, CrabLayout, 10, AthleteLane, 90f, brainFile);
-            var layout = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), CrabLayout)));
-            var ev = new GameObject("CrabShuffleEvent").AddComponent<CrabShuffleEvent>();
-            ev.railGeoms = layout["props"].Select(pr => (string)pr["name"]).ToArray();
-            foreach (var (k, r) in meet.Lanes) ev.racers.Add(new CrabShuffleEvent.Racer { runner = r, name = LaneLabel($"L{k + 1}", r) });
+            var meet = BuildMeetScene(SeesawSource, SeesawLayout, 22, AthleteLane, 0f, brainFile);
+            var stadium = meet.Scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Stadium");
+            if (stadium != null) stadium.transform.position += Vector3.down * 1.30f;
+
+            var ev = new GameObject("SeesawBridgeEvent").AddComponent<SeesawBridgeEvent>();
+            foreach (var (k, r) in meet.Lanes)
+            {
+                int dir = k < 4 ? 1 : -1;
+                float bias = (k % 2 == 0 ? 0.34f : -0.34f) * dir;
+                ev.racers.Add(new SeesawBridgeEvent.Racer
+                {
+                    runner = r,
+                    name = LaneLabel($"L{k + 1}", r),
+                    dir = dir,
+                    laneYBias = bias,
+                });
+            }
             meet.Pool.runner = ev.racers[0].runner;
+
+            ColorMjGeoms(name => name == "seesaw_deck", StageMaterial("SeesawDeck", new Color(0.76f, 0.56f, 0.30f), 0.35f));
+            ColorMjGeoms(name => name == "seesaw_fulcrum", StageMaterial("SeesawFulcrum", new Color(0.24f, 0.27f, 0.32f), 0.55f));
+            ColorMjGeoms(name => name == "seesaw_zone_west", StageMaterial("SeesawZoneWest", new Color(0.16f, 0.58f, 0.88f), 0.45f));
+            ColorMjGeoms(name => name == "seesaw_zone_east", StageMaterial("SeesawZoneEast", new Color(0.88f, 0.28f, 0.20f), 0.45f));
+            ColorMjGeoms(name => name == "seesaw_center_stripe", StageMaterial("SeesawCenterStripe", new Color(0.96f, 0.84f, 0.22f), 0.50f));
 
             var bc = meet.Camera.GetComponent<BroadcastCamera>();
             bc.target = meet.FocusPelvis;
-            bc.focusOffset = new Vector3(-0.6f, 0f, -1.5f);  // centre of the 8 lanes (Unity x = +3.66 .. -4.88), a bit down the course
-            bc.offset = new Vector3(9.5f, 4f, -5.5f);        // in front of lane 1, down the course: the row recedes, faces + rails
-            AddBroadcast(ev, "CRAB SHUFFLE", "Event 10", 10, BrainsLabel(brainFile), meet.Camera, BroadcastDirector.Kind.Race, Vector3.right);
-            HandTunedSave.SaveBuilt(meet.Scene, CrabScene);
-            return $"{CrabScene}: {ev.racers.Count} athletes, {ev.distance} m at {ev.sideSpeed} m/s, {ev.railGeoms.Length} rails, brain {brainFile}";
+            bc.focusOffset = new Vector3(3.8f, 0f, 0.38f);
+            bc.offset = new Vector3(0.0f, 5.2f, -12.8f);
+            AddBroadcast(ev, "THE SEESAW BRIDGE", "Event 10", 10, BrainsLabel(brainFile), meet.Camera, BroadcastDirector.Kind.Arena, Vector3.right);
+            if (meet.Camera.TryGetComponent<BroadcastDirector>(out var sDir))
+            {
+                sDir.preferOverhead = true;
+                sDir.orbitSpeed = 0.05f;
+                EditorUtility.SetDirty(sDir);
+            }
+            HandTunedSave.SaveBuilt(meet.Scene, SeesawScene);
+            return $"{SeesawScene}: {ev.racers.Count} athletes, 12 m hinged plank, brain {brainFile}";
         }
 
         public const string SlalomScene = "Assets/_Project/Scenes/Event_SlalomSprint.unity";
@@ -645,9 +682,9 @@ namespace PoOlympic.Editor
             { 5, HourglassScene },
             { 8, AllFoursScene },
             { 9, "Assets/_Project/Scenes/Event_InvertedSprint.unity" },
-            { 10, CrabScene },
+            { 10, SeesawScene },
             { 11, SlalomScene },
-            { 12, TurntableScene },
+            { 12, SumoScene },
             { 13, SteepleScene },
             { 14, RampScene },
             { 15, RubbleScene },
@@ -667,9 +704,9 @@ namespace PoOlympic.Editor
             sb.AppendLine(BuildHourglassChokepoint());
             sb.AppendLine(BuildTrackRace(8, TrackRaceEvent.Mode.AllFours, "30m ALL FOURS", AllFoursScene, DefaultRung2Brain, CrawlSource, CrawlLayout));
             sb.AppendLine(BuildTrackRace(9, TrackRaceEvent.Mode.Inverted, "INVERTED SPRINT", "Assets/_Project/Scenes/Event_InvertedSprint.unity", DefaultRung2Brain, InvertedSource, InvertedLayout));
-            sb.AppendLine(BuildCrabShuffle());
+            sb.AppendLine(BuildSeesawBridge());
             sb.AppendLine(BuildSlalom());
-            sb.AppendLine(BuildTurntable());
+            sb.AppendLine(BuildSumoRingOut());
             sb.AppendLine(BuildTrackRace(13, TrackRaceEvent.Mode.Steeplechase, "STEEPLECHASE JOG", SteepleScene, DefaultRung2Brain));
             sb.AppendLine(BuildAlpineRamp());
             sb.AppendLine(BuildTrackRace(15, TrackRaceEvent.Mode.Dash, "CROSS-COUNTRY RUBBLE", RubbleScene, DefaultRung2Brain, RubbleSource, RubbleLayout, 26f));
@@ -707,6 +744,34 @@ namespace PoOlympic.Editor
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
             Debug.Log("[RebuildEvent5HourglassCli]\n" + sb);
+        }
+
+        public static void RebuildEvent10SeesawCli()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(BuildSeesawBridge());
+            sb.AppendLine(BuildMainMenu());
+            AssetDatabase.SaveAssets();
+            BakeMissingLightmaps();
+            var scene = EditorSceneManager.OpenScene(SeesawScene, OpenSceneMode.Single);
+            StadiumLook.AthleteFill(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[RebuildEvent10SeesawCli]\n" + sb);
+        }
+
+        public static void RebuildEvent12SumoCli()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(BuildSumoRingOut());
+            sb.AppendLine(BuildMainMenu());
+            AssetDatabase.SaveAssets();
+            BakeMissingLightmaps();
+            var scene = EditorSceneManager.OpenScene(SumoScene, OpenSceneMode.Single);
+            StadiumLook.AthleteFill(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[RebuildEvent12SumoCli]\n" + sb);
         }
 
         [MenuItem("PoOlympic/Events/Rebind Missing BoneBinders (All 16 Scenes)")]

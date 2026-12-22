@@ -98,5 +98,52 @@ namespace PoOlympic.Tests
             }
             finally { Object.DestroyImmediate(go); }
         }
+
+        [Test]
+        public void SeesawBridgeSteeringGuidesBothDirectionsTowardCenterAndThrottlesSideways()
+        {
+            var go = new GameObject("seesaw");
+            try
+            {
+                var ev = go.AddComponent<SeesawBridgeEvent>();
+
+                // West -> East (dir = +1): facing +x at y = +0.50 aiming at targetY = 0 turns right (wz < 0)
+                var wCmd = ev.SteerAt(worldX: 3.0, worldY: 0.50, yaw: 0.0, dir: 1, targetY: 0.0);
+                Assert.Greater(wCmd.x, 1.5f);
+                Assert.Less(wCmd.z, 0f, "West racer north of center steers south (wz < 0)");
+
+                // East -> West (dir = -1): facing -x (yaw = PI) at y = -0.50 aiming at targetY = 0 turns right (wz < 0)
+                var eCmd = ev.SteerAt(worldX: 9.0, worldY: -0.50, yaw: System.Math.PI, dir: -1, targetY: 0.0);
+                Assert.Greater(eCmd.x, 1.5f);
+                Assert.Less(eCmd.z, 0f, "East racer south of center facing -x steers north (wz < 0)");
+
+                // Bumped sideways (90 deg off heading): forward speed throttles down to pivot back onto the bridge
+                var sideCmd = ev.SteerAt(worldX: 6.0, worldY: 0.60, yaw: System.Math.PI * 0.5, dir: 1, targetY: 0.0);
+                Assert.Less(sideCmd.x, ev.commandSpeed * 0.5f, "sideways racer must throttle vx while pivoting");
+                Assert.AreEqual(ev.commandSpeed * 0.30f, sideCmd.x, 1e-4f);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void SumoRingOutSteeringChargesOpponentsAndTurnsInwardNearEdge()
+        {
+            var go = new GameObject("sumo");
+            try
+            {
+                var ev = go.AddComponent<SumoRingOutEvent>();
+
+                // Inside safe area: facing +x at (-1.5, 0) charging opponent at (0.5, 0.4) turns left (wz > 0)
+                var charge = ev.SteerAt(worldX: -1.5, worldY: 0.0, yaw: 0.0, targetX: 0.5, targetY: 0.4, activeRadius: 3.15);
+                Assert.Greater(charge.x, ev.chargeSpeed * 0.8f);
+                Assert.Greater(charge.z, 0f, "must steer toward opponent");
+
+                // Near edge of shrinking ring: even if opponent is further out, overrides toward origin (0, 0)
+                var retreat = ev.SteerAt(worldX: 2.8, worldY: 0.0, yaw: 0.0, targetX: 4.0, targetY: 0.0, activeRadius: 3.15);
+                Assert.Less(retreat.x, ev.chargeSpeed * 0.5f, "near edge facing outward must throttle and turn back");
+                Assert.Greater(System.Math.Abs(retreat.z), 1.0f, "near edge facing outward must pivot hard toward center");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
     }
 }

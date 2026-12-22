@@ -287,7 +287,7 @@ namespace PoOlympic.Tests
             var layouts = new[]
             {
                 EventScenes.PedestalRosterLayout, EventScenes.HourglassLayout, EventScenes.CrawlLayout, EventScenes.InvertedLayout,
-                EventScenes.CrabLayout, EventScenes.SlalomLayout, EventScenes.TurntableLayout, EventScenes.TrackLayout,
+                EventScenes.SeesawLayout, EventScenes.SlalomLayout, EventScenes.SumoLayout, EventScenes.TrackLayout,
             };
             string root = Path.GetDirectoryName(Application.dataPath);
             foreach (var layout in layouts)

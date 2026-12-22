@@ -36,6 +36,9 @@ namespace PoOlympic
         /// root position relative to the lane origin, the heading and the current command; returns the new command.
         /// Same tick as the Python event loops, so event commands stay tick-exact. Runs after laneKeeping.</summary>
         public Func<double, double, double, Vector3, Vector3> steer;
+        /// <summary>Optional dynamic walkable surface height callback (world MuJoCo x, y -> z) for moving platforms
+        /// such as the Event 10 Seesaw Bridge plank.</summary>
+        [NonSerialized] public Func<double, double, double> dynamicSurfaceHeight;
 
         [Header("Stance skills (contract v4 brains only)")]
         [Tooltip("Stance-skill command (body units) appended to the observation of a contract v4 brain; ignored by v3 brains.")]
@@ -386,6 +389,7 @@ namespace PoOlympic
 
         public double SurfaceHeightAt(double x, double y)
         {
+            if (dynamicSurfaceHeight != null) return dynamicSurfaceHeight(x, y);
             if (_walkTop == null || _walkTop.Length == 0) return 0.0;
             double z = 0.0;
             for (int i = 0; i < _walkTop.Length; i++)
@@ -611,11 +615,11 @@ namespace PoOlympic
             _phase = Contract.AdvancePhase(_phase, bodyCommand, _skill != null ? skill.marchHz : 0.0);
             ObservationBuilder.Build(Contract, Binding, d->qpos, d->qvel, bodyCommand, _phase, _lastAction, _obs, _skill,
                                      _skill != null ? 0 : _obs.Length - Contract.obs_dim);
-            if (_walkTop != null && _walkTop.Length > 0 && BrainVersion != Contract.TerrainVersion)
+            if ((dynamicSurfaceHeight != null || (_walkTop != null && _walkTop.Length > 0)) && BrainVersion != Contract.TerrainVersion)
             {
                 int ra = Binding.RootQposAdr;
                 double surfZ = SurfaceHeightAt(d->qpos[ra], d->qpos[ra + 1]);
-                if (surfZ > 0.0) _obs[9] = (float)(d->qpos[ra + 2] - surfZ);
+                if (dynamicSurfaceHeight != null || surfZ > 0.0) _obs[9] = (float)(d->qpos[ra + 2] - surfZ);
             }
             if (BrainVersion == 5 && BioLimits != null && _obs.Length >= Contract.obs_dim + BioLimitsRunner.GroupCount)
                 for (int g = 0; g < BioLimitsRunner.GroupCount; g++)

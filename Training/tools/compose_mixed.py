@@ -212,6 +212,87 @@ def _hourglass_props() -> list[dict]:
     ]
 
 
+def _seesaw_origins() -> list[tuple[float, float, float, float]]:
+    """Event 10 The Seesaw Bridge: 4 West facing +x (yaw=0) and 4 East facing -x (yaw=180), symmetric about x=6.0 m."""
+    return [
+        (1.0, 0.60, 0.0, 0.0),
+        (1.0, -0.60, 0.0, 0.0),
+        (2.2, 0.56, 0.0, 0.0),
+        (2.2, -0.56, 0.0, 0.0),
+        (9.8, 0.56, 0.0, 180.0),
+        (9.8, -0.56, 0.0, 180.0),
+        (11.0, 0.60, 0.0, 180.0),
+        (11.0, -0.60, 0.0, 180.0),
+    ]
+
+
+def _seesaw_props() -> list[dict]:
+    """Static fulcrum pier centered under the seesaw hinge with clearance for ±8 deg tilt."""
+    return [
+        {"name": "seesaw_fulcrum", "pos": [6.0, 0.0, -0.80], "size": [0.35, 1.15, 0.50]},
+    ]
+
+
+def _seesaw_plank() -> dict:
+    """Hinged rigid plank (12.0 m x 2.10 m x 0.18 m, top at z=0) rotating about the Y axis at x=6.0 m."""
+    length, width, height = 12.0, 2.10, 0.18
+    mass = 240.0
+    ixx = mass * (width * width + height * height) / 12.0
+    iyy = mass * (length * length + height * height) / 12.0
+    izz = mass * (length * length + width * width) / 12.0
+    return {
+        "name": "seesaw_plank",
+        "joint": "seesaw_hinge",
+        "pos": [6.0, 0.0, -0.09],
+        "half": [length * 0.5, width * 0.5, height * 0.5],
+        "mass": mass,
+        "diaginertia": [round(ixx, 4), round(iyy, 4), round(izz, 4)],
+        "range": [-6.5, 6.5],
+        "stiffness": 48000.0,
+        "damping": 9500.0,
+        "visuals": [
+            {"name": "seesaw_zone_west", "pos": [-5.1, 0.0, 0.002], "size": [0.90, 1.055, 0.091]},
+            {"name": "seesaw_zone_east", "pos": [5.1, 0.0, 0.002], "size": [0.90, 1.055, 0.091]},
+            {"name": "seesaw_center_stripe", "pos": [0.0, 0.0, 0.002], "size": [0.14, 1.058, 0.092]},
+        ],
+    }
+
+
+def _sumo_origins() -> list[tuple[float, float, float, float]]:
+    """Event 12 Sumo Ring-Out: 8 spots on a 2.15 m ring around (0, 0), all facing straight inward."""
+    import math
+
+    out = []
+    for k in range(8):
+        ang = math.radians(k * 45.0)
+        yaw = float((k * 45 + 180) % 360)
+        out.append((round(2.15 * math.cos(ang), 4), round(2.15 * math.sin(ang), 4), 0.0, yaw))
+    return out
+
+
+def _sumo_props() -> list[dict]:
+    """Circular dohyo platform (r=3.10 m, top at z=0, ground at z=-1.00) plus visual-only rim and center core ring."""
+    return [
+        {"name": "sumo_dohyo", "type": "cylinder", "pos": [0.0, 0.0, -0.50], "size": [3.10, 0.50]},
+        {
+            "name": "sumo_rim",
+            "type": "cylinder",
+            "pos": [0.0, 0.0, -0.50],
+            "size": [3.16, 0.495],
+            "contype": "0",
+            "conaffinity": "0",
+        },
+        {
+            "name": "sumo_center_ring",
+            "type": "cylinder",
+            "pos": [0.0, 0.0, -0.002],
+            "size": [1.15, 0.005],
+            "contype": "0",
+            "conaffinity": "0",
+        },
+    ]
+
+
 SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene (callables: read from the venues)
     "meet8": dict(),  # G6 testbed (Testbed_Rung1): 1.22 m lanes, no venue, lane isolation
     "pedestal8": dict(event=1, pedestal_h=B.PEDESTAL_H, beam=lambda: B.venue_box(1, "beam"), crowd=True),
@@ -258,6 +339,21 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
     "hurdles8": dict(event=20, park_offset=(0.0, -30.0, 0.0), props=_hurdles_props, crowd=True),
     "sandpit8": dict(event=21, park_offset=(0.0, -30.0, 0.0), props=_sandpit_props, crowd=True),
     "hourglass8": dict(event=22, park_offset=(0.0, -30.0, 0.0), props=_hourglass_props, crowd=True),
+    "seesaw8": dict(
+        origins=_seesaw_origins,
+        drop=1.30,
+        park_offset=(0.0, -30.0, 0.0),
+        props=_seesaw_props,
+        seesaw=_seesaw_plank,
+        crowd=True,
+    ),
+    "sumo8": dict(
+        origins=_sumo_origins,
+        drop=1.00,
+        park_offset=(0.0, -30.0, 0.0),
+        props=_sumo_props,
+        crowd=True,
+    ),
 }
 
 
@@ -343,6 +439,7 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
     ped_h, crowd = sc.get("pedestal_h", 0.0), sc.get("crowd", False)
     shaker = sc["shaker"]() if callable(sc.get("shaker")) else sc.get("shaker")
     beam = sc["beam"]() if "beam" in sc else None
+    seesaw = sc["seesaw"]() if callable(sc.get("seesaw")) else sc.get("seesaw")
     props = sc["props"]() if "props" in sc else []
     park_offset = np.asarray(sc.get("park_offset", (0.0, 0.0, 0.0)), float)
     if "origins" in sc:
@@ -382,8 +479,8 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
             "type": pr.get("type", "box"),
             "pos": B.vec(pr["pos"]),
             "size": B.vec(pr["size"]),
-            "contype": str(B.ALL_BITS),
-            "conaffinity": str(B.ALL_BITS),
+            "contype": str(pr.get("contype", B.ALL_BITS)),
+            "conaffinity": str(pr.get("conaffinity", B.ALL_BITS)),
             "condim": "3",
             "friction": B.vec(pr["friction"]) if "friction" in pr else B.vec(B.GROUND_FRICTION),
         }
@@ -398,6 +495,55 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
     wide = len(lineup) > B.N_LANES  # more athletes than the 3-bits-per-lane scheme holds
     assert not wide or crowd, "more than 8 lanes: crowd scenes only (wide_bits)"
     key_qpos = B.stage_shared(wb, ped_h, shaker, beam)  # = build_mjcf.compose_meet's stage (shared beam / floor)
+    if seesaw:
+        sb = ET.SubElement(wb, "body", {"name": seesaw["name"], "pos": B.vec(seesaw["pos"])})
+        ET.SubElement(
+            sb,
+            "inertial",
+            {"pos": "0 0 0", "mass": B.f(seesaw["mass"]), "diaginertia": B.vec(seesaw["diaginertia"])},
+        )
+        ET.SubElement(
+            sb,
+            "joint",
+            {
+                "name": seesaw["joint"],
+                "type": "hinge",
+                "pos": "0 0 0",
+                "axis": "0 1 0",
+                "limited": "true",
+                "range": B.vec(seesaw["range"]),
+                "stiffness": B.f(seesaw["stiffness"]),
+                "damping": B.f(seesaw["damping"]),
+            },
+        )
+        ET.SubElement(
+            sb,
+            "geom",
+            {
+                "name": "seesaw_deck",
+                "type": "box",
+                "pos": "0 0 0",
+                "size": B.vec(seesaw["half"]),
+                "contype": str(B.ALL_BITS),
+                "conaffinity": str(B.ALL_BITS),
+                "condim": "3",
+                "friction": B.vec(B.GROUND_FRICTION),
+            },
+        )
+        for vis in seesaw.get("visuals", []):
+            ET.SubElement(
+                sb,
+                "geom",
+                {
+                    "name": vis["name"],
+                    "type": "box",
+                    "pos": B.vec(vis["pos"]),
+                    "size": B.vec(vis["size"]),
+                    "contype": "0",
+                    "conaffinity": "0",
+                },
+            )
+        key_qpos.append(np.zeros(1))
     for k, bodies in enumerate(lineup):
         roster = not isinstance(bodies, str)  # roster scene: every roster body in this lane
         bodies = list(bodies) if roster else [bodies]
@@ -474,6 +620,8 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
         "note": "lane k: names prefixed L<k>_, athlete body per lane (assets/<body>.xml), pelvis shifted by origin",
     }
     B.stage_layout(layout, shaker, beam)
+    if seesaw:
+        layout["seesaw"] = seesaw
     if props:
         layout["props"] = [
             {"name": pr["name"], "pos": np.asarray(pr["pos"], float).tolist(), "size": list(pr["size"])} for pr in props

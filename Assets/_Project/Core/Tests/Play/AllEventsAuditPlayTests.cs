@@ -421,8 +421,8 @@ namespace PoOlympic.Tests
             TrackRaceEvent t => t.EffectiveMaxSeconds,
             IronPedestalHeat ip => ip.EffectiveMaxSeconds,
             SlalomEvent sl => sl.EffectiveMaxSeconds,
-            CrabShuffleEvent cr => cr.EffectiveMaxSeconds,
-            TurntableEvent tt => tt.EffectiveMaxSeconds,
+            SeesawBridgeEvent sb => sb.EffectiveMaxSeconds,
+            SumoRingOutEvent sm => sm.EffectiveMaxSeconds,
             _ => -1f,
         };
 
@@ -791,6 +791,289 @@ namespace PoOlympic.Tests
             Assert.IsTrue(records.All(r => r.consoleErrors.Count == 0 && r.nanCount == 0),
                 "One or more events had console errors or NaN physics. See docs/event_audit/run_all_report.json");
             Assert.Less(estTotal, 600.0, $"Estimated 1x total for 16 events must be < 600s (10 min), got {estTotal:0.0}s");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator VerifySeesawBridgeSingleHeat()
+        {
+            _evWarnings.Clear();
+            _evErrors.Clear();
+            _bodySlams = 0;
+            _cubeHits = 0;
+
+            MeetLineup.Set(new[] { "matt", "zombie", "grandma", "kim", "tong", "matt", "zombie", "grandma" }, 10);
+            MeetLineup.Load("Event_SeesawBridge");
+            BroadcastHud hud = null;
+            yield return WaitUntilOrFalse(
+                () =>
+                {
+                    if (SceneManager.GetActiveScene().name != "Event_SeesawBridge" || MeetLineup.Loading) return false;
+                    hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                    return hud != null && hud.Board != null;
+                },
+                LoadSeconds, ok => Assert.IsTrue(ok, "Event_SeesawBridge failed to load with BroadcastHud"));
+
+            var ev = UnityEngine.Object.FindAnyObjectByType<SeesawBridgeEvent>();
+            Assert.IsNotNull(ev, "Expected SeesawBridgeEvent in Event_SeesawBridge");
+            ev.autoRestart = false;
+
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Live,
+                ReadySeconds, ok => Assert.IsTrue(ok, "Event_SeesawBridge did not reach BoardPhase.Live"));
+
+            var runners = UnityEngine.Object.FindObjectsByType<PolicyRunner>()
+                .Where(r => r != null && r.isActiveAndEnabled && r.gameObject.activeInHierarchy).ToArray();
+            Assert.AreEqual(8, runners.Length, $"Expected 8 active runners, got {runners.Length}");
+
+            int nanCount = 0;
+            float deadline = Time.realtimeSinceStartup + 90f;
+            while (hud.Board.BoardState == BoardPhase.Live && Time.realtimeSinceStartup < deadline)
+            {
+                foreach (var r in runners)
+                {
+                    if (r == null) continue;
+                    var p = PelvisPos(r);
+                    if (float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z) ||
+                        float.IsInfinity(p.x) || float.IsInfinity(p.y) || float.IsInfinity(p.z))
+                        nanCount++;
+                }
+                yield return null;
+            }
+
+            bool reachedResult = hud.Board.BoardState == BoardPhase.Result;
+            bool hasWinningMark = hud.Board.TryWinningMark(out double winVal, out bool lowerIsBetter, out string winText);
+            int finishers = ev.racers.Count(r => r.status == "FINISHED");
+            int fell = ev.racers.Count(r => r.status == "FELL");
+            int off = ev.racers.Count(r => r.status == "OFF");
+            int dnf = ev.racers.Count(r => r.status == "DNF");
+            var winner = ev.racers.FirstOrDefault(r => r.place == 1);
+
+            Debug.Log($"[SeesawVerify] result={reachedResult} live={ev.LiveTime:0.00}s maxTilt={ev.MaxAbsTiltDeg:0.00}deg " +
+                      $"finishers={finishers} fell={fell} off={off} dnf={dnf} slams={_bodySlams} " +
+                      $"mark='{winText}' ({winVal:0.00}, lower={lowerIsBetter}) winner='{winner?.name}' " +
+                      $"nan={nanCount} errs={_evErrors.Count} warns={_evWarnings.Count}");
+
+            Assert.IsTrue(reachedResult, $"Event_SeesawBridge did not reach Result (live={ev.LiveTime:0.00}s)");
+            Assert.LessOrEqual(ev.LiveTime, 30.0f, $"Event_SeesawBridge exceeded 30s: {ev.LiveTime:0.00}s");
+            Assert.IsTrue(hasWinningMark, "Event_SeesawBridge returned no winning mark");
+            Assert.GreaterOrEqual(ev.MaxAbsTiltDeg, 0.8f, $"Expected plank to tilt >= 0.8 deg, got {ev.MaxAbsTiltDeg:0.00} deg");
+            Assert.AreEqual(0, nanCount, "NaN/Infinity physics detected in Event_SeesawBridge");
+            var realWarns = _evWarnings.Where(w => !w.Contains("HudAnchors")).ToList();
+            Assert.AreEqual(0, _evErrors.Count, $"Console errors: {string.Join(" | ", _evErrors)}");
+            Assert.AreEqual(0, realWarns.Count, $"Console warnings: {string.Join(" | ", realWarns)}");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator VerifySumoRingOutSingleHeat()
+        {
+            _evWarnings.Clear();
+            _evErrors.Clear();
+            _bodySlams = 0;
+            _cubeHits = 0;
+
+            MeetLineup.Set(new[] { "matt", "zombie", "grandma", "kim", "tong", "matt", "zombie", "grandma" }, 12);
+            MeetLineup.Load("Event_SumoRingOut");
+            BroadcastHud hud = null;
+            yield return WaitUntilOrFalse(
+                () =>
+                {
+                    if (SceneManager.GetActiveScene().name != "Event_SumoRingOut" || MeetLineup.Loading) return false;
+                    hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                    return hud != null && hud.Board != null;
+                },
+                LoadSeconds, ok => Assert.IsTrue(ok, "Event_SumoRingOut failed to load with BroadcastHud"));
+
+            var ev = UnityEngine.Object.FindAnyObjectByType<SumoRingOutEvent>();
+            Assert.IsNotNull(ev, "Expected SumoRingOutEvent in Event_SumoRingOut");
+            ev.autoRestart = false;
+
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Live,
+                ReadySeconds, ok => Assert.IsTrue(ok, "Event_SumoRingOut did not reach BoardPhase.Live"));
+
+            var runners = UnityEngine.Object.FindObjectsByType<PolicyRunner>()
+                .Where(r => r != null && r.isActiveAndEnabled && r.gameObject.activeInHierarchy).ToArray();
+            Assert.AreEqual(8, runners.Length, $"Expected 8 active runners, got {runners.Length}");
+
+            int nanCount = 0;
+            float deadline = Time.realtimeSinceStartup + 90f;
+            while (hud.Board.BoardState == BoardPhase.Live && Time.realtimeSinceStartup < deadline)
+            {
+                foreach (var r in runners)
+                {
+                    if (r == null) continue;
+                    var p = PelvisPos(r);
+                    if (float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z) ||
+                        float.IsInfinity(p.x) || float.IsInfinity(p.y) || float.IsInfinity(p.z))
+                        nanCount++;
+                }
+                yield return null;
+            }
+
+            bool reachedResult = hud.Board.BoardState == BoardPhase.Result;
+            bool hasWinningMark = hud.Board.TryWinningMark(out double winVal, out bool lowerIsBetter, out string winText);
+            int eliminated = ev.wrestlers.Count(w => !w.In);
+            int ringOuts = ev.wrestlers.Count(w => w.status == "RING OUT");
+            int offs = ev.wrestlers.Count(w => w.status == "OFF");
+            var winner = ev.wrestlers.FirstOrDefault(w => w.place == 1);
+
+            Debug.Log($"[SumoVerify] result={reachedResult} live={ev.LiveTime:0.00}s ring={ev.ActiveRadius:0.00}m " +
+                      $"in={ev.StillIn} eliminated={eliminated} ringOut={ringOuts} off={offs} slams={_bodySlams} " +
+                      $"mark='{winText}' ({winVal:0.00}, lower={lowerIsBetter}) winner='{winner?.name}' " +
+                      $"nan={nanCount} errs={_evErrors.Count} warns={_evWarnings.Count}");
+
+            Assert.IsTrue(reachedResult, $"Event_SumoRingOut did not reach Result (live={ev.LiveTime:0.00}s)");
+            Assert.LessOrEqual(ev.LiveTime, 30.0f, $"Event_SumoRingOut exceeded 30s: {ev.LiveTime:0.00}s");
+            Assert.IsTrue(hasWinningMark, "Event_SumoRingOut returned no winning mark");
+            Assert.Greater(_bodySlams, 0, "Expected body collisions in Sumo Ring-Out");
+            Assert.GreaterOrEqual(eliminated, 2, $"Expected at least 2 eliminations in Sumo Ring-Out, got {eliminated}");
+            Assert.AreEqual(0, nanCount, "NaN/Infinity physics detected in Event_SumoRingOut");
+            var realWarns = _evWarnings.Where(w => !w.Contains("HudAnchors")).ToList();
+            Assert.AreEqual(0, _evErrors.Count, $"Console errors: {string.Join(" | ", _evErrors)}");
+            Assert.AreEqual(0, realWarns.Count, $"Console warnings: {string.Join(" | ", realWarns)}");
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator CaptureNewEventsShowcase()
+        {
+            string projRoot = Path.GetDirectoryName(Application.dataPath);
+            string outDir = Path.Combine(projRoot, "docs", "event_audit", "showcase");
+            Directory.CreateDirectory(outDir);
+
+            var statsSb = new StringBuilder();
+            statsSb.AppendLine("{");
+            var created = new List<string>();
+            var roster = new[] { "matt", "zombie", "grandma", "kim", "tong", "matt", "zombie", "grandma" };
+
+            // 1. Event 12 — Sumo Ring-Out
+            {
+                _bodySlams = 0; _evWarnings.Clear(); _evErrors.Clear();
+                MeetLineup.Set(roster, 12);
+                MeetLineup.Load("Event_SumoRingOut");
+                BroadcastHud hud = null;
+                yield return WaitUntilOrFalse(
+                    () => SceneManager.GetActiveScene().name == "Event_SumoRingOut" && !MeetLineup.Loading
+                          && (hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>()) != null && hud.Board != null,
+                    LoadSeconds, ok => Assert.IsTrue(ok, "Event_SumoRingOut failed to load"));
+                var ev = UnityEngine.Object.FindAnyObjectByType<SumoRingOutEvent>();
+                Assert.IsNotNull(ev);
+                ev.autoRestart = false;
+
+                float t0 = Time.time;
+                while (Time.time - t0 < 0.5f && hud.Board.BoardState == BoardPhase.Ready) yield return null;
+                string pStart = Path.Combine(outDir, "sumo_start.png");
+                Assert.IsTrue(CaptureCam(pStart, 1280, 720), "sumo_start capture failed");
+                created.Add(pStart);
+
+                yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Live, ReadySeconds, ok => Assert.IsTrue(ok, "Sumo did not reach Live"));
+                float live0 = Time.time;
+                bool tookLive = false;
+                float deadline = Time.realtimeSinceStartup + 90f;
+                while (hud.Board.BoardState == BoardPhase.Live && Time.realtimeSinceStartup < deadline)
+                {
+                    if (!tookLive && Time.time - live0 >= 4.5f)
+                    {
+                        string pLive = Path.Combine(outDir, "sumo_live.png");
+                        Assert.IsTrue(CaptureCam(pLive, 1280, 720), "sumo_live capture failed");
+                        created.Add(pLive);
+                        tookLive = true;
+                    }
+                    yield return null;
+                }
+                if (!tookLive)
+                {
+                    string pLive = Path.Combine(outDir, "sumo_live.png");
+                    Assert.IsTrue(CaptureCam(pLive, 1280, 720), "sumo_live fallback capture failed");
+                    created.Add(pLive);
+                }
+                float settle = Time.realtimeSinceStartup + 0.8f;
+                while (Time.realtimeSinceStartup < settle) yield return null;
+                string pRes = Path.Combine(outDir, "sumo_result.png");
+                Assert.IsTrue(CaptureCam(pRes, 1280, 720), "sumo_result capture failed");
+                created.Add(pRes);
+
+                var w = ev.wrestlers.FirstOrDefault(x => x.place == 1);
+                statsSb.AppendLine($"  \"sumo\": {{\"winner\":\"{Esc(w?.name ?? "")}\",\"liveSec\":{ev.LiveTime:0.00},\"finalRingM\":{ev.ActiveRadius:0.00},\"slams\":{_bodySlams},\"ringOuts\":{ev.wrestlers.Count(x => x.status == "RING OUT")},\"offs\":{ev.wrestlers.Count(x => x.status == "OFF")},\"stillIn\":{ev.StillIn}}},");
+            }
+
+            // 2. Event 10 — The Seesaw Bridge
+            {
+                _bodySlams = 0; _evWarnings.Clear(); _evErrors.Clear();
+                MeetLineup.Set(roster, 10);
+                MeetLineup.Load("Event_SeesawBridge");
+                BroadcastHud hud = null;
+                yield return WaitUntilOrFalse(
+                    () => SceneManager.GetActiveScene().name == "Event_SeesawBridge" && !MeetLineup.Loading
+                          && (hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>()) != null && hud.Board != null,
+                    LoadSeconds, ok => Assert.IsTrue(ok, "Event_SeesawBridge failed to load"));
+                var ev = UnityEngine.Object.FindAnyObjectByType<SeesawBridgeEvent>();
+                Assert.IsNotNull(ev);
+                ev.autoRestart = false;
+
+                yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Live, ReadySeconds, ok => Assert.IsTrue(ok, "Seesaw did not reach Live"));
+                float live0 = Time.time;
+                bool tookLive = false;
+                float deadline = Time.realtimeSinceStartup + 90f;
+                while (hud.Board.BoardState == BoardPhase.Live && Time.realtimeSinceStartup < deadline)
+                {
+                    if (!tookLive && Time.time - live0 >= 3.2f)
+                    {
+                        string pLive = Path.Combine(outDir, "seesaw_live.png");
+                        Assert.IsTrue(CaptureCam(pLive, 1280, 720), "seesaw_live capture failed");
+                        created.Add(pLive);
+                        tookLive = true;
+                    }
+                    yield return null;
+                }
+                if (!tookLive)
+                {
+                    string pLive = Path.Combine(outDir, "seesaw_live.png");
+                    Assert.IsTrue(CaptureCam(pLive, 1280, 720), "seesaw_live fallback capture failed");
+                    created.Add(pLive);
+                }
+                float settle = Time.realtimeSinceStartup + 0.8f;
+                while (Time.realtimeSinceStartup < settle) yield return null;
+                string pRes = Path.Combine(outDir, "seesaw_result.png");
+                Assert.IsTrue(CaptureCam(pRes, 1280, 720), "seesaw_result capture failed");
+                created.Add(pRes);
+
+                var w = ev.racers.FirstOrDefault(x => x.place == 1);
+                hud.Board.TryWinningMark(out _, out _, out string mark);
+                statsSb.AppendLine($"  \"seesaw\": {{\"winner\":\"{Esc(w?.name ?? "")}\",\"mark\":\"{Esc(mark)}\",\"liveSec\":{ev.LiveTime:0.00},\"maxTiltDeg\":{ev.MaxAbsTiltDeg:0.00},\"slams\":{_bodySlams},\"finishers\":{ev.racers.Count(x => x.status == "FINISHED")},\"offs\":{ev.racers.Count(x => x.status == "OFF")},\"dnfs\":{ev.racers.Count(x => x.status == "DNF")}}},");
+            }
+
+            // 3. Event 5 — The Hourglass Chokepoint
+            {
+                _bodySlams = 0; _evWarnings.Clear(); _evErrors.Clear();
+                MeetLineup.Set(roster, 5);
+                MeetLineup.Load("Event_HourglassChokepoint");
+                BroadcastHud hud = null;
+                yield return WaitUntilOrFalse(
+                    () => SceneManager.GetActiveScene().name == "Event_HourglassChokepoint" && !MeetLineup.Loading
+                          && (hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>()) != null && hud.Board != null,
+                    LoadSeconds, ok => Assert.IsTrue(ok, "Event_HourglassChokepoint failed to load"));
+                var race = UnityEngine.Object.FindAnyObjectByType<TrackRaceEvent>();
+                Assert.IsNotNull(race);
+                race.autoRestart = false;
+
+                yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Live, ReadySeconds, ok => Assert.IsTrue(ok, "Hourglass did not reach Live"));
+                float live0 = Time.time;
+                float deadline = Time.realtimeSinceStartup + 60f;
+                while (hud.Board.BoardState == BoardPhase.Live && Time.time - live0 < 4.5f && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+
+                string pLive = Path.Combine(outDir, "hourglass_live.png");
+                Assert.IsTrue(CaptureCam(pLive, 1280, 720), "hourglass_live capture failed");
+                created.Add(pLive);
+                statsSb.AppendLine($"  \"hourglass\": {{\"leaderX\":{race.LeaderX:0.00},\"liveSec\":{Time.time - live0:0.00},\"slams\":{_bodySlams}}}");
+            }
+
+            statsSb.AppendLine("}");
+            string statsPath = Path.Combine(outDir, "stats.json");
+            File.WriteAllText(statsPath, statsSb.ToString());
+            foreach (var p in created)
+                Assert.IsTrue(File.Exists(p) && new FileInfo(p).Length > 1000, $"Missing or empty screenshot: {p}");
+            Debug.Log($"[CaptureNewEventsShowcase] captured {created.Count} screenshots -> {outDir}");
         }
 
         [UnityTest, Timeout(180000)]
