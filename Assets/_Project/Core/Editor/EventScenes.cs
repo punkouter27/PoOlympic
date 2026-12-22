@@ -171,6 +171,7 @@ namespace PoOlympic.Editor
                 r.athletePrefix = prefix;
                 r.laneOriginX = (double)o[0];
                 r.laneOriginY = (double)o[1];
+                r.laneOriginZ = o[2] != null ? (double)o[2] : 0.0;
                 r.startYawDeg = l["yaw_deg"] != null ? (double)l["yaw_deg"] : 0.0;
                 r.cubeSlots = l["cubes"].Select(c => (int)c).ToArray();
                 r.useStandardParityScript = false;
@@ -609,6 +610,7 @@ namespace PoOlympic.Editor
                 r.athletePrefix = prefix;
                 r.laneOriginX = (double)o[0];
                 r.laneOriginY = (double)o[1];
+                r.laneOriginZ = o[2] != null ? (double)o[2] : 0.0;
                 r.startYawDeg = l["yaw_deg"] != null ? (double)l["yaw_deg"] : 0.0;
                 r.cubeSlots = l["cubes"].Select(c => (int)c).ToArray();
                 r.useStandardParityScript = false;
@@ -806,6 +808,26 @@ namespace PoOlympic.Editor
             }
             AssetDatabase.SaveAssets();
             Debug.Log("[ReassignTongBrains]\n" + sb);
+        }
+
+        [MenuItem("PoOlympic/Events/Fix PlatformDrop LaneOriginZ")]
+        public static void FixPlatformDropOriginZCli()
+        {
+            if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
+            var scene = EditorSceneManager.OpenScene(DropScene, OpenSceneMode.Single);
+            int updated = 0;
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var r in root.GetComponentsInChildren<PolicyRunner>(true))
+                {
+                    r.laneOriginZ = 0.20;
+                    EditorUtility.SetDirty(r);
+                    updated++;
+                }
+            if (updated == 0) throw new InvalidOperationException("Event_PlatformDrop: found 0 PolicyRunners");
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[FixPlatformDropOriginZ] Updated {updated} runner(s) in {Path.GetFileName(DropScene)} to laneOriginZ=0.20");
         }
 
         [MenuItem("PoOlympic/Events/Bake Missing Lightmaps (unbaked EventScenes)")]

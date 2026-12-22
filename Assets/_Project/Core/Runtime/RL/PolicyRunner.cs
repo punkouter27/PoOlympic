@@ -57,8 +57,8 @@ namespace PoOlympic
         [NonSerialized] public bool lieStill;
 
         [Header("Lane (meet scenes; solo = no prefix, origin 0, cube slots 0..3)")]
-        [Tooltip("MuJoCo world x/y of this lane's origin: root position = contract default + origin.")]
-        public double laneOriginX, laneOriginY;
+        [Tooltip("MuJoCo world x/y/z of this lane's origin: root position = contract default + origin.")]
+        public double laneOriginX, laneOriginY, laneOriginZ;
         [Tooltip("Initial heading yaw (deg) about world +Z applied on ResetToDefault (0 = default +X).")]
         public double startYawDeg;
         [Tooltip("Pool cube slots this lane owns: a lane-local script's cube<i> is cube<cubeSlots[i]> in the scene.")]
@@ -399,7 +399,7 @@ namespace PoOlympic
                 int qa = m->jnt_qposadr[j];
                 bool free = m->jnt_type[j] == 0;
                 for (int i = 0; i < jq.qpos.Length; i++)
-                    d->qpos[qa + i] = jq.qpos[i] + (free && i == 0 ? laneOriginX : free && i == 1 ? laneOriginY : 0.0);
+                    d->qpos[qa + i] = jq.qpos[i] + (free && i == 0 ? laneOriginX : free && i == 1 ? laneOriginY : free && i == 2 ? laneOriginZ : 0.0);
             }
             if (Math.Abs(startYawDeg) > 1e-6)
             {

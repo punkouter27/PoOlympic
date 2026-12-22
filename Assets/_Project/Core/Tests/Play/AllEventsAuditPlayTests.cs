@@ -457,6 +457,64 @@ namespace PoOlympic.Tests
             Assert.AreEqual(0, _evErrors.Count, $"Console errors: {string.Join(" | ", _evErrors.Take(5))}");
         }
 
+        [UnityTest, Timeout(240000)]
+        public IEnumerator VerifyPlatformDropAndStairClimbFinishers()
+        {
+            var scenes = new[] { ("Event_PlatformDrop", 16), ("Event_StairClimb", 17) };
+            foreach (var (sceneName, evNum) in scenes)
+            {
+                _evWarnings.Clear();
+                _evErrors.Clear();
+                GameSettings.SimSpeed = 2f;
+                MeetLineup.Set(new[] { "kim", "matt", "zombie", "grandma", "tong", "kim", "matt", "kim" }, evNum);
+                MeetLineup.Load(sceneName);
+
+                BroadcastHud hud = null;
+                yield return WaitUntilOrFalse(
+                    () =>
+                    {
+                        if (SceneManager.GetActiveScene().name != sceneName || MeetLineup.Loading) return false;
+                        hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                        return hud != null && hud.Board != null;
+                    },
+                    LoadSeconds, ok => Assert.IsTrue(ok, $"{sceneName} failed to load"));
+
+                yield return WaitUntilOrFalse(
+                    () => hud.Board.BoardState == BoardPhase.Live,
+                    ReadySeconds, ok => Assert.IsTrue(ok, $"{sceneName} did not reach Live"));
+
+                var runners = UnityEngine.Object.FindObjectsByType<PolicyRunner>()
+                    .Where(r => r != null && r.isActiveAndEnabled && r.gameObject.activeInHierarchy).ToArray();
+                Assert.GreaterOrEqual(runners.Length, 8, $"{sceneName}: expected 8 runners");
+
+                float deadline = Time.realtimeSinceStartup + 110f;
+                while (hud.Board.BoardState == BoardPhase.Live && Time.realtimeSinceStartup < deadline)
+                {
+                    foreach (var r in runners)
+                    {
+                        if (r == null) continue;
+                        var p = PelvisPos(r);
+                        Assert.IsFalse(float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z), $"{sceneName}: NaN pelvis on {r.name}");
+                    }
+                    yield return null;
+                }
+
+                Assert.AreEqual(BoardPhase.Result, hud.Board.BoardState, $"{sceneName}: timed out in Live");
+                var finalRows = hud.Board.Rows.ToList();
+                bool hasMark = hud.Board.TryWinningMark(out _, out _, out _);
+                var winner = finalRows.FirstOrDefault(x => x.place == 1);
+                string wName = winner.name ?? "", wRes = winner.result ?? "";
+                int finished = finalRows.Count(x =>
+                {
+                    string up = (x.result ?? "").ToUpperInvariant();
+                    return !up.Contains("DNF") && !up.Contains("FELL") && !up.Contains("DQ") && !x.bad;
+                });
+                Debug.Log($"[DropStairsVerify] {sceneName}: hasMark={hasMark} finished={finished}/{finalRows.Count} winner='{wName} ({wRes})' errs={_evErrors.Count}");
+                Assert.AreEqual(0, _evErrors.Count, $"{sceneName} errors: {string.Join(" | ", _evErrors.Take(5))}");
+                Assert.IsTrue(hasMark, $"{sceneName}: no finisher (winner='{wName} ({wRes})')");
+            }
+        }
+
         void FinalizeLogs(EventReport rep)
         {
             rep.warnings.AddRange(_evWarnings.Distinct().Take(12));

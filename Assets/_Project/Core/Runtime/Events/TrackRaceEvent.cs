@@ -112,12 +112,12 @@ namespace PoOlympic
         bool IsStairClimb => _sceneName.IndexOf("StairClimb", StringComparison.OrdinalIgnoreCase) >= 0;
         bool IsRubbleOrHurdles => _sceneName.IndexOf("Rubble", StringComparison.OrdinalIgnoreCase) >= 0
                                || _sceneName.IndexOf("Hurdle", StringComparison.OrdinalIgnoreCase) >= 0;
-        float EffectiveMaxSeconds => IsStairClimb ? Mathf.Max(maxSeconds, 48f)
-                                   : IsPlatformDrop ? Mathf.Max(maxSeconds, 42f)
+        float EffectiveMaxSeconds => IsStairClimb ? Mathf.Max(maxSeconds, 52f)
+                                   : IsPlatformDrop ? Mathf.Max(maxSeconds, 45f)
                                    : IsRubbleOrHurdles ? Mathf.Max(maxSeconds, 36f)
                                    : maxSeconds;
-        float EffectiveCommandSpeed => IsStairClimb ? Mathf.Min(commandSpeed, 2.20f)
-                                     : IsPlatformDrop ? Mathf.Min(commandSpeed, 2.40f)
+        float EffectiveCommandSpeed => IsStairClimb ? Mathf.Min(commandSpeed, 2.10f)
+                                     : IsPlatformDrop ? Mathf.Min(commandSpeed, 2.30f)
                                      : commandSpeed;
 
         public static (float distance, float speed, float maxS) Defaults(Mode m) => m switch
@@ -367,7 +367,7 @@ namespace PoOlympic
             bool useBreak = mode != Mode.Inverted && mode != Mode.Ramp && !IsPlatformDrop && !IsStairClimb && (laneBreak || CrowdContact.Aggression > 1.2f);
             if (useBreak)
                 r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
-            else if (aggressivePack)
+            else if (aggressivePack && !IsPlatformDrop && !IsStairClimb)
                 r.runner.steer = (x, y, yaw, c) => BrawlSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
         }
         void Stand(Runner r) { r.runner.command = Vector3.zero; r.runner.laneKeeping = false; r.runner.steer = null; }
