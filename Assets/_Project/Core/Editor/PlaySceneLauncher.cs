@@ -46,6 +46,9 @@ namespace PoOlympic.Editor
         [MenuItem("PoOlympic/Play/Play Main Menu")]
         public static void PlayMainMenu() => OpenAndPlayScene(DefaultScenePath);
 
+        [MenuItem("PoOlympic/Play/Open Facial Expression Lab")]
+        public static void PlayFacialExpressionLab() => OpenAndPlayScene(FacialExpressionLabBuilder.ScenePath);
+
         public static void OpenAndPlayScene(string scenePath)
         {
             if (Application.isBatchMode)
