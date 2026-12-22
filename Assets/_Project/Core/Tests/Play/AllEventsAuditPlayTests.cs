@@ -384,8 +384,417 @@ namespace PoOlympic.Tests
             Assert.AreEqual(0, catastrophic, $"Catastrophic failures across 16 events: {catastrophic}. See docs/event_audit/audit_report.json");
         }
 
+        sealed class RunAllEventRecord
+        {
+            public int seriesIndex;
+            public int eventNumber;
+            public string scene = "";
+            public float configuredMaxSeconds = -1f;
+            public bool reachedLive;
+            public bool reachedResult;
+            public bool holdStartStuck;
+            public float readyGameSec;
+            public float liveGameSec;
+            public float wallSec;
+            public bool skippedByWatchdog;
+            public bool rated;
+            public bool hasWinningMark;
+            public string winnerName = "";
+            public string winnerResult = "";
+            public int creatureCount;
+            public int dnfCount;
+            public int dqCount;
+            public int fellCount;
+            public int nanCount;
+            public int bodySlams;
+            public bool eloChecked;
+            public bool eloChainOk;
+            public bool eloMathMatchesPrevious;
+            public readonly List<string> issues = new();
+            public readonly List<string> consoleErrors = new();
+            public readonly List<string> consoleWarnings = new();
+            public readonly List<string> eloSummary = new();
+        }
+
+        static float ReadConfiguredMaxSeconds(IBroadcastBoard board) => board switch
+        {
+            TrackRaceEvent t => t.EffectiveMaxSeconds,
+            IronPedestalHeat ip => ip.EffectiveMaxSeconds,
+            SlalomEvent sl => sl.EffectiveMaxSeconds,
+            CrabShuffleEvent cr => cr.EffectiveMaxSeconds,
+            TurntableEvent tt => tt.EffectiveMaxSeconds,
+            _ => -1f,
+        };
+
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator VerifyRunAllSeriesEndToEnd()
+        {
+            string projRoot = Path.GetDirectoryName(Application.dataPath);
+            string outDir = Path.Combine(projRoot, "docs", "event_audit");
+            Directory.CreateDirectory(outDir);
+            string reportPath = Path.Combine(outDir, "run_all_report.json");
+
+            var seeded = new Dictionary<string, double>
+            {
+                ["MATT"] = 1120.0,
+                ["ZOMBIE"] = 940.0,
+                ["GRANDMA"] = 1060.0,
+                ["KIM"] = 980.0,
+                ["TONG"] = 900.0,
+            };
+            var mem = new MemoryStatsBackend();
+            var store = new StatsStore(mem);
+            var seedSave = new StatsSave();
+            foreach (var kv in seeded)
+                seedSave.agents.Add(new AgentStats { agent = kv.Key, elo = kv.Value, elo_peak = kv.Value });
+            store.Save(seedSave);
+            using var seededScope = AgentElo.UseStore(store);
+
+            foreach (var kv in seeded)
+                Assert.AreEqual((float)kv.Value, AgentElo.GetElo(kv.Key), 0.01f, $"Seeded prior ELO mismatch for {kv.Key}");
+
+            var expectedElo = new Dictionary<string, double>(seeded);
+            var records = new List<RunAllEventRecord>();
+            var recordsByIndex = new Dictionary<int, RunAllEventRecord>();
+            long lastHistoryId = 0;
+
+            bool returnedToMenu = false;
+            bool seriesCardShown = false;
+            bool counterfactualDiffers = false;
+            int expectedCount = 0;
+            string seriesChampion = "";
+            bool seriesResultMatches = false;
+            var seriesRowChecks = new List<string>();
+            float totalWallStart = Time.realtimeSinceStartup;
+
+            Action<RoundEndInfo> onRoundEnd = info =>
+            {
+                if (info.Skipped && MeetSeries.Active && recordsByIndex.TryGetValue(MeetSeries.Index, out var rec))
+                    rec.skippedByWatchdog = true;
+            };
+            Action<MatchCompleteInfo> onMatchComplete = info =>
+            {
+                RunAllEventRecord rec = null;
+                if (recordsByIndex.TryGetValue(MeetSeries.Index, out var byIdx) && byIdx.eventNumber == info.EventNumber)
+                    rec = byIdx;
+                else
+                    rec = records.LastOrDefault(x => x.eventNumber == info.EventNumber && !x.eloChecked);
+                if (rec == null) return;
+                rec.rated = info.Rated;
+                if (!info.Rated) return;
+
+                var latest = AgentElo.History(1).FirstOrDefault();
+                if (latest == null || latest.id == lastHistoryId || latest.event_number != info.EventNumber)
+                {
+                    rec.eloChecked = true;
+                    rec.eloChainOk = false;
+                    rec.eloMathMatchesPrevious = false;
+                    rec.issues.Add("Missing MatchRecord in AgentElo.History after rated event");
+                    return;
+                }
+                lastHistoryId = latest.id;
+                rec.eloChecked = true;
+                rec.eloChainOk = true;
+                rec.eloMathMatchesPrevious = true;
+
+                var beforeList = latest.entries.Select(e => e.elo_before).ToList();
+                var scoreList = latest.entries.Select(e => e.score).ToList();
+                var recomputed = EloMath.Event(beforeList, scoreList);
+
+                for (int i = 0; i < latest.entries.Count; i++)
+                {
+                    var e = latest.entries[i];
+                    if (!expectedElo.TryGetValue(e.agent, out var prevExpected))
+                        prevExpected = EloMath.DefaultRating;
+                    if (Math.Abs(e.elo_before - prevExpected) > 1e-3)
+                    {
+                        rec.eloChainOk = false;
+                        rec.issues.Add($"ELO chain mismatch for {e.agent}: expected before={prevExpected:0.0000}, got {e.elo_before:0.0000}");
+                    }
+                    if (Math.Abs(e.elo_after - recomputed.Ratings[i]) > 1e-3)
+                    {
+                        rec.eloMathMatchesPrevious = false;
+                        rec.issues.Add($"ELO math mismatch for {e.agent}: expected after={recomputed.Ratings[i]:0.0000}, got {e.elo_after:0.0000}");
+                    }
+                    rec.eloSummary.Add($"{e.agent} {e.elo_before:0.0}->{e.elo_after:0.0} (pts={e.score}, p={e.place})");
+                    expectedElo[e.agent] = e.elo_after;
+                }
+            };
+
+            MatchLifecycle.Global.OnRoundEnd += onRoundEnd;
+            MatchLifecycle.Global.OnMatchComplete += onMatchComplete;
+            try
+            {
+                yield return LoadMenu();
+                var menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+                Assert.IsNotNull(menu, "MainMenuController missing");
+                expectedCount = menu.events.Count(e => !string.IsNullOrEmpty(e.scene));
+                Assert.AreEqual(16, expectedCount, $"Expected 16 playable events, got {expectedCount}");
+
+                var root = menu.GetComponent<UIDocument>().rootVisualElement;
+                var runAllBtn = root.Q<Button>("runAllButton");
+                Assert.IsNotNull(runAllBtn, "runAllButton missing on MainMenu");
+                Assert.IsTrue(runAllBtn.enabledSelf, "runAllButton is disabled on MainMenu");
+
+                GameSettings.SimSpeed = 4f;
+                Click(runAllBtn);
+
+                // Monitor unattended execution of the entire series (global safety timeout 900s wall time)
+                float globalDeadline = Time.realtimeSinceStartup + 900f;
+                int activeIdx = -1;
+                RunAllEventRecord cur = null;
+                float curWallStart = 0f;
+                float readyStartGame = -1f;
+                float liveStartGame = -1f;
+                bool sawReady = false;
+                bool sawLive = false;
+                bool sawResult = false;
+                string activeSceneName = "";
+
+                Action finalizeCurrent = () =>
+                {
+                    if (cur == null) return;
+                    cur.wallSec = Time.realtimeSinceStartup - curWallStart;
+                    cur.consoleErrors.AddRange(_evErrors);
+                    cur.consoleWarnings.AddRange(_evWarnings);
+                    cur.bodySlams = _bodySlams;
+                    if (!cur.reachedLive) cur.issues.Add("Never reached BoardPhase.Live");
+                    if (!cur.reachedResult) cur.issues.Add("Never reached BoardPhase.Result");
+                    if (cur.skippedByWatchdog) cur.issues.Add("Skipped by MeetSeriesRunner watchdog");
+                    if (!cur.rated) cur.issues.Add("Event was NOT rated");
+                    if (cur.liveGameSec > 30.0f) cur.issues.Add($"EXCEEDED 30s: {cur.liveGameSec:0.00}s game");
+                    if (cur.configuredMaxSeconds > 30.0f) cur.issues.Add($"CONFIGURED maxSeconds={cur.configuredMaxSeconds:0.#}s > 30s");
+                    if (!cur.hasWinningMark) cur.issues.Add("NO FINISHER (TryWinningMark=false)");
+                    if (cur.nanCount > 0) cur.issues.Add($"NaN/Infinity physics on {cur.nanCount} creature(s)");
+                    if (cur.consoleErrors.Count > 0) cur.issues.Add($"{cur.consoleErrors.Count} console error(s)/exception(s)");
+                    if (cur.creatureCount > 0 && (cur.dnfCount + cur.dqCount) >= Mathf.CeilToInt(cur.creatureCount * 0.5f))
+                        cur.issues.Add($"High DNF/DQ rate: {cur.dnfCount} DNF, {cur.dqCount} DQ of {cur.creatureCount}");
+                    if (cur.holdStartStuck) cur.issues.Add("HoldStart was unexpectedly true before scoring");
+                    Debug.Log($"[RunAllAudit] {cur.seriesIndex:00}/{expectedCount} E{cur.eventNumber:00} {cur.scene}: " +
+                              $"live={cur.liveGameSec:0.00}s (cap={cur.configuredMaxSeconds:0.#}s) result={cur.reachedResult} " +
+                              $"rated={cur.rated} eloChain={cur.eloChainOk} eloMath={cur.eloMathMatchesPrevious} issues={cur.issues.Count}");
+                    cur = null;
+                };
+
+                while (Time.realtimeSinceStartup < globalDeadline)
+                {
+                    if (!MeetSeries.Active)
+                    {
+                        finalizeCurrent();
+                        break;
+                    }
+
+                    string sceneNow = SceneManager.GetActiveScene().name;
+                    int idxNow = MeetSeries.Index;
+                    if (idxNow != activeIdx && sceneNow != MeetLineup.MenuScene)
+                    {
+                        finalizeCurrent();
+                        activeIdx = idxNow;
+                        activeSceneName = sceneNow;
+                        _evWarnings.Clear();
+                        _evErrors.Clear();
+                        _bodySlams = _cubeHits = _voicesSpoken = 0;
+                        curWallStart = Time.realtimeSinceStartup;
+                        readyStartGame = liveStartGame = -1f;
+                        sawReady = sawLive = sawResult = false;
+                        cur = new RunAllEventRecord
+                        {
+                            seriesIndex = idxNow + 1,
+                            eventNumber = MeetLineup.EventNumber,
+                            scene = sceneNow,
+                        };
+                        records.Add(cur);
+                        recordsByIndex[idxNow] = cur;
+                    }
+
+                    if (cur != null && sceneNow == activeSceneName)
+                    {
+                        var hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                        var board = hud != null ? hud.Board : null;
+                        if (board != null)
+                        {
+                            if (cur.configuredMaxSeconds < 0f)
+                                cur.configuredMaxSeconds = ReadConfiguredMaxSeconds(board);
+
+                            var state = board.BoardState;
+                            if (state == BoardPhase.Ready && !sawLive)
+                            {
+                                if (!sawReady) { sawReady = true; readyStartGame = Time.time; }
+                                cur.readyGameSec = Time.time - readyStartGame;
+                                if (board.HoldStart && !EventCompetition.CurrentHeatScored)
+                                    cur.holdStartStuck = true;
+                            }
+                            else if (state == BoardPhase.Live)
+                            {
+                                if (!sawLive) { sawLive = true; cur.reachedLive = true; liveStartGame = Time.time; }
+                                cur.liveGameSec = Time.time - liveStartGame;
+                                foreach (var row in board.Rows)
+                                {
+                                    if (row.runner == null) continue;
+                                    var p = PelvisPos(row.runner);
+                                    if (float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z) ||
+                                        float.IsInfinity(p.x) || float.IsInfinity(p.y) || float.IsInfinity(p.z))
+                                        cur.nanCount++;
+                                }
+                            }
+                            else if (state == BoardPhase.Result && !sawResult)
+                            {
+                                sawResult = true;
+                                cur.reachedResult = true;
+                                if (sawLive) cur.liveGameSec = Time.time - liveStartGame;
+                                cur.hasWinningMark = board.TryWinningMark(out _, out _, out _);
+                                var rows = board.Rows.ToList();
+                                cur.creatureCount = rows.Count;
+                                foreach (var row in rows)
+                                {
+                                    if (row.place == 1) { cur.winnerName = row.name ?? ""; cur.winnerResult = row.result ?? ""; }
+                                    string up = (row.result ?? "").ToUpperInvariant();
+                                    if (up.Contains("DQ")) cur.dqCount++;
+                                    else if (up.Contains("FELL")) cur.fellCount++;
+                                    else if (up.Contains("DNF")) cur.dnfCount++;
+                                }
+                            }
+                        }
+                    }
+
+                    yield return null;
+                }
+                finalizeCurrent();
+
+                // Wait for MainMenu to load back automatically
+                yield return WaitUntilOrFalse(
+                    () => SceneManager.GetActiveScene().name == MeetLineup.MenuScene && !MeetLineup.Loading &&
+                          UnityEngine.Object.FindAnyObjectByType<MainMenuController>() != null,
+                    30f, ok => returnedToMenu = ok);
+
+                if (returnedToMenu)
+                {
+                    yield return null;
+                    menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+                    seriesCardShown = menu != null && menu.SeriesCardShown;
+                    if (MeetLineup.LastSeries != null)
+                    {
+                        seriesChampion = MeetLineup.LastSeries.Champion;
+                        seriesResultMatches = true;
+                        foreach (var row in MeetLineup.LastSeries.Rows)
+                        {
+                            double sb = seeded.TryGetValue(row.Name, out var sVal) ? sVal : EloMath.DefaultRating;
+                            double fa = AgentElo.GetElo(row.Name);
+                            bool okBefore = Math.Abs(row.EloBefore - sb) < 0.05;
+                            bool okAfter = Math.Abs(row.EloAfter - fa) < 0.05;
+                            if (!okBefore || !okAfter) seriesResultMatches = false;
+                            seriesRowChecks.Add($"{row.Name}(L{row.Lane}): {row.EloBefore:0.0}->{row.EloAfter:0.0} okB={okBefore} okA={okAfter}");
+                        }
+                    }
+                }
+
+                // Counterfactual check: same last-event scores with uniform 1000 vs real previous ELOs must differ
+                var lastMatch = AgentElo.History(1).FirstOrDefault();
+                if (lastMatch != null && lastMatch.entries.Count >= 2)
+                {
+                    var realBefore = lastMatch.entries.Select(e => e.elo_before).ToList();
+                    var flatBefore = lastMatch.entries.Select(_ => EloMath.DefaultRating).ToList();
+                    var marks = lastMatch.entries.Select(e => e.score).ToList();
+                    var rReal = EloMath.Event(realBefore, marks);
+                    var rFlat = EloMath.Event(flatBefore, marks);
+                    for (int i = 0; i < marks.Count; i++)
+                        if (Math.Abs(rReal.Ratings[i] - rFlat.Ratings[i]) > 1e-3)
+                            counterfactualDiffers = true;
+                }
+            }
+            finally
+            {
+                MatchLifecycle.Global.OnRoundEnd -= onRoundEnd;
+                MatchLifecycle.Global.OnMatchComplete -= onMatchComplete;
+                GameSettings.SimSpeed = 1f;
+
+                var sb = new StringBuilder();
+                sb.AppendLine("{");
+                sb.AppendLine($"  \"expectedEventCount\": {expectedCount},");
+                sb.AppendLine($"  \"eventsRun\": {records.Count},");
+                double est1xTotal = records.Sum(r => r.readyGameSec + r.liveGameSec + MeetSeries.ResultSeconds + 1.5f);
+                sb.AppendLine($"  \"estimatedRealTime1xSec\": {est1xTotal:0.00},");
+                sb.AppendLine($"  \"totalWallSec\": {Time.realtimeSinceStartup - totalWallStart:0.00},");
+                sb.AppendLine($"  \"returnedToMenu\": {Bool(returnedToMenu)},");
+                sb.AppendLine($"  \"seriesCardShown\": {Bool(seriesCardShown)},");
+                sb.AppendLine($"  \"seriesChampion\": \"{Esc(seriesChampion)}\",");
+                sb.AppendLine($"  \"seriesResultMatches\": {Bool(seriesResultMatches)},");
+                sb.AppendLine($"  \"counterfactualDiffersFromFlat1000\": {Bool(counterfactualDiffers)},");
+                sb.AppendLine($"  \"seriesRowChecks\": [{string.Join(", ", seriesRowChecks.Select(x => $"\"{Esc(x)}\""))}],");
+                sb.AppendLine("  \"finalElos\": [");
+                var roster = MeetLineup.Roster;
+                for (int i = 0; i < roster.Length; i++)
+                {
+                    string a = roster[i];
+                    var st = AgentElo.GetStats(a);
+                    double seedVal = seeded.TryGetValue(a, out var sv) ? sv : EloMath.DefaultRating;
+                    double finVal = st != null ? st.elo : EloMath.DefaultRating;
+                    int matches = st != null ? st.matches : 0;
+                    sb.Append($"    {{\"agent\":\"{a}\",\"seededElo\":{seedVal:0.0000},\"finalElo\":{finVal:0.0000},\"delta\":{finVal - seedVal:0.0000},\"matches\":{matches},\"wins\":{(st?.wins ?? 0)},\"losses\":{(st?.losses ?? 0)},\"draws\":{(st?.draws ?? 0)},\"tournamentsWon\":{(st?.tournaments_won ?? 0)}}}");
+                    sb.AppendLine(i + 1 < roster.Length ? "," : "");
+                }
+                sb.AppendLine("  ],");
+                sb.AppendLine("  \"events\": [");
+                for (int i = 0; i < records.Count; i++)
+                {
+                    var r = records[i];
+                    sb.AppendLine("    {");
+                    sb.AppendLine($"      \"seriesIndex\": {r.seriesIndex},");
+                    sb.AppendLine($"      \"eventNumber\": {r.eventNumber},");
+                    sb.AppendLine($"      \"scene\": \"{Esc(r.scene)}\",");
+                    sb.AppendLine($"      \"configuredMaxSeconds\": {r.configuredMaxSeconds:0.0},");
+                    sb.AppendLine($"      \"readyGameSec\": {r.readyGameSec:0.00},");
+                    sb.AppendLine($"      \"liveGameSec\": {r.liveGameSec:0.00},");
+                    sb.AppendLine($"      \"wallSec\": {r.wallSec:0.00},");
+                    sb.AppendLine($"      \"reachedLive\": {Bool(r.reachedLive)},");
+                    sb.AppendLine($"      \"reachedResult\": {Bool(r.reachedResult)},");
+                    sb.AppendLine($"      \"holdStartStuck\": {Bool(r.holdStartStuck)},");
+                    sb.AppendLine($"      \"skippedByWatchdog\": {Bool(r.skippedByWatchdog)},");
+                    sb.AppendLine($"      \"rated\": {Bool(r.rated)},");
+                    sb.AppendLine($"      \"hasWinningMark\": {Bool(r.hasWinningMark)},");
+                    sb.AppendLine($"      \"winnerName\": \"{Esc(r.winnerName)}\",");
+                    sb.AppendLine($"      \"winnerResult\": \"{Esc(r.winnerResult)}\",");
+                    sb.AppendLine($"      \"creatureCount\": {r.creatureCount},");
+                    sb.AppendLine($"      \"dnfCount\": {r.dnfCount},");
+                    sb.AppendLine($"      \"dqCount\": {r.dqCount},");
+                    sb.AppendLine($"      \"fellCount\": {r.fellCount},");
+                    sb.AppendLine($"      \"nanCount\": {r.nanCount},");
+                    sb.AppendLine($"      \"bodySlams\": {r.bodySlams},");
+                    sb.AppendLine($"      \"eloChecked\": {Bool(r.eloChecked)},");
+                    sb.AppendLine($"      \"eloChainOk\": {Bool(r.eloChainOk)},");
+                    sb.AppendLine($"      \"eloMathMatchesPrevious\": {Bool(r.eloMathMatchesPrevious)},");
+                    sb.AppendLine($"      \"eloSummary\": [{string.Join(", ", r.eloSummary.Select(x => $"\"{Esc(x)}\""))}],");
+                    sb.AppendLine($"      \"issues\": [{string.Join(", ", r.issues.Select(x => $"\"{Esc(x)}\""))}],");
+                    sb.AppendLine($"      \"consoleErrors\": [{string.Join(", ", r.consoleErrors.Select(x => $"\"{Esc(x)}\""))}],");
+                    sb.AppendLine($"      \"consoleWarnings\": [{string.Join(", ", r.consoleWarnings.Select(x => $"\"{Esc(x)}\""))}]");
+                    sb.Append("    }");
+                    sb.AppendLine(i + 1 < records.Count ? "," : "");
+                }
+                sb.AppendLine("  ]");
+                sb.AppendLine("}");
+                File.WriteAllText(reportPath, sb.ToString());
+                Debug.Log($"[RunAllAudit] WROTE {reportPath} (eventsRun={records.Count}/{expectedCount}, returnedToMenu={returnedToMenu}, seriesCardShown={seriesCardShown}, seriesResultMatches={seriesResultMatches}, counterfactualDiffers={counterfactualDiffers})");
+            }
+
+            Assert.AreEqual(expectedCount, records.Count, $"Expected {expectedCount} events in RUN ALL, ran {records.Count}");
+            Assert.IsTrue(returnedToMenu, "RUN ALL did not return to MainMenu automatically");
+            Assert.IsTrue(seriesCardShown, "Series results card was not shown on MainMenu after RUN ALL");
+            Assert.IsTrue(seriesResultMatches, $"SeriesResult ELOs did not match seeded/final ELOs: {string.Join(" | ", seriesRowChecks)}");
+            Assert.IsTrue(counterfactualDiffers, "Counterfactual check failed: final ELOs did not depend on previous ELOs");
+            double estTotal = records.Sum(r => r.readyGameSec + r.liveGameSec + MeetSeries.ResultSeconds + 1.5f);
+            Assert.IsTrue(records.All(r => r.eloChecked && r.eloChainOk && r.eloMathMatchesPrevious),
+                "One or more events failed ELO continuity check. See docs/event_audit/run_all_report.json");
+            Assert.IsTrue(records.All(r => r.liveGameSec <= 30.0f),
+                $"One or more events exceeded 30s: {string.Join(", ", records.Where(r => r.liveGameSec > 30.0f).Select(r => $"{r.scene}={r.liveGameSec:0.00}s"))}");
+            Assert.IsTrue(records.All(r => r.hasWinningMark),
+                $"One or more events had NO FINISHER: {string.Join(", ", records.Where(r => !r.hasWinningMark).Select(r => r.scene))}");
+            Assert.IsTrue(records.All(r => r.consoleErrors.Count == 0 && r.nanCount == 0),
+                "One or more events had console errors or NaN physics. See docs/event_audit/run_all_report.json");
+            Assert.Less(estTotal, 600.0, $"Estimated 1x total for 16 events must be < 600s (10 min), got {estTotal:0.0}s");
+        }
+
         [UnityTest, Timeout(180000)]
-        public IEnumerator VerifyGustGauntletMattPoseAndCollisions()
+        public IEnumerator VerifyHourglassChokepointMattPoseAndCollisions()
         {
             string projRoot = Path.GetDirectoryName(Application.dataPath);
             string outDir = Path.Combine(projRoot, "docs", "event_audit");
@@ -397,29 +806,35 @@ namespace PoOlympic.Tests
             _cubeHits = 0;
 
             MeetLineup.Set(new[] { "matt", "zombie", "grandma", "kim", "tong", "matt", "zombie", "grandma" }, 5);
-            MeetLineup.Load("Event_GustGauntlet");
+            MeetLineup.Load("Event_HourglassChokepoint");
             BroadcastHud hud = null;
             yield return WaitUntilOrFalse(
                 () =>
                 {
-                    if (SceneManager.GetActiveScene().name != "Event_GustGauntlet" || MeetLineup.Loading) return false;
+                    if (SceneManager.GetActiveScene().name != "Event_HourglassChokepoint" || MeetLineup.Loading) return false;
                     hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
                     return hud != null && hud.Board != null;
                 },
-                LoadSeconds, ok => Assert.IsTrue(ok, "Event_GustGauntlet failed to load with BroadcastHud"));
+                LoadSeconds, ok => Assert.IsTrue(ok, "Event_HourglassChokepoint failed to load with BroadcastHud"));
 
             yield return WaitUntilOrFalse(
                 () => hud.Board.BoardState == BoardPhase.Live,
-                ReadySeconds, ok => Assert.IsTrue(ok, "Event_GustGauntlet did not reach BoardPhase.Live"));
+                ReadySeconds, ok => Assert.IsTrue(ok, "Event_HourglassChokepoint did not reach BoardPhase.Live"));
 
             var runners = UnityEngine.Object.FindObjectsByType<PolicyRunner>()
                 .Where(r => r != null && r.isActiveAndEnabled && r.gameObject.activeInHierarchy).ToArray();
             Assert.GreaterOrEqual(runners.Length, 8, $"Expected 8 active runners, got {runners.Length}");
 
+            var race = UnityEngine.Object.FindAnyObjectByType<TrackRaceEvent>();
+            Assert.IsNotNull(race, "Expected TrackRaceEvent in Event_HourglassChokepoint");
+            Assert.AreEqual(TrackRaceEvent.Mode.Hourglass, race.mode);
+
             float liveStart = Time.time;
-            float deadline = Time.realtimeSinceStartup + 60f;
-            while (Time.time - liveStart < 4.0f && hud.Board.BoardState == BoardPhase.Live && Time.realtimeSinceStartup < deadline)
+            float deadline = Time.realtimeSinceStartup + 90f;
+            float maxLeaderX = 0f;
+            while (Time.time - liveStart < 8.0f && hud.Board.BoardState == BoardPhase.Live && Time.realtimeSinceStartup < deadline)
             {
+                if (race.LeaderX > maxLeaderX) maxLeaderX = race.LeaderX;
                 foreach (var r in runners)
                 {
                     if (r == null) continue;
@@ -430,6 +845,7 @@ namespace PoOlympic.Tests
                 }
                 yield return null;
             }
+            if (race.LeaderX > maxLeaderX) maxLeaderX = race.LeaderX;
 
             var bodyField = typeof(BoneBinder.Binding).GetField("body");
             foreach (var r in runners)
@@ -451,9 +867,10 @@ namespace PoOlympic.Tests
                 }
             }
 
-            string shotPath = Path.Combine(outDir, "02_Event_GustGauntlet_matt_fixed.png");
-            Assert.IsTrue(CaptureCam(shotPath, 960, 540), "Failed to capture 02_Event_GustGauntlet_matt_fixed.png");
-            Debug.Log($"[MattPoseVerify] OK: runners={runners.Length} gameSec={Time.time - liveStart:0.00} slams={_bodySlams} cubes={_cubeHits} warns={_evWarnings.Count} errs={_evErrors.Count} shot={shotPath}");
+            string shotPath = Path.Combine(outDir, "02_Event_HourglassChokepoint_verify.png");
+            Assert.IsTrue(CaptureCam(shotPath, 960, 540), "Failed to capture 02_Event_HourglassChokepoint_verify.png");
+            Debug.Log($"[HourglassVerify] OK: runners={runners.Length} gameSec={Time.time - liveStart:0.00} maxLeaderX={maxLeaderX:0.00} slams={_bodySlams} cubes={_cubeHits} warns={_evWarnings.Count} errs={_evErrors.Count} shot={shotPath}");
+            Assert.Greater(maxLeaderX, 5.0f, $"Expected at least one athlete to sprint past x > 5.0 m into the funnel, got {maxLeaderX:0.00}");
             Assert.AreEqual(0, _evErrors.Count, $"Console errors: {string.Join(" | ", _evErrors.Take(5))}");
         }
 

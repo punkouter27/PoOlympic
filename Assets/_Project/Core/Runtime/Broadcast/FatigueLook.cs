@@ -72,14 +72,13 @@ namespace PoOlympic
             if (_contactShadow != null) return;
             var shader = Shader.Find("PoOlympic/URP/ContactShadow");
             if (shader == null) return;
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            q.name = "ContactShadowBlob";
-            var col = q.GetComponent<Collider>();
-            if (col != null) Destroy(col);
+            var q = new GameObject("ContactShadowBlob");
+            var mf = q.AddComponent<MeshFilter>();
+            mf.sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             q.transform.SetParent(transform, false);
             q.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             q.transform.localScale = new Vector3(0.85f, 0.85f, 1f);
-            _contactRenderer = q.GetComponent<MeshRenderer>();
+            _contactRenderer = q.AddComponent<MeshRenderer>();
             _contactRenderer.sharedMaterial = new Material(shader) { name = "ContactShadow_Runtime" };
             _contactRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _contactShadow = q.transform;

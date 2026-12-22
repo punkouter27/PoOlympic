@@ -381,19 +381,14 @@ namespace PoOlympic
             var shader = Shader.Find("PoOlympic/URP/FaceExpression");
             if (shader == null) return;
 
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            q.name = "FaceExpressionOverlay";
-            var col = q.GetComponent<Collider>();
-            if (col != null)
-            {
-                if (Application.isPlaying) Destroy(col);
-                else DestroyImmediate(col);
-            }
+            var q = new GameObject("FaceExpressionOverlay");
+            var mf = q.AddComponent<MeshFilter>();
+            mf.sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             q.transform.SetParent(_head, false);
             q.transform.localPosition = new Vector3(0f, 0.04f, forwardOffset);
             q.transform.localRotation = Quaternion.identity;
             q.transform.localScale = new Vector3(overlayScale, overlayScale, 1f);
-            _faceRenderer = q.GetComponent<MeshRenderer>();
+            _faceRenderer = q.AddComponent<MeshRenderer>();
             _faceRenderer.sharedMaterial = new Material(shader) { name = "FaceExpression_Runtime" };
             _faceRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }

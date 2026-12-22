@@ -19,7 +19,7 @@ namespace PoOlympic
     /// </summary>
     public static class MeetSeries
     {
-        public const float ResultSeconds = 4.5f;
+        public const float ResultSeconds = 3.5f;
 
         public readonly struct EventChoice
         {

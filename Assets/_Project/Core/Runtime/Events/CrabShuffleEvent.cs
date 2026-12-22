@@ -45,7 +45,10 @@ namespace PoOlympic
         public float sideSpeed = 1.2f;
         public float headingGain = 2f, wzLimit = 0.5f, xGain = 1f, vxLimit = 0.3f;
         public float crossPenalty = 1f, railPenalty = 1f;
-        public float maxSeconds = 40f;
+        public const float HardMaxLiveSeconds = 27.5f;
+        public float finishGraceSeconds = 7.5f;
+        public float EffectiveMaxSeconds => Mathf.Min(maxSeconds, HardMaxLiveSeconds);
+        public float maxSeconds = 27.5f;
         public float countdownSeconds = 3f, resultHoldSeconds = 6f;
         public bool autoRestart = true, randomTraits = true;
         [Tooltip("CrowdContact (2026-12-13): each racer holds a line (Aggression - 1) x crabLean m toward the nearest racer's " +
@@ -63,6 +66,7 @@ namespace PoOlympic
 
         System.Random _rng;
         int _liveStartTick;
+        float _firstFinishAt = -1f;
         bool _traitsPending = true, _bound;
         readonly HashSet<int> _rails = new();
 
@@ -111,6 +115,7 @@ namespace PoOlympic
             }
             Current = Phase.Ready;
             PhaseTime = LiveTime = 0;
+            _firstFinishAt = -1f;
             _traitsPending = true;
         }
 
@@ -188,9 +193,10 @@ namespace PoOlympic
                         bool touching = onRail.Contains(r.pelvis);
                         if (touching && !r.touching) r.railTouches++;
                         r.touching = touching;
-                        if (r.progress >= distance) { r.status = "FINISHED"; r.finishS = LiveTime; Stand(r); }
+                        if (r.progress >= distance) { r.status = "FINISHED"; r.finishS = LiveTime; if (_firstFinishAt < 0f) _firstFinishAt = LiveTime; Stand(r); }
                     }
-                    if (racers.All(r => !r.Racing) || LiveTime >= maxSeconds) Finish();
+                    bool graceDone = _firstFinishAt >= 0f && LiveTime - _firstFinishAt >= finishGraceSeconds;
+                    if (racers.All(r => !r.Racing) || LiveTime >= EffectiveMaxSeconds || graceDone) Finish();
                     break;
                 case Phase.Result:
                     if (autoRestart && PhaseTime >= resultHoldSeconds) Restart();

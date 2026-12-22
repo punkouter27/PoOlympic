@@ -304,8 +304,10 @@ namespace PoOlympic.Editor
             if (terrainEvent) brainFile = TerrainOr("matt", brainFile);
             if (eventNum == 21) brainFile = TerrainOr("matt", FlightMattBrain);
             else if (steeple) brainFile = FlightMattBrain;
-            // Event 27 runs on the Terminal Velocity back straightaway
-            int venue = mode == TrackRaceEvent.Mode.Resurrection ? 19 : eventNum;
+            // Event 27 runs on the Terminal Velocity back straightaway; Event 5 (Hourglass) uses the straight 30 m venue 22
+            int venue = mode == TrackRaceEvent.Mode.Resurrection ? 19
+                      : mode == TrackRaceEvent.Mode.Hourglass ? 22
+                      : eventNum;
             // TONG runs Event 14 on slope_tong (2026-12-12, ts15c_v3 it 299 after a 5 -> 8 -> 11.5 -> 15 deg ladder: 8/8 up 15 deg,
             // 19.8 s); without that file its Rung 2 brain slides back down the ramp, so it sits the event out
             var parkedBodies = mode == TrackRaceEvent.Mode.Ramp && !File.Exists(Path.Combine("Assets/_Project/RL_Models/Brains", RampTongBrain))
@@ -344,7 +346,17 @@ namespace PoOlympic.Editor
             bc.offset = new Vector3(reversed ? 3.5f : -3.5f, 3.2f, -13f);      // trackside, slightly behind the pack (backward runners face it)
             if (crawl) { bc.offset = new Vector3(-3.0f, 2.0f, -9f); bc.lookHeight = 0.4f; }   // crawlers are ~0.5 m tall
             if (mode == TrackRaceEvent.Mode.Resurrection) bc.lookHeight = 0.6f;   // they start lying down
-            if (eventNum == 15)
+            if (mode == TrackRaceEvent.Mode.Hourglass)
+            {
+                bc.focusOffset = new Vector3(4.0f, 0f, -0.6f);
+                bc.offset = new Vector3(-6.0f, 7.8f, -15.5f);
+            }
+            if (eventNum == 5)
+            {
+                ColorMjGeoms(name => name.StartsWith("funnel_w_in_") || name.StartsWith("funnel_w_out_"), StageMaterial("HourglassWing", new Color(0.95f, 0.45f, 0.12f), 0.45f));
+                ColorMjGeoms(name => name.StartsWith("funnel_w_throat_"), StageMaterial("HourglassThroat", new Color(0.86f, 0.16f, 0.18f), 0.50f));
+            }
+            else if (eventNum == 15)
                 ColorMjGeoms(name => name.StartsWith("rubble_"), StageMaterial("RubbleStone", new Color(0.62f, 0.44f, 0.32f), 0.25f));
             else if (eventNum == 16)
             {
@@ -365,6 +377,11 @@ namespace PoOlympic.Editor
             }
             AddBroadcast(race, title, $"Event {eventNum}", eventNum, BrainsLabel(brainFile), meet.Camera, BroadcastDirector.Kind.Race,
                          reversed ? Vector3.left : Vector3.right);
+            if (mode == TrackRaceEvent.Mode.Hourglass && meet.Camera.TryGetComponent<BroadcastDirector>(out var hDir))
+            {
+                hDir.preferOverhead = true;
+                EditorUtility.SetDirty(hDir);
+            }
             if (mode == TrackRaceEvent.Mode.Ramp)
             {
                 // the stadium's ramp onto the flat track: its foot under the start line, then everything static (stadium, sun,
@@ -460,45 +477,14 @@ namespace PoOlympic.Editor
             return $"{SlalomScene}: {ev.racers.Count} runners, {ev.nPoles} poles, {ev.speed} m/s, brain {brainFile}";
         }
 
-        public const string GauntletScene = "Assets/_Project/Scenes/Event_GustGauntlet.unity";
-        public const string ShakerSource = "Training/assets/scene_shaker8_roster.xml";
-        public const string ShakerLayout = "Training/assets/shaker8_roster_layout.json";
+        public const string HourglassScene = "Assets/_Project/Scenes/Event_HourglassChokepoint.unity";
+        public const string HourglassSource = "Training/assets/scene_hourglass8_roster.xml";
+        public const string HourglassLayout = "Training/assets/hourglass8_roster_layout.json";
 
-        /// <summary>Event 5: 8 athletes in a 2 x 4 grid (0.8 m) on ONE spring-mounted shaker floor (scene_shaker8.xml, crowd
-        /// scene); GustGauntletEvent + StandingsHud. The floor moves, so it is drawn by its MuJoCo geom (stadium hazard
-        /// material) and the stadium's static floor is hidden.</summary>
-        [MenuItem("PoOlympic/Events/Build Event 5 — Gust Gauntlet")]
-        public static string BuildGustGauntlet() => BuildGustGauntlet(DefaultRung2Brain);
-
-        public static string BuildGustGauntlet(string brainFile)
-        {
-            var meet = BuildMeetScene(ShakerSource, ShakerLayout, 5, AthleteLane, 0f, brainFile);
-            var pads = meet.Scene.GetRootGameObjects().First(g => g.name == "Stadium").GetComponentsInChildren<Renderer>(true)
-                           .Where(r => r.name.StartsWith("E05_Shaker")).ToArray();
-            if (pads.Length != 1) throw new InvalidOperationException($"expected the stadium shaker floor, found {pads.Length}");
-            var hazard = pads[0].sharedMaterial;
-            foreach (var pad in pads) pad.enabled = false;
-            int shown = 0;
-            foreach (var g in UnityEngine.Object.FindObjectsByType<MjGeom>(FindObjectsInactive.Include))
-            {
-                if (!(g.name == "shaker" || g.name.EndsWith("_shaker")) || !g.TryGetComponent<Renderer>(out var rend)) continue;
-                rend.enabled = true;
-                rend.sharedMaterial = hazard;
-                shown++;
-            }
-            if (shown != 1) throw new InvalidOperationException($"expected 1 MuJoCo shaker floor, found {shown}");   // shared by all lanes
-            var ev = new GameObject("GustGauntletEvent").AddComponent<GustGauntletEvent>();
-            foreach (var (k, r) in meet.Lanes) ev.athletes.Add(new GustGauntletEvent.Athlete { runner = r, name = LaneLabel($"S{k + 1}", r), lane = k });
-            meet.Pool.runner = ev.athletes[0].runner;
-
-            var bc = meet.Camera.GetComponent<BroadcastCamera>();
-            bc.target = meet.FocusPelvis;
-            bc.focusOffset = new Vector3(-1.2f, 0f, -0.4f);  // centre of the 2 x 4 grid (spot S4 is the origin)
-            bc.offset = new Vector3(5.6f, 3.8f, -5.6f);      // front three-quarter, as the turntable
-            AddBroadcast(ev, "THE GUST GAUNTLET", "Event 5", 5, BrainsLabel(brainFile), meet.Camera, BroadcastDirector.Kind.Arena, Vector3.right);
-            HandTunedSave.SaveBuilt(meet.Scene, GauntletScene);
-            return $"{GauntletScene}: {ev.athletes.Count} athletes, {ev.rounds} rounds, brain {brainFile}";
-        }
+        /// <summary>Event 5: 8 athletes sprint 30 m through a 1.5 m walled hourglass chokepoint (scene_hourglass8_roster.xml).</summary>
+        [MenuItem("PoOlympic/Events/Build Event 5 — The Hourglass Chokepoint")]
+        public static string BuildHourglassChokepoint() =>
+            BuildTrackRace(5, TrackRaceEvent.Mode.Hourglass, "HOURGLASS CHOKEPOINT", HourglassScene, DefaultRung2Brain, HourglassSource, HourglassLayout, 30f);
 
         public const string HudStyle = "Assets/_Project/UI/BroadcastHud.uss";
 
@@ -656,7 +642,7 @@ namespace PoOlympic.Editor
         public static readonly System.Collections.Generic.Dictionary<int, string> EventScenePaths = new()
         {
             { 1, IronPedestalScene },       // official 8-runner heat
-            { 5, GauntletScene },
+            { 5, HourglassScene },
             { 8, AllFoursScene },
             { 9, "Assets/_Project/Scenes/Event_InvertedSprint.unity" },
             { 10, CrabScene },
@@ -678,7 +664,7 @@ namespace PoOlympic.Editor
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine(BuildIronPedestalHeat());
-            sb.AppendLine(BuildGustGauntlet());
+            sb.AppendLine(BuildHourglassChokepoint());
             sb.AppendLine(BuildTrackRace(8, TrackRaceEvent.Mode.AllFours, "30m ALL FOURS", AllFoursScene, DefaultRung2Brain, CrawlSource, CrawlLayout));
             sb.AppendLine(BuildTrackRace(9, TrackRaceEvent.Mode.Inverted, "INVERTED SPRINT", "Assets/_Project/Scenes/Event_InvertedSprint.unity", DefaultRung2Brain, InvertedSource, InvertedLayout));
             sb.AppendLine(BuildCrabShuffle());
@@ -707,6 +693,20 @@ namespace PoOlympic.Editor
             BakeMissingLightmaps();
             StadiumLook.AthleteFillAllScenes();
             Debug.Log("[RebuildDropAndStairsCli]\n" + sb);
+        }
+
+        public static void RebuildEvent5HourglassCli()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(BuildHourglassChokepoint());
+            sb.AppendLine(BuildMainMenu());
+            AssetDatabase.SaveAssets();
+            BakeMissingLightmaps();
+            var scene = EditorSceneManager.OpenScene(HourglassScene, OpenSceneMode.Single);
+            StadiumLook.AthleteFill(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[RebuildEvent5HourglassCli]\n" + sb);
         }
 
         [MenuItem("PoOlympic/Events/Rebind Missing BoneBinders (All 16 Scenes)")]

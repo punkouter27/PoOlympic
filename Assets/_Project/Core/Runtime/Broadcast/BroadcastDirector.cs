@@ -61,6 +61,8 @@ namespace PoOlympic
         public float orbitSpeed = 0.12f;                // rad/s (arena)
         [Tooltip("Cap on the camera height (m): Event 23 keeps every shot under the trench ceiling.")]
         public float maxCameraHeight = 100f;
+        [Tooltip("Keep live broadcast shots on elevated wide / high-wide angles instead of ground-level close-ups (Event 5 Hourglass).")]
+        public bool preferOverhead = false;
 
         [Header("Cinemachine rig (PoOlympic › Broadcast › Upgrade broadcast FX)")]
         public CinemachineCamera wide;
@@ -500,6 +502,12 @@ namespace PoOlympic
                         want = Shot.Leader;                                  // the spectator's athlete, for as long as they like
                         if (_closeRunner != FocusLock) { _closeRunner = FocusLock; _closeSince = now; }
                     }
+                    else if (preferOverhead)
+                    {
+                        if (_shotNow is not (Shot.Trackside or Shot.HighWide)) want = Shot.Trackside;
+                        else if (_shotHeld > Mathf.Max(contextSeconds, minShotSeconds)) { _shot++; want = (_shot % 2 == 0) ? Shot.Trackside : Shot.HighWide; }
+                        else want = _shotNow;
+                    }
                     else if (_shotNow == Shot.Hot && hotOk && (_hotClock < minShotSeconds ||
                         (tension != null && tension.Danger.TryGetValue(_hotRunner, out var dz) && dz > 0.35f && _hotClock < 7f)))
                         want = Shot.Hot;                                     // stay with the athlete in trouble
@@ -557,7 +565,7 @@ namespace PoOlympic
             }
             else SetOffset(wide, focusProxy, establishing);
             SetOffset(headOn, focusProxy, f * 9f + Vector3.up * 1.6f - left * 2.0f);
-            SetOffset(high, focusProxy, -f * 11f + Vector3.up * 7f - left * 6f);
+            SetOffset(high, focusProxy, preferOverhead ? -f * 10f + Vector3.up * 9.5f - left * 7.5f : -f * 11f + Vector3.up * 7f - left * 6f);
             bool low = _hotRunner != null && _hotRunner.crawlSteering;
             var hf = _hotRunner != null ? FaceOf(_hotRunner) : f;
             // front three-quarter, full body; a crawler from 1.1 m (0.6 m skimmed the floor, which filled the frame)

@@ -36,7 +36,7 @@ namespace PoOlympic
     public class TrackRaceEvent : MonoBehaviour, IBroadcastBoard, ILaneRoster
     {
         // Values are serialized as ints in the scenes: keep them fixed. Gaps (2, 8+) are retired modes.
-        public enum Mode { Dash = 0, Terminal = 1, Inverted = 3, AllFours = 4, Steeplechase = 5, Resurrection = 6, Ramp = 7 }
+        public enum Mode { Dash = 0, Terminal = 1, Inverted = 3, AllFours = 4, Steeplechase = 5, Resurrection = 6, Ramp = 7, Hourglass = 8 }
         public enum Phase { Ready, Live, Result }
 
         [Serializable]
@@ -77,6 +77,10 @@ namespace PoOlympic
         [Header("Terminal lane break (= track.py BREAK_X, MERGE_DEG, PACK, PACK_X)")]
         public bool laneBreak = true;
         public float breakX = 15f, mergeDeg = 12f, pack = 0.61f / 0.64f, packX = 1.5f;
+        [Header("Hourglass chokepoint (Event 5)")]
+        public float hourglassCenterY = -0.61f;
+        public float hourglassEntryX = 4f, hourglassThroatStartX = 12f, hourglassThroatEndX = 15f, hourglassExitX = 23f;
+        public float hourglassThroatHalfY = 0.80f, hourglassLookahead = 2.5f;
         [Header("Aggressive pack brawl (Feature 4: happy to collide in races)")]
         public bool aggressivePack = true;
         public float brawlRangeX = 2.0f, brawlRangeY = 1.45f, brawlPull = 0.32f, brawlSurge = 1.05f, brawlPackScale = 0.80f;
@@ -87,6 +91,10 @@ namespace PoOlympic
         public Vector2 crawlBand = new(0.25f, 0.8f);   // pelvis height band (m) × λ
         [Header("Ramp (= track.py ramp): the flat track with gravity tilted by the slope, uphill = +x")]
         public float slopeDeg = 15f, holdGain = 1f, holdCap = 0.2f;
+        public const float HardMaxLiveSeconds = 27.5f;
+        [Header("Pacing & 30 s cap")]
+        [Tooltip("Seconds after the first legal finisher crosses before wrapping up stragglers (keeps 16-event RUN ALL under 10 min).")]
+        public float finishGraceSeconds = 8.5f;
         [Header("Fall recovery (= track.py recover)")]
         public bool recoverFromFalls = true;
         public bool autoRestart = true, randomTraits = true;
@@ -98,37 +106,51 @@ namespace PoOlympic
         public float LiveTime { get; private set; }
         public float LeaderX => runners.Count == 0 ? 0 : runners.Max(r => r.x);
         /// <summary>Feature 6: photo-finish laser plane activates when the leader is within 3.5 m of the line in a live race.</summary>
-        public bool PhotoFinishActive => Current == Phase.Live && LeaderX >= distance - 3.5f && LeaderX <= distance + 0.5f;
+        public bool PhotoFinishActive => Current == Phase.Live && LeaderX >= EffectiveDistance - 3.5f && LeaderX <= EffectiveDistance + 0.5f;
         /// <summary>Result: by place. Live: finishers by finish time (they stop past the line), then the rest by distance.</summary>
         public IEnumerable<Runner> Standings => Current == Phase.Result ? runners.OrderBy(r => r.place)
             : runners.OrderBy(r => r.status == "FINISHED" ? 0 : 1).ThenBy(r => r.status == "FINISHED" ? r.finishS : 0f).ThenByDescending(r => r.x);
 
         System.Random _rng;
         int _liveStartTick, _prevTick;
+        float _firstFinishAt = -1f;
         bool _traitsPending = true;
         string _sceneName = "";
 
         bool IsPlatformDrop => _sceneName.IndexOf("PlatformDrop", StringComparison.OrdinalIgnoreCase) >= 0;
         bool IsStairClimb => _sceneName.IndexOf("StairClimb", StringComparison.OrdinalIgnoreCase) >= 0;
-        bool IsRubbleOrHurdles => _sceneName.IndexOf("Rubble", StringComparison.OrdinalIgnoreCase) >= 0
-                               || _sceneName.IndexOf("Hurdle", StringComparison.OrdinalIgnoreCase) >= 0;
-        float EffectiveMaxSeconds => IsStairClimb ? Mathf.Max(maxSeconds, 52f)
-                                   : IsPlatformDrop ? Mathf.Max(maxSeconds, 45f)
-                                   : IsRubbleOrHurdles ? Mathf.Max(maxSeconds, 36f)
-                                   : maxSeconds;
-        float EffectiveCommandSpeed => IsStairClimb ? Mathf.Min(commandSpeed, 2.10f)
-                                     : IsPlatformDrop ? Mathf.Min(commandSpeed, 2.30f)
-                                     : commandSpeed;
+        bool IsRubble => _sceneName.IndexOf("Rubble", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool IsHurdles => _sceneName.IndexOf("Hurdle", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool IsSandpit => _sceneName.IndexOf("Sandpit", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool IsRubbleOrHurdles => IsRubble || IsHurdles;
+
+        public float EffectiveMaxSeconds => (IsPlatformDrop || IsStairClimb) ? HardMaxLiveSeconds : Mathf.Min(maxSeconds, HardMaxLiveSeconds);
+        public float EffectiveDistance =>
+            mode == Mode.AllFours ? Mathf.Min(distance, 15f)
+          : mode == Mode.Terminal ? Mathf.Min(distance, 55f)
+          : mode == Mode.Hourglass ? Mathf.Min(distance, 26f)
+          : IsStairClimb ? Mathf.Min(distance, 8.0f)
+          : IsPlatformDrop ? Mathf.Min(distance, 10f)
+          : IsRubble ? Mathf.Min(distance, 18f)
+          : IsHurdles ? Mathf.Min(distance, 20f)
+          : IsSandpit ? Mathf.Min(distance, 18f)
+          : distance;
+        float EffectiveCommandSpeed =>
+            IsStairClimb ? Mathf.Min(commandSpeed, 1.65f)
+          : IsPlatformDrop ? Mathf.Min(commandSpeed, 2.0f)
+          : IsRubbleOrHurdles ? Mathf.Min(commandSpeed, 2.60f)
+          : commandSpeed;
 
         public static (float distance, float speed, float maxS) Defaults(Mode m) => m switch
         {
             Mode.Dash => (30f, 3.8f, 25f),
-            Mode.Terminal => (84.39f, 4.0f, 45f),
-            Mode.Inverted => (20f, -1.5f, 30f),
-            Mode.AllFours => (30f, 1.2f, 60f),
-            Mode.Steeplechase => (50f, 3.5f, 30f),
+            Mode.Terminal => (55f, 4.0f, 27.5f),
+            Mode.Inverted => (20f, -1.5f, 27.5f),
+            Mode.AllFours => (15f, 1.2f, 27.5f),
+            Mode.Steeplechase => (50f, 3.5f, 27.5f),
             Mode.Resurrection => (5f, 3.8f, 20f),
-            Mode.Ramp => (9f, 0.6f, 45f),
+            Mode.Ramp => (9f, 0.6f, 27.5f),
+            Mode.Hourglass => (30f, 3.4f, 27.5f),
             _ => (30f, 3.0f, 25f),
         };
 
@@ -157,6 +179,7 @@ namespace PoOlympic
             }
             Current = Phase.Ready;
             PhaseTime = LiveTime = 0;
+            _firstFinishAt = -1f;
             _traitsPending = true;
         }
 
@@ -211,7 +234,7 @@ namespace PoOlympic
             // ramp: finishers hold the top (standing still, a slope brain creeps back down the ramp)
             if (mode == Mode.Ramp && Current != Phase.Ready)
                 foreach (var r in runners.Where(r => r.status == "FINISHED"))
-                    r.runner.command = new Vector3(Mathf.Clamp((distance - r.x) * holdGain, -holdCap, holdCap), 0f, 0f);
+                    r.runner.command = new Vector3(Mathf.Clamp((EffectiveDistance - r.x) * holdGain, -holdCap, holdCap), 0f, 0f);
             switch (Current)
             {
                 case Phase.Ready:
@@ -254,7 +277,7 @@ namespace PoOlympic
                             r.wasOnFours = on4;
                             r.standT = z > crawlBand.y * r.lambda && tilt < 40f ? r.standT + elapsed : 0f;
                             if (r.standT > standDqSeconds) { Out(r, "DQ"); continue; }
-                            if (r.x >= distance) { r.status = "FINISHED"; r.finishS = SubstepFinishTime(r, elapsed, tick); Stand(r); }
+                            if (r.x >= EffectiveDistance) { r.status = "FINISHED"; r.finishS = SubstepFinishTime(r, elapsed, tick); if (_firstFinishAt < 0f) _firstFinishAt = LiveTime; Stand(r); }
                             continue;
                         }
                         if (r.down)
@@ -276,9 +299,10 @@ namespace PoOlympic
                             Out(r, "FELL"); continue;
                         }
                         if (mode == Mode.Inverted && Mathf.Abs(r.y) > Mathf.Max(laneHalf, 0.88f)) { Out(r, "DQ"); continue; }
-                        if (r.x >= distance) { r.status = "FINISHED"; r.finishS = SubstepFinishTime(r, elapsed, tick); Stand(r); }
+                        if (r.x >= EffectiveDistance) { r.status = "FINISHED"; r.finishS = SubstepFinishTime(r, elapsed, tick); if (_firstFinishAt < 0f) _firstFinishAt = LiveTime; Stand(r); }
                     }
-                    if (runners.All(r => !r.Racing) || LiveTime >= EffectiveMaxSeconds) Finish();
+                    bool graceDone = _firstFinishAt >= 0f && LiveTime - _firstFinishAt >= finishGraceSeconds;
+                    if (runners.All(r => !r.Racing) || LiveTime >= EffectiveMaxSeconds || graceDone) Finish();
                     break;
                 case Phase.Result:
                     if (autoRestart && PhaseTime >= resultHoldSeconds) Restart();
@@ -307,16 +331,17 @@ namespace PoOlympic
         public bool HoldStart { get; set; }
         public string SubtitleExtra => mode switch
         {
-            Mode.Terminal => $"{distance:0.##} m · peak 1 s speed",
-            Mode.Inverted => $"{distance:0} m backwards",
-            Mode.AllFours => $"{distance:0} m on hands and feet",
-            Mode.Steeplechase => $"{distance:0} m · ground time = finish − air",
-            Mode.Resurrection => $"get up, sprint {distance:0} m",
-            Mode.Ramp => $"{distance:0} m up a {slopeDeg:0}° ramp",
-            _ => $"{distance:0} m",
+            Mode.Terminal => $"{EffectiveDistance:0.##} m · peak 1 s speed",
+            Mode.Inverted => $"{EffectiveDistance:0} m backwards",
+            Mode.AllFours => $"{EffectiveDistance:0} m on hands and feet",
+            Mode.Steeplechase => $"{EffectiveDistance:0} m · ground time = finish − air",
+            Mode.Resurrection => $"get up, sprint {EffectiveDistance:0} m",
+            Mode.Ramp => $"{EffectiveDistance:0} m up a {slopeDeg:0}° ramp",
+            Mode.Hourglass => $"{EffectiveDistance:0} m · {hourglassThroatHalfY * 2f:0.0} m chokepoint",
+            _ => $"{EffectiveDistance:0} m",
         };
         public string ClockLine => $"{LiveTime:0.00} s";
-        public string InfoLine => $"leader {LeaderX:0.0} / {distance:0.#} m";
+        public string InfoLine => $"leader {LeaderX:0.0} / {EffectiveDistance:0.#} m";
         public IEnumerable<(int place, string name, string result, bool bad, PolicyRunner runner)> Rows =>
             Standings.Select(x => (x.place, x.name,
                 Current == Phase.Result || !x.Racing ? Describe(x)
@@ -348,7 +373,7 @@ namespace PoOlympic
         {
             float dt = Mathf.Max(elapsed, tick);
             float dx = r.x - r.prevX;
-            float alpha = dx > 1e-4f ? Mathf.Clamp01((distance - r.prevX) / dx) : 1f;
+            float alpha = dx > 1e-4f ? Mathf.Clamp01((EffectiveDistance - r.prevX) / dx) : 1f;
             return Mathf.Max(0f, LiveTime - dt * (1f - alpha));
         }
 
@@ -358,13 +383,19 @@ namespace PoOlympic
         {
             float vx0 = EffectiveCommandSpeed;
             r.runner.command = new Vector3(vx0, 0f, 0f);
+            if (mode == Mode.Hourglass)
+            {
+                r.runner.laneKeeping = false;
+                r.runner.steer = (x, y, yaw, c) => HourglassSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
+                return;
+            }
             r.runner.laneKeeping = true;
             // PolicyRunner writes the steer result back into `command` every control tick, so each steer must start from
             // the race speed, not from its own last output: the brawl surge (×brawlSurge) otherwise compounds tick after
             // tick up to the 4 m/s cap. That sent the Alpine Ramp field (0.6 m/s event) up a 15° slope at 4 m/s, where every
             // slope brain slid backwards and DNF'd (2026-12-07). Lane keeping's yaw (c.z) is kept.
-            // #1 Enable break-to-inside pack merge on forward flat races (keep Inverted, Ramp, Drop, and Stairs aligned)
-            bool useBreak = mode != Mode.Inverted && mode != Mode.Ramp && !IsPlatformDrop && !IsStairClimb && (laneBreak || CrowdContact.Aggression > 1.2f);
+            // #1 Enable break-to-inside pack merge on forward flat races (keep Inverted, Ramp, Drop, Stairs, Rubble, and Hurdles aligned)
+            bool useBreak = mode != Mode.Inverted && mode != Mode.Ramp && !IsPlatformDrop && !IsStairClimb && !IsRubbleOrHurdles && (laneBreak || CrowdContact.Aggression > 1.2f);
             if (useBreak)
                 r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
             else if (aggressivePack && !IsPlatformDrop && !IsStairClimb)
@@ -438,6 +469,110 @@ namespace PoOlympic
             return cmd;
         }
 
+        /// <summary>Event 5 Hourglass Chokepoint: desired world-Y racing line for `laneOriginY` at progress `x`,
+        /// smoothly converging all 8 lanes into the narrow throat around `hourglassCenterY` and fanning back out.</summary>
+        public double HourglassTargetY(double laneOriginY, double x)
+        {
+            double rel = laneOriginY - hourglassCenterY;
+            double target;
+            if (x < hourglassThroatStartX)
+            {
+                double u = Math.Clamp((x - 1.0) / Math.Max(0.5, hourglassThroatStartX - 1.8), 0.0, 1.0);
+                double ease = 0.5 - 0.5 * Math.Cos(Math.PI * u);
+                double factor = 1.0 - 0.94 * ease;
+                target = hourglassCenterY + rel * factor;
+            }
+            else if (x <= hourglassThroatEndX)
+            {
+                target = hourglassCenterY + Math.Clamp(rel * 0.06, -0.26, 0.26);
+            }
+            else
+            {
+                double u = Math.Clamp((x - hourglassThroatEndX) / Math.Max(0.5, hourglassExitX - hourglassThroatEndX), 0.0, 1.0);
+                double ease = 0.5 - 0.5 * Math.Cos(Math.PI * u);
+                target = hourglassCenterY + rel * (0.05 + 0.50 * ease);
+            }
+
+            if (x >= hourglassEntryX && x <= hourglassExitX)
+            {
+                double entryHalf = 5.10;
+                double wallHalfY;
+                if (x < hourglassThroatStartX)
+                {
+                    double t = (x - hourglassEntryX) / Math.Max(0.1, hourglassThroatStartX - hourglassEntryX);
+                    wallHalfY = entryHalf + (hourglassThroatHalfY - entryHalf) * t;
+                }
+                else if (x <= hourglassThroatEndX)
+                {
+                    wallHalfY = hourglassThroatHalfY;
+                }
+                else
+                {
+                    double t = (x - hourglassThroatEndX) / Math.Max(0.1, hourglassExitX - hourglassThroatEndX);
+                    wallHalfY = hourglassThroatHalfY + (entryHalf - hourglassThroatHalfY) * t;
+                }
+                double maxRel = Math.Max(0.20, wallHalfY - 0.34);
+                target = hourglassCenterY + Math.Clamp(target - hourglassCenterY, -maxRel, maxRel);
+            }
+            return target;
+        }
+
+        /// <summary>Pure helper (unit-tested in SpectacleTests): steers an athlete toward the hourglass chokepoint,
+        /// optionally nudging toward a nearby rival inside the throat corridor while staying clear of the walls.</summary>
+        public Vector3 HourglassCommand(double x, double myY, double laneOriginY, double yaw, float baseVx, Contract contract,
+                                        float leaderX, double rivalY = double.NaN)
+        {
+            double aimX = Math.Min(EffectiveDistance, x + hourglassLookahead);
+            double aimY = HourglassTargetY(laneOriginY, aimX);
+            if (!double.IsNaN(rivalY) && x >= hourglassEntryX && x <= hourglassThroatEndX + 2.0)
+            {
+                double bias = Math.Sign(rivalY - myY) * Math.Min(0.18 * CrowdContact.Aggression, 0.25);
+                aimY += bias;
+                if (aimX >= hourglassThroatStartX - 1.5 && aimX <= hourglassThroatEndX + 0.5)
+                {
+                    double maxRel = Math.Max(0.14, hourglassThroatHalfY - 0.28);
+                    aimY = hourglassCenterY + Math.Clamp(aimY - hourglassCenterY, -maxRel, maxRel);
+                }
+            }
+            double desiredYaw = Math.Clamp(Math.Atan2(aimY - myY, Math.Max(0.4, aimX - x)), -42.0 * Math.PI / 180.0, 42.0 * Math.PI / 180.0);
+            double err = desiredYaw - yaw + Math.PI;
+            err = err - 2.0 * Math.PI * Math.Floor(err / (2.0 * Math.PI)) - Math.PI;
+            double wz = Math.Clamp(contract.steering.heading_gain * err, -contract.steering.wz_limit, contract.steering.wz_limit);
+            float vx = baseVx;
+            if (x < hourglassThroatStartX && vx > 0f)
+                vx = Mathf.Min(3.8f, CrowdContact.RubberBandSpeed(vx, (float)x, leaderX, CrowdContact.Aggression));
+            if (x >= hourglassThroatStartX - 1.5 && x <= hourglassThroatEndX)
+                vx = Mathf.Min(vx, 3.0f);
+            vx *= (float)Math.Clamp(1.0 - 0.25 * Math.Abs(err), 0.72, 1.0);
+            return new Vector3(vx, 0f, (float)wz);
+        }
+
+        unsafe Vector3 HourglassSteer(Runner me, double x, double yaw, Vector3 cmd)
+        {
+            var d = MjScene.Instance.Data;
+            double myY = d->qpos[me.runner.Binding.RootQposAdr + 1];
+            float leaderX = (float)x;
+            double bestDist = double.MaxValue;
+            double rivalY = double.NaN;
+            foreach (var o in runners)
+            {
+                if (!o.Racing || o.down) continue;
+                int ra = o.runner.Binding.RootQposAdr;
+                double ox = d->qpos[ra] - o.runner.laneOriginX;
+                if (ox > leaderX) leaderX = (float)ox;
+                if (o == me) continue;
+                double dx = ox - x;
+                double oy = d->qpos[ra + 1];
+                double dy = oy - myY;
+                if (Math.Abs(dx) < 2.2 && Math.Abs(dy) < 1.8)
+                {
+                    double dist = dx * dx + dy * dy;
+                    if (dist < bestDist) { bestDist = dist; rivalY = oy; }
+                }
+            }
+            return HourglassCommand(x, myY, me.runner.laneOriginY, yaw, cmd.x, me.runner.Contract, leaderX, rivalY);
+        }
+
         /// <summary>The brawl lean scaled by <see cref="CrowdContact.Aggression"/>, capped just under half a lane (0.6 m): two
         /// neighbours leaning into each other meet on the lane line, shoulder to shoulder.</summary>
         public double BrawlPull => Math.Min(brawlPull * CrowdContact.Aggression, 0.6);
@@ -468,7 +603,8 @@ namespace PoOlympic
             double rivalBonus = CrowdContact.RivalryPullBonus(Odds.BodyOf(me.runner), null);
             double lean = Math.Min(0.6, BrawlPull + rivalBonus);
             if (mode == Mode.Inverted) lean = Math.Min(0.24, BrawlPull * 0.40);
-            else if (IsPlatformDrop || IsStairClimb) lean = Math.Min(0.18, BrawlPull * 0.35);
+            else if (IsPlatformDrop || IsStairClimb) lean = Math.Min(0.08, BrawlPull * 0.20);
+            else if (IsRubbleOrHurdles) lean = Math.Min(0.22, BrawlPull * 0.40);
             var outCmd = BrawlCommand(myY, me.runner.laneOriginY, rivalY, yaw, cmd.x, me.runner.Contract, lean);
             if (mode == Mode.Ramp)
                 outCmd.x = Mathf.Min(outCmd.x, Mathf.Max(commandSpeed * 1.12f, 0.72f));
@@ -496,14 +632,14 @@ namespace PoOlympic
             IEnumerable<Runner> order = mode switch
             {
                 Mode.AllFours => runners.OrderBy(r => r.status == "FINISHED" ? 0 : r.status == "DNF" ? 1 : 2).ThenBy(r => r.finishS)
-                                        .ThenByDescending(r => r.status == "DNF" ? Mathf.Min(r.x, distance) : 0f),
+                                        .ThenByDescending(r => r.status == "DNF" ? Mathf.Min(r.x, EffectiveDistance) : 0f),
                 Mode.Steeplechase => runners.OrderBy(r => r.status == "FINISHED" ? 0 : 1).ThenBy(r => r.status == "FINISHED" ? r.scoreS : 0f).ThenBy(r => r.finishS),
                 Mode.Terminal => runners.OrderBy(r => r.status == "FELL" ? 1 : 0).ThenByDescending(r => r.peakMps),
                 // Dash, Inverted, Resurrection, Ramp: finishers by time, then the rest by how far they got (a heat nobody
                 // finished was ranked by lane number: lane 1 took the points and the rating), a DQ after a DNF
                 _ => runners.OrderBy(r => r.status == "FINISHED" ? 0 : r.status == "DQ" ? 2 : 1)
                             .ThenBy(r => r.status == "FINISHED" ? r.finishS : 0f)
-                            .ThenByDescending(r => r.status == "FINISHED" ? 0f : Mathf.Min(r.x, distance)),
+                            .ThenByDescending(r => r.status == "FINISHED" ? 0f : Mathf.Min(r.x, EffectiveDistance)),
             };
             int p = 1;
             foreach (var r in order) r.place = p++;
@@ -520,7 +656,7 @@ namespace PoOlympic
         {
             Mode.Inverted => r.status == "FINISHED" ? $"{r.finishS:0.00} s" : r.status == "DQ" ? "DQ (left lane)" : r.status,
             Mode.AllFours => (r.status == "FINISHED" ? $"{r.finishS:0.00} s" : r.status == "DQ" ? "DQ (stood up)"
-                              : r.status == "DNF" ? $"DNF · {Mathf.Min(r.x, distance):0.0} m" : r.status)
+                              : r.status == "DNF" ? $"DNF · {Mathf.Min(r.x, EffectiveDistance):0.0} m" : r.status)
                              + (r.tumbles > 0 ? $" · {r.tumbles} tumble" + (r.tumbles > 1 ? "s" : "") : ""),
             Mode.Terminal => $"{r.peakMps:0.00} m/s" + (r.status == "FELL" ? " FELL" : ""),
             Mode.Steeplechase => r.status == "FINISHED"

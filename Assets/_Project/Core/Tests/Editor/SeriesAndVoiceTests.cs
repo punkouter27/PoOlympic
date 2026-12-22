@@ -286,7 +286,7 @@ namespace PoOlympic.Tests
             // the scene sources of the 11 playable events (EventScenes.EventScenePaths): 8 lanes, every roster body in each
             var layouts = new[]
             {
-                EventScenes.PedestalRosterLayout, EventScenes.ShakerLayout, EventScenes.CrawlLayout, EventScenes.InvertedLayout,
+                EventScenes.PedestalRosterLayout, EventScenes.HourglassLayout, EventScenes.CrawlLayout, EventScenes.InvertedLayout,
                 EventScenes.CrabLayout, EventScenes.SlalomLayout, EventScenes.TurntableLayout, EventScenes.TrackLayout,
             };
             string root = Path.GetDirectoryName(Application.dataPath);

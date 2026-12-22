@@ -148,6 +148,70 @@ def _sandpit_props() -> list[dict]:
     ]
 
 
+def _hourglass_props() -> list[dict]:
+    """Event 5 The Hourglass Chokepoint: 6 low-friction 0.85 m walls funneling all 8 lanes (cy = -0.61) into a 1.60 m x 3.0 m throat."""
+    import math
+
+    cy = -0.61
+    half_thick = 0.15
+    entry_half = 5.10
+    throat_half = 0.80
+    half_z = 0.425
+    z = 0.425
+    friction = [0.15, 0.005, 0.0001]
+    dx = 8.0
+    dy = entry_half - throat_half  # 4.30
+    mid_y = 0.5 * (entry_half + throat_half)  # 2.95
+    theta_rad = math.atan2(dy, dx)
+    q_pos = [round(math.cos(0.5 * theta_rad), 6), 0.0, 0.0, round(math.sin(0.5 * theta_rad), 6)]
+    q_neg = [round(math.cos(0.5 * theta_rad), 6), 0.0, 0.0, round(-math.sin(0.5 * theta_rad), 6)]
+    half_len = round(0.5 * math.hypot(dx, dy) + 0.05, 3)
+    off_x = round(half_thick * math.sin(theta_rad), 4)
+    off_y = round(half_thick * math.cos(theta_rad), 4)
+    return [
+        {
+            "name": "funnel_w_in_pos",
+            "pos": [round(8.0 + off_x, 4), round(cy + mid_y + off_y, 4), z],
+            "size": [half_len, half_thick, half_z],
+            "quat": q_neg,
+            "friction": friction,
+        },
+        {
+            "name": "funnel_w_in_neg",
+            "pos": [round(8.0 + off_x, 4), round(cy - mid_y - off_y, 4), z],
+            "size": [half_len, half_thick, half_z],
+            "quat": q_pos,
+            "friction": friction,
+        },
+        {
+            "name": "funnel_w_throat_pos",
+            "pos": [13.50, round(cy + throat_half + half_thick, 4), z],
+            "size": [1.55, half_thick, half_z],
+            "friction": friction,
+        },
+        {
+            "name": "funnel_w_throat_neg",
+            "pos": [13.50, round(cy - throat_half - half_thick, 4), z],
+            "size": [1.55, half_thick, half_z],
+            "friction": friction,
+        },
+        {
+            "name": "funnel_w_out_pos",
+            "pos": [round(19.0 - off_x, 4), round(cy + mid_y + off_y, 4), z],
+            "size": [half_len, half_thick, half_z],
+            "quat": q_pos,
+            "friction": friction,
+        },
+        {
+            "name": "funnel_w_out_neg",
+            "pos": [round(19.0 - off_x, 4), round(cy - mid_y - off_y, 4), z],
+            "size": [half_len, half_thick, half_z],
+            "quat": q_neg,
+            "friction": friction,
+        },
+    ]
+
+
 SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene (callables: read from the venues)
     "meet8": dict(),  # G6 testbed (Testbed_Rung1): 1.22 m lanes, no venue, lane isolation
     "pedestal8": dict(event=1, pedestal_h=B.PEDESTAL_H, beam=lambda: B.venue_box(1, "beam"), crowd=True),
@@ -193,6 +257,7 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
     "stairs8": dict(event=17, park_offset=(0.0, -30.0, 0.0), props=_stairs_props, crowd=True),
     "hurdles8": dict(event=20, park_offset=(0.0, -30.0, 0.0), props=_hurdles_props, crowd=True),
     "sandpit8": dict(event=21, park_offset=(0.0, -30.0, 0.0), props=_sandpit_props, crowd=True),
+    "hourglass8": dict(event=22, park_offset=(0.0, -30.0, 0.0), props=_hourglass_props, crowd=True),
 }
 
 
@@ -320,8 +385,10 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
             "contype": str(B.ALL_BITS),
             "conaffinity": str(B.ALL_BITS),
             "condim": "3",
-            "friction": B.vec(B.GROUND_FRICTION),
+            "friction": B.vec(pr["friction"]) if "friction" in pr else B.vec(B.GROUND_FRICTION),
         }
+        if "quat" in pr:
+            attrs["quat"] = B.vec(pr["quat"])
         if "euler" in pr:
             attrs["euler"] = B.vec(pr["euler"])
         ET.SubElement(wb, "geom", attrs)

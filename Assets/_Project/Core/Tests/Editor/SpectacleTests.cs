@@ -67,5 +67,36 @@ namespace PoOlympic.Tests
             }
             finally { CrowdContact.Aggression = keep; Object.DestroyImmediate(go); }
         }
+
+        [Test]
+        public void HourglassSteeringFunnelsAllLanesSymmetricallyIntoTheChokepoint()
+        {
+            var go = new GameObject("hourglass");
+            try
+            {
+                var track = go.AddComponent<TrackRaceEvent>();
+                track.mode = TrackRaceEvent.Mode.Hourglass;
+
+                // At throat midpoint (x = 14.0), both outer lanes converge inside center +/- 0.30 symmetrically
+                double yTop = track.HourglassTargetY(3.66, 14.0);
+                double yBot = track.HourglassTargetY(-4.88, 14.0);
+                Assert.LessOrEqual(System.Math.Abs(yTop - track.hourglassCenterY), 0.30);
+                Assert.LessOrEqual(System.Math.Abs(yBot - track.hourglassCenterY), 0.30);
+                Assert.AreEqual(track.hourglassCenterY, 0.5 * (yTop + yBot), 1e-6, "funnel target must be symmetric around hourglassCenterY");
+
+                // After throat (x = 24.5), outer lanes fan back out
+                Assert.Greater(track.HourglassTargetY(3.66, 24.5), 0.5);
+                Assert.Less(track.HourglassTargetY(-4.88, 24.5), -1.7);
+
+                var contract = new Contract { steering = new Contract.Steering { heading_gain = 2.0, lane_gain = 1.0, wz_limit = 1.5 } };
+                var cmdTop = track.HourglassCommand(x: 6.0, myY: 3.66, laneOriginY: 3.66, yaw: 0.0, baseVx: 3.4f, contract: contract, leaderX: 6.0f);
+                var cmdBot = track.HourglassCommand(x: 6.0, myY: -4.88, laneOriginY: -4.88, yaw: 0.0, baseVx: 3.4f, contract: contract, leaderX: 6.0f);
+                Assert.Greater(cmdTop.x, 0f, "top lane sprints forward");
+                Assert.Greater(cmdBot.x, 0f, "bottom lane sprints forward");
+                Assert.Less(cmdTop.z, 0f, "lane 0 steers right (-y) toward chokepoint");
+                Assert.Greater(cmdBot.z, 0f, "lane 7 steers left (+y) toward chokepoint");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
     }
 }

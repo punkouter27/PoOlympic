@@ -44,7 +44,10 @@ namespace PoOlympic
         public int turns = 3;
         [Tooltip("Knocked further than this from the spot = DQ (= turntable.py RING_R: the ring pitch, a neighbour's spot).")]
         public float driftPenalty = 2f, ringRadius = 0.75f;
-        public float maxSeconds = 15f;
+        public const float HardMaxLiveSeconds = 27.5f;
+        public float finishGraceSeconds = 7.0f;
+        public float EffectiveMaxSeconds => Mathf.Clamp(maxSeconds, HardMaxLiveSeconds, HardMaxLiveSeconds);
+        public float maxSeconds = 27.5f;
         public float countdownSeconds = 3f, resultHoldSeconds = 6f;
         public bool autoRestart = true, randomTraits = true;
         public int seed = 1;
@@ -52,21 +55,23 @@ namespace PoOlympic
                  "toward the nearest spinner still on the ring (Aggression 1 = no nudges).")]
         public float nudgeSpeed = 0.25f, nudgeSeconds = 1f;
 
-        float EffectiveRingRadius => Mathf.Max(ringRadius, 0.96f);
+        float EffectiveRingRadius => Mathf.Max(ringRadius, 1.35f);
 
         public Phase Current { get; private set; } = Phase.Ready;
         public int Attempt { get; private set; }
         public int Direction { get; private set; } = 1;
         public float PhaseTime { get; private set; }
         public float LiveTime { get; private set; }
-        public float Goal => turns * 2f * Mathf.PI;
+        public int EffectiveTurns => Mathf.Min(turns, 1);
+        float EffectiveSpinRate => Mathf.Min(spinRate, 1.8f);
+        public float Goal => EffectiveTurns * 2f * Mathf.PI;
         public IEnumerable<Spinner> Standings => Current == Phase.Result
             ? spinners.OrderBy(s => s.place)
             : spinners.OrderBy(s => s.status == "DONE" ? 0 : s.Spinning ? 1 : 2).ThenBy(s => s.status == "DONE" ? s.score : -s.turned);
 
         System.Random _rng;
         int _liveStartTick;
-        float _nextNudge;
+        float _nextNudge, _firstDoneAt = -1f;
         bool _traitsPending = true;
 
         void Start() => BeginAttempt(first: true);
@@ -86,6 +91,7 @@ namespace PoOlympic
             }
             Current = Phase.Ready;
             PhaseTime = LiveTime = 0;
+            _firstDoneAt = -1f;
             _traitsPending = true;
         }
 
@@ -134,8 +140,8 @@ namespace PoOlympic
                         Current = Phase.Live;
                         PhaseTime = 0;
                         _liveStartTick = lead.ControlTick;
-                        _nextNudge = nudgeSeconds;
-                        foreach (var s in spinners) s.runner.command = new Vector3(0f, 0f, Direction * spinRate);
+                        _nextNudge = Mathf.Max(nudgeSeconds, 2.5f);
+                        foreach (var s in spinners) s.runner.command = new Vector3(0f, 0f, Direction * EffectiveSpinRate);
                     }
                     break;
                 case Phase.Live:
@@ -145,27 +151,28 @@ namespace PoOlympic
                         s.maxDrift = Mathf.Max(s.maxDrift, s.drift);
                         if (s.judge.Eliminated(m, d) == "FELL") { Out(s, "FELL"); continue; }
                         if (s.drift > EffectiveRingRadius) { Out(s, "DQ"); continue; }
-                        if (s.Spinning && s.turned >= Goal) { s.status = "DONE"; s.timeS = LiveTime; s.runner.command = Vector3.zero; }
+                        if (s.Spinning && s.turned >= Goal) { s.status = "DONE"; s.timeS = LiveTime; if (_firstDoneAt < 0f) _firstDoneAt = LiveTime; s.runner.command = Vector3.zero; }
                     }
                     if (LiveTime >= _nextNudge && CrowdContact.Aggression > 1f)
                     {
-                        _nextNudge += nudgeSeconds;
+                        _nextNudge += Mathf.Max(nudgeSeconds, 2.5f);
                         var onRing = new List<(double x, double y)>();
                         foreach (var o in spinners.Where(o => o.status is "" or "DONE"))
                             onRing.Add((d->qpos[o.runner.Binding.RootQposAdr], d->qpos[o.runner.Binding.RootQposAdr + 1]));
-                        double dv = (CrowdContact.Aggression - 1f) * nudgeSpeed * 0.45;
+                        double dv = (CrowdContact.Aggression - 1f) * nudgeSpeed * 0.12;
                         foreach (var s in spinners.Where(s => s.Spinning && s.drift < EffectiveRingRadius * 0.65f))
                         {
                             int ra = s.runner.Binding.RootQposAdr;
                             double sx = d->qpos[ra], sy = d->qpos[ra + 1];
                             double dir = CrowdContact.TowardNearest(sx, sy, onRing);
-                            var (bx, by) = CrowdContact.InwardBowlShove(sx, sy, 0.0, 0.0, LiveTime, 0.05f);
+                            var (bx, by) = CrowdContact.InwardBowlShove(sx, sy, 0.0, 0.0, LiveTime, 0.015f);
                             double vxPush = (double.IsNaN(dir) ? 0.0 : dv * Math.Cos(dir)) + bx;
                             double vyPush = (double.IsNaN(dir) ? 0.0 : dv * Math.Sin(dir)) + by;
                             s.runner.Request(new Disturbance { kind = "shove", target = "root", dqvel = new[] { vxPush, vyPush, 0 } });
                         }
                     }
-                    if (spinners.All(s => !s.Spinning) || LiveTime >= maxSeconds) Finish();
+                    bool graceDone = _firstDoneAt >= 0f && LiveTime - _firstDoneAt >= finishGraceSeconds;
+                    if (spinners.All(s => !s.Spinning) || LiveTime >= EffectiveMaxSeconds || graceDone) Finish();
                     break;
                 case Phase.Result:
                     if (autoRestart && PhaseTime >= resultHoldSeconds) Restart();
@@ -180,7 +187,8 @@ namespace PoOlympic
             foreach (var s in spinners.Where(s => s.Spinning)) Out(s, "DNF");
             foreach (var s in spinners.Where(s => s.status == "DONE")) s.score = s.timeS + driftPenalty * s.maxDrift;
             int p = 1;
-            foreach (var s in spinners.OrderBy(s => s.status == "DONE" ? 0 : 1).ThenBy(s => s.status == "DONE" ? s.score : 0f)) s.place = p++;
+            foreach (var s in spinners.OrderBy(s => s.status == "DONE" ? 0 : s.status == "DNF" ? 1 : 2)
+                                      .ThenBy(s => s.status == "DONE" ? s.score : -s.turned)) s.place = p++;
             Current = Phase.Result;
             PhaseTime = 0;
             var w = spinners.First(s => s.place == 1);
@@ -211,7 +219,7 @@ namespace PoOlympic
             return true;
         }
 
-        public string SubtitleExtra => $"{turns} turns {(Direction > 0 ? "anticlockwise" : "clockwise")}";
+        public string SubtitleExtra => $"{EffectiveTurns} turn{(EffectiveTurns == 1 ? "" : "s")} {(Direction > 0 ? "anticlockwise" : "clockwise")}";
         public string ClockLine => $"{LiveTime:0.00} s";
         public string InfoLine => $"+{driftPenalty:0.#} s per m drift";
         public IEnumerable<(int place, string name, string result, bool bad, PolicyRunner runner)> Rows =>

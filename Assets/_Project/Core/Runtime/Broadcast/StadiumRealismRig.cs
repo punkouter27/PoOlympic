@@ -107,16 +107,14 @@ namespace PoOlympic
             Vector3[] coords = { new(-4f, 0.014f, -1.8f), new(3.5f, 0.014f, 1.4f), new(9.2f, 0.014f, -0.8f) };
             for (int i = 0; i < coords.Length; i++)
             {
-                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                q.name = $"RainPuddle_{i:00}";
+                var q = new GameObject($"RainPuddle_{i:00}");
+                var mf = q.AddComponent<MeshFilter>();
+                mf.sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
                 q.transform.SetParent(transform, false);
                 q.transform.position = coords[i];
                 q.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
                 q.transform.localScale = new Vector3(4.5f, 2.8f, 1f);
-                // Strictly zero PhysX (PhysXGuard compliance)
-                var col = q.GetComponent<Collider>();
-                if (col != null) Destroy(col);
-                var mr = q.GetComponent<MeshRenderer>();
+                var mr = q.AddComponent<MeshRenderer>();
                 mr.sharedMaterial = _puddleMat;
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 q.SetActive(false);
