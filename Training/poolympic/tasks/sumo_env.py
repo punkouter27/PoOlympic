@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import torch
 from mjlab.envs import ManagerBasedRlEnvCfg
+from mjlab.envs import mdp as envs_mdp
 from mjlab.managers import EventTermCfg, RewardTermCfg, TerminationTermCfg
 
 from . import mdp
@@ -80,6 +81,7 @@ def matt_sumo_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
 
     rw = cfg.rewards
     rw.pop("base_height", None)
+    rw.pop("height", None)
     rw["sumo_crouch_height"] = RewardTermCfg(
         func=sumo_crouch_height, weight=2.5, params={"target": 0.78, "std": 0.10}
     )
@@ -93,8 +95,9 @@ def matt_sumo_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     cfg.terminations["sumo_ring_out"] = TerminationTermCfg(func=sumo_ring_out, params={"radius": 3.10})
 
     if not play:
+        cfg.scene.num_envs = 4096
         cfg.events["push_robot"] = EventTermCfg(
-            func=mdp.push_gust,
+            func=envs_mdp.push_by_setting_velocity,
             mode="interval",
             interval_range_s=(2.0, 3.5),
             params={"velocity_range": {"x": (-1.0, 1.0), "y": (-1.0, 1.0)}},
