@@ -23,16 +23,11 @@ using SizeDict = System.Collections.Generic.Dictionary<string, string[]>;
 using NestedDictionary = System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, string[]>>;
 namespace Mujoco {
 public static class MujocoLib {
-#if UNITY_WEBGL && !UNITY_EDITOR
-const string Lib = "__Internal";  // statically linked: Assets/Plugins/WebGL/MuJoCo
-#else
-const string Lib = "mujoco";
-#endif
-
 
 // ----------------------------------Constants----------------------------------
 
 public const bool THIRD_PARTY_MUJOCO_MJASSERT_H_ = true;
+public const bool THIRD_PARTY_MUJOCO_MJBATCH_H_ = true;
 public const bool THIRD_PARTY_MUJOCO_MJDATA_H_ = true;
 public const bool THIRD_PARTY_MUJOCO_MJEXPORT_H_ = true;
 public const bool MUJOCO_HELPER_DLL_LOCAL = true;
@@ -40,18 +35,18 @@ public const bool MUJOCO_HELPER_DLL_IMPORT = true;
 public const bool MUJOCO_HELPER_DLL_EXPORT = true;
 public const bool MJAPI = true;
 public const bool MJLOCAL = true;
+public const bool MJRFAPI = true;
 public const bool THIRD_PARTY_MUJOCO_MJMACRO_H_ = true;
 public const bool THIRD_PARTY_MUJOCO_MJMODEL_H_ = true;
-public const double mjPI = 3.141592653589793;
-public const double mjMAXVAL = 10000000000.0;
 public const double mjMINMU = 1e-05;
 public const double mjMINIMP = 0.0001;
 public const double mjMAXIMP = 0.9999;
 public const int mjMAXCONPAIR = 50;
 public const int mjMAXTREEDEPTH = 50;
 public const int mjMAXFLEXNODES = 27;
+public const int mjMAXCAPBEND = 8;
 public const int mjMINAWAKE = 10;
-public const int mjNEQDATA = 11;
+public const int mjNEQDATA = 12;
 public const int mjNDYN = 10;
 public const int mjNGAIN = 10;
 public const int mjNBIAS = 10;
@@ -60,10 +55,12 @@ public const int mjNREF = 2;
 public const int mjNIMP = 5;
 public const int mjNPOLY = 2;
 public const int mjNSENS = 3;
+public const int mjNDISTCOEF = 8;
 public const int mjNSOLVER = 200;
 public const int mjNISLAND = 20;
 public const bool THIRD_PARTY_MUJOCO_INCLUDE_MJPLUGIN_H_ = true;
 public const bool mjEXTERNC = true;
+public const bool THIRD_PARTY_MUJOCO_INCLUDE_MJPROFILE_H_ = true;
 public const bool THIRD_PARTY_MUJOCO_MJRENDER_H_ = true;
 public const int mjNAUX = 10;
 public const int mjMAXTEXTURE = 1000;
@@ -76,6 +73,8 @@ public const bool THIRD_PARTY_MUJOCO_INCLUDE_MJSPEC_H_ = true;
 public const bool THIRD_PARTY_MUJOCO_MJSPECMACRO_H_ = true;
 public const bool THIRD_PARTY_MUJOCO_INCLUDE_MJTYPE_H_ = true;
 public const double mjMINVAL = 1e-15;
+public const double mjMAXVAL = 10000000000.0;
+public const double mjPI = 3.141592653589793;
 public const bool THIRD_PARTY_MUJOCO_MJUI_H_ = true;
 public const int mjMAXUISECT = 10;
 public const int mjMAXUIITEM = 200;
@@ -122,8 +121,11 @@ public const int mjMAXLINE = 100;
 public const int mjMAXLINEPNT = 1001;
 public const int mjMAXPLANEGRID = 200;
 public const bool THIRD_PARTY_MUJOCO_MJXMACRO_H_ = true;
+public const int mjSC_IN = 1;
+public const int mjSC_OUT = 2;
+public const int mjSC_INOUT = 3;
 public const bool THIRD_PARTY_MUJOCO_MUJOCO_H_ = true;
-public const int mjVERSION_HEADER = 3011000;
+public const int mjVERSION_HEADER = 4002000;
 
 
 // ------------------------------------Enums------------------------------------
@@ -157,7 +159,10 @@ public enum mjtEnableBit : int{
   mjENBL_INVDISCRETE = 8,
   mjENBL_SLEEP = 16,
   mjENBL_DIAGEXACT = 32,
-  mjNENABLE = 6,
+  mjENBL_IPC = 64,
+  mjENBL_SPECULATIVE = 128,
+  mjENBL_PRIMALNOSLIP = 256,
+  mjNENABLE = 9,
 }
 public enum mjtJoint : int{
   mjJNT_FREE = 0,
@@ -185,11 +190,13 @@ public enum mjtGeom : int{
   mjGEOM_SKIN = 106,
   mjGEOM_LABEL = 107,
   mjGEOM_TRIANGLE = 108,
+  mjGEOM_DISC = 109,
   mjGEOM_NONE = 1001,
 }
 public enum mjtProjection : int{
   mjPROJ_PERSPECTIVE = 0,
   mjPROJ_ORTHOGRAPHIC = 1,
+  mjPROJ_FISHEYE = 2,
 }
 public enum mjtCamLight : int{
   mjCAMLIGHT_FIXED = 0,
@@ -232,6 +239,7 @@ public enum mjtIntegrator : int{
   mjINT_RK4 = 1,
   mjINT_IMPLICIT = 2,
   mjINT_IMPLICITFAST = 3,
+  mjINT_DISCRETE = 4,
 }
 public enum mjtCone : int{
   mjCONE_PYRAMIDAL = 0,
@@ -257,6 +265,15 @@ public enum mjtEq : int{
   mjEQ_FLEXSTRAIN = 6,
   mjEQ_DISTANCE = 7,
 }
+public enum mjtTendon : int{
+  mjTENDON_FIXED = 0,
+  mjTENDON_SPATIAL = 1,
+}
+public enum mjtTendonRef : int{
+  mjTENREF_MEAN = 0,
+  mjTENREF_FIRST = 1,
+  mjTENREF_LAST = 2,
+}
 public enum mjtWrap : int{
   mjWRAP_NONE = 0,
   mjWRAP_JOINT = 1,
@@ -264,6 +281,7 @@ public enum mjtWrap : int{
   mjWRAP_SITE = 3,
   mjWRAP_SPHERE = 4,
   mjWRAP_CYLINDER = 5,
+  mjWRAP_SPOOL = 6,
 }
 public enum mjtTrn : int{
   mjTRN_JOINT = 0,
@@ -282,7 +300,8 @@ public enum mjtDyn : int{
   mjDYN_FILTEREXACT = 3,
   mjDYN_MUSCLE = 4,
   mjDYN_DCMOTOR = 5,
-  mjDYN_USER = 6,
+  mjDYN_PID = 6,
+  mjDYN_USER = 7,
 }
 public enum mjtGain : int{
   mjGAIN_FIXED = 0,
@@ -290,7 +309,8 @@ public enum mjtGain : int{
   mjGAIN_MUSCLE = 2,
   mjGAIN_DCMOTOR = 3,
   mjGAIN_SO3 = 4,
-  mjGAIN_USER = 5,
+  mjGAIN_PID = 5,
+  mjGAIN_USER = 6,
 }
 public enum mjtBias : int{
   mjBIAS_NONE = 0,
@@ -303,6 +323,14 @@ public enum mjtBias : int{
 public enum mjtCtrlChart : int{
   mjCHART_EXPMAP = 1,
   mjCHART_QUAT = 2,
+}
+public enum mjtCtrlInput : int{
+  mjINPUT_POS = 1,
+  mjINPUT_VEL = 2,
+  mjINPUT_FF = 4,
+  mjINPUT_VOLTAGE = 8,
+  mjINPUT_NONE = 16,
+  mjINPUT_PRESSURE = 32,
 }
 public enum mjtObj : int{
   mjOBJ_UNKNOWN = 0,
@@ -407,7 +435,9 @@ public enum mjtConDataField : int{
   mjCONDATA_POS = 4,
   mjCONDATA_NORMAL = 5,
   mjCONDATA_TANGENT = 6,
-  mjNCONDATA = 7,
+  mjCONDATA_LINVEL = 7,
+  mjCONDATA_ANGVEL = 8,
+  mjNCONDATA = 9,
 }
 public enum mjtRayDataField : int{
   mjRAYDATA_DIST = 0,
@@ -454,6 +484,15 @@ public enum mjtFlexSelf : int{
   mjFLEXSELF_SAP = 3,
   mjFLEXSELF_AUTO = 4,
 }
+public enum mjtFricMix : int{
+  mjFRICMIX_MAX = 0,
+  mjFRICMIX_GEOMETRIC = 1,
+  mjFRICMIX_MIN = 2,
+}
+public enum mjtSolMix : int{
+  mjSOLMIX_AVERAGE = 0,
+  mjSOLMIX_SERIES = 1,
+}
 public enum mjtSDFType : int{
   mjSDFTYPE_SINGLE = 0,
   mjSDFTYPE_INTERSECTION = 1,
@@ -475,11 +514,12 @@ public enum mjtState : int{
   mjSTATE_MOCAP_QUAT = 2048,
   mjSTATE_USERDATA = 4096,
   mjSTATE_PLUGIN = 8192,
-  mjNSTATE = 14,
-  mjSTATE_PHYSICS = 30,
-  mjSTATE_FULLPHYSICS = 8223,
+  mjSTATE_PLASTIC = 16384,
+  mjNSTATE = 15,
+  mjSTATE_PHYSICS = 16414,
+  mjSTATE_FULLPHYSICS = 24607,
   mjSTATE_USER = 8128,
-  mjSTATE_INTEGRATION = 16383,
+  mjSTATE_INTEGRATION = 32767,
 }
 public enum mjtConstraint : int{
   mjCNSTR_EQUALITY = 0,
@@ -490,6 +530,7 @@ public enum mjtConstraint : int{
   mjCNSTR_CONTACT_FRICTIONLESS = 5,
   mjCNSTR_CONTACT_PYRAMIDAL = 6,
   mjCNSTR_CONTACT_ELLIPTIC = 7,
+  mjCNSTR_FRICTION_CAPSTAN = 8,
 }
 public enum mjtConstraintState : int{
   mjCNSTRSTATE_SATISFIED = 0,
@@ -563,6 +604,16 @@ public enum mjtMeshBuiltin : int{
   mjMESH_BUILTIN_SUPERTORUS = 5,
   mjMESH_BUILTIN_WEDGE = 6,
   mjMESH_BUILTIN_PLATE = 7,
+  mjMESH_BUILTIN_GRID = 8,
+  mjMESH_BUILTIN_BOX = 9,
+  mjMESH_BUILTIN_CYLINDER = 10,
+  mjMESH_BUILTIN_ELLIPSOID = 11,
+  mjMESH_BUILTIN_SQUARE = 12,
+  mjMESH_BUILTIN_DISC = 13,
+}
+public enum mjtFlexSection : int{
+  mjFLEXSECTION_CIRCLE = 0,
+  mjFLEXSECTION_BOX = 1,
 }
 public enum mjtBuiltin : int{
   mjBUILTIN_NONE = 0,
@@ -586,6 +637,15 @@ public enum mjtAlignFree : int{
   mjALIGNFREE_TRUE = 1,
   mjALIGNFREE_AUTO = 2,
 }
+public enum mjtPassthrough : int{
+  mjPASSTHROUGH_NONE = 0,
+  mjPASSTHROUGH_TEXTURES = 1,
+}
+public enum mjtEmbed : int{
+  mjEMBED_FALSE = 0,
+  mjEMBED_TRUE = 1,
+  mjEMBED_AUTO = 2,
+}
 public enum mjtInertiaFromGeom : int{
   mjINERTIAFROMGEOM_FALSE = 0,
   mjINERTIAFROMGEOM_TRUE = 1,
@@ -602,6 +662,24 @@ public enum mjtConflict : int{
   mjCONFLICT_WARNING = 0,
   mjCONFLICT_MERGE = 1,
   mjCONFLICT_ERROR = 2,
+}
+public enum mjtScaling : int{
+  mjSCALING_SIMILAR = 0,
+  mjSCALING_GEOMETRY = 1,
+}
+public enum mjtActuator : int{
+  mjACTUATOR_GENERAL = 0,
+  mjACTUATOR_MOTOR = 1,
+  mjACTUATOR_POSITION = 2,
+  mjACTUATOR_VELOCITY = 3,
+  mjACTUATOR_INTVELOCITY = 4,
+  mjACTUATOR_DAMPER = 5,
+  mjACTUATOR_CYLINDER = 6,
+  mjACTUATOR_MUSCLE = 7,
+  mjACTUATOR_ADHESION = 8,
+  mjACTUATOR_PID = 9,
+  mjACTUATOR_ORIENTATION = 10,
+  mjACTUATOR_DCMOTOR = 11,
 }
 public enum mjtCTimer : int{
   mjCTIMER_TOTAL = 0,
@@ -720,7 +798,8 @@ public enum mjtRndFlag : int{
   mjRND_SEGMENT = 8,
   mjRND_IDCOLOR = 9,
   mjRND_CULL_FACE = 10,
-  mjNRNDFLAG = 11,
+  mjRND_POST_PROCESSING = 11,
+  mjNRNDFLAG = 12,
 }
 public enum mjtStereo : int{
   mjSTEREO_NONE = 0,
@@ -908,6 +987,8 @@ public unsafe struct mjOption_ {
   public int disableactuator;
   public int sdf_initpoints;
   public int sdf_iterations;
+  public int fricmix;
+  public int solmix;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -1061,20 +1142,21 @@ public unsafe struct mjModel_ {
   public UInt64 nflexelemdata;
   public UInt64 nflexstiffness;
   public UInt64 nflexbending;
-  public UInt64 nefm0dof;
-  public UInt64 nefm0L;
+  public UInt64 nefmCvert;
   public UInt64 nflexelemedge;
   public UInt64 nflexshelldata;
-  public UInt64 nflexevpair;
+  public UInt64 nflexcell;
+  public UInt64 nflexcagevert;
   public UInt64 nflextexcoord;
   public UInt64 nJfe;
-  public UInt64 nJfv;
   public UInt64 nmesh;
   public UInt64 nmeshvert;
   public UInt64 nmeshnormal;
   public UInt64 nmeshtexcoord;
   public UInt64 nmeshface;
   public UInt64 nmeshgraph;
+  public UInt64 nmeshhullvert;
+  public UInt64 nmeshhullblk;
   public UInt64 nmeshpoly;
   public UInt64 nmeshpolyvert;
   public UInt64 nmeshpolymap;
@@ -1095,6 +1177,8 @@ public unsafe struct mjModel_ {
   public UInt64 ntendon;
   public UInt64 nJten;
   public UInt64 nwrap;
+  public UInt64 ncap;
+  public UInt64 nJtenslip;
   public UInt64 nsensor;
   public UInt64 nnumeric;
   public UInt64 nnumericdata;
@@ -1116,6 +1200,7 @@ public unsafe struct mjModel_ {
   public UInt64 nuser_sensor;
   public UInt64 nnames;
   public UInt64 npaths;
+  public UInt64 nplastic;
   public UInt64 nnames_map;
   public UInt64 nJmom;
   public UInt64 ngravcomp;
@@ -1182,6 +1267,7 @@ public unsafe struct mjModel_ {
   public int* jnt_bodyid;
   public int* jnt_actuatorid;
   public int* jnt_group;
+  public int* jnt_plasticadr;
   public byte* jnt_limited;
   public byte* jnt_actfrclimited;
   public byte* jnt_actgravcomp;
@@ -1191,6 +1277,7 @@ public unsafe struct mjModel_ {
   public double* jnt_axis;
   public double* jnt_stiffness;
   public double* jnt_stiffnesspoly;
+  public double* jnt_springyield;
   public double* jnt_range;
   public double* jnt_actfrcrange;
   public double* jnt_margin;
@@ -1226,7 +1313,7 @@ public unsafe struct mjModel_ {
   public int* geom_priority;
   public int* geom_plugin;
   public byte* geom_sameframe;
-  public double* geom_solmix;
+  public byte* geom_castshadow;
   public double* geom_solref;
   public double* geom_solimp;
   public double* geom_size;
@@ -1244,6 +1331,7 @@ public unsafe struct mjModel_ {
   public float* geom_rgba;
   public int* site_type;
   public int* site_bodyid;
+  public int* site_dataid;
   public int* site_matid;
   public int* site_group;
   public byte* site_sameframe;
@@ -1267,6 +1355,7 @@ public unsafe struct mjModel_ {
   public int* cam_output;
   public float* cam_sensorsize;
   public float* cam_intrinsic;
+  public float* cam_distortion;
   public double* cam_user;
   public int* light_mode;
   public int* light_bodyid;
@@ -1285,6 +1374,7 @@ public unsafe struct mjModel_ {
   public double* light_dir0;
   public float* light_attenuation;
   public float* light_cutoff;
+  public float* light_softness;
   public float* light_exponent;
   public float* light_ambient;
   public float* light_diffuse;
@@ -1293,21 +1383,23 @@ public unsafe struct mjModel_ {
   public int* flex_conaffinity;
   public int* flex_condim;
   public int* flex_priority;
-  public double* flex_solmix;
   public double* flex_solref;
   public double* flex_solimp;
   public double* flex_friction;
   public double* flex_margin;
   public double* flex_gap;
-  public byte* flex_internal;
   public int* flex_selfcollide;
   public int* flex_activelayers;
-  public int* flex_passive;
+  public double* flex_adhesion;
+  public int* flex_adhesionside;
+  public byte* flex_ipc;
   public int* flex_dim;
   public int* flex_matid;
   public int* flex_group;
   public int* flex_interp;
   public int* flex_cellnum;
+  public int* flex_celladr;
+  public int* flex_cagevertadr;
   public int* flex_nodeadr;
   public int* flex_nodenum;
   public int* flex_vertadr;
@@ -1320,16 +1412,18 @@ public unsafe struct mjModel_ {
   public int* flex_stiffnessadr;
   public int* flex_elemedgeadr;
   public int* flex_bendingadr;
+  public int* flex_plasticadr;
+  public int* flex_plasticmode;
   public int* flex_shellnum;
   public int* flex_shelldataadr;
-  public int* flex_evpairadr;
-  public int* flex_evpairnum;
   public int* flex_texcoordadr;
   public int* flex_nodebodyid;
   public int* flex_vertbodyid;
-  public int* flex_vertedgeadr;
-  public int* flex_vertedgenum;
-  public int* flex_vertedge;
+  public int* flex_vertcell;
+  public byte* flex_cellempty;
+  public byte* flex_cagediag;
+  public int* flex_vertnode;
+  public double* flex_vertweight;
   public int* flex_edge;
   public int* flex_edgeflap;
   public int* flex_elem;
@@ -1337,24 +1431,21 @@ public unsafe struct mjModel_ {
   public int* flex_elemedge;
   public int* flex_elemlayer;
   public int* flex_shell;
-  public int* flex_evpair;
   public double* flex_vert;
   public double* flex_vert0;
-  public double* flex_vertmetric;
   public double* flex_node;
   public double* flex_node0;
   public double* flexedge_length0;
   public double* flexedge_invweight0;
+  public double* flexvert_weight0;
+  public double* flexelem_weight0;
   public double* flex_radius;
   public double* flex_size;
   public double* flex_stiffness;
   public double* flex_bending;
-  public int* efm0_dofid;
-  public int* efm0_L_rownnz;
-  public int* efm0_L_rowadr;
-  public int* efm0_L_colind;
-  public double* efm0_L;
+  public int* efmC_perm;
   public double* flex_damping;
+  public double* flex_yield;
   public double* flex_edgestiffness;
   public double* flex_edgedamping;
   public int* flex_edgeequality;
@@ -1367,9 +1458,6 @@ public unsafe struct mjModel_ {
   public int* flexedge_J_rownnz;
   public int* flexedge_J_rowadr;
   public int* flexedge_J_colind;
-  public int* flexvert_J_rownnz;
-  public int* flexvert_J_rowadr;
-  public int* flexvert_J_colind;
   public float* flex_rgba;
   public float* flex_texcoord;
   public int* mesh_vertadr;
@@ -1385,6 +1473,8 @@ public unsafe struct mjModel_ {
   public int* mesh_texcoordadr;
   public int* mesh_texcoordnum;
   public int* mesh_graphadr;
+  public int* mesh_hullvertadr;
+  public int* mesh_extrema;
   public float* mesh_vert;
   public float* mesh_normal;
   public float* mesh_texcoord;
@@ -1392,6 +1482,9 @@ public unsafe struct mjModel_ {
   public int* mesh_facenormal;
   public int* mesh_facetexcoord;
   public int* mesh_graph;
+  public int* mesh_hullblk;
+  public float* mesh_hulledge_vert;
+  public int* mesh_hulledge_id;
   public double* mesh_scale;
   public double* mesh_pos;
   public double* mesh_quat;
@@ -1441,6 +1534,7 @@ public unsafe struct mjModel_ {
   public UInt64* tex_adr;
   public byte* tex_data;
   public int* tex_pathadr;
+  public int* tex_contenttypeadr;
   public int* mat_texid;
   public byte* mat_texuniform;
   public float* mat_texrepeat;
@@ -1471,11 +1565,17 @@ public unsafe struct mjModel_ {
   public double* eq_solref;
   public double* eq_solimp;
   public double* eq_data;
+  public int* tendon_type;
+  public int* tendon_tensionref;
   public int* tendon_adr;
   public int* tendon_num;
+  public int* tendon_capadr;
+  public int* tendon_capnum;
+  public int* tendon_slipadr;
   public int* tendon_matid;
   public int* tendon_actuatorid;
   public int* tendon_group;
+  public int* tendon_plasticadr;
   public int* tendon_treenum;
   public int* tendon_treeid;
   public int* ten_J_rownnz;
@@ -1498,6 +1598,7 @@ public unsafe struct mjModel_ {
   public double* tendon_armature;
   public double* tendon_frictionloss;
   public double* tendon_lengthspring;
+  public double* tendon_springyield;
   public double* tendon_length0;
   public double* tendon_invweight0;
   public double* tendon_user;
@@ -1505,6 +1606,8 @@ public unsafe struct mjModel_ {
   public int* wrap_type;
   public int* wrap_objid;
   public double* wrap_prm;
+  public double* wrap_capstan;
+  public int* cap_tendonid;
   public int* actuator_trntype;
   public int* actuator_dyntype;
   public int* actuator_gaintype;
@@ -1582,6 +1685,7 @@ public unsafe struct mjModel_ {
   public double* key_mpos;
   public double* key_mquat;
   public double* key_ctrl;
+  public double* key_plastic;
   public int* name_bodyadr;
   public int* name_jntadr;
   public int* name_geomadr;
@@ -1643,8 +1747,8 @@ public unsafe struct mjContact_ {
   public fixed double solreffriction[2];
   public fixed double solimp[5];
   public double adhesion;
+  public fixed double surfacevel[3];
   public double mu;
-  public fixed double H[36];
   public int dim;
   public int geom1;
   public int geom2;
@@ -5726,6 +5830,10 @@ public unsafe struct mjData_ {
   public int nJ;
   public int efm_active;
   public int nefmK;
+  public int nefmcon;
+  public int nefmconK;
+  public int nefmT;
+  public int nefmA;
   public int nefmdof;
   public int nefmL;
   public int nY;
@@ -5748,6 +5856,7 @@ public unsafe struct mjData_ {
   public double* qvel;
   public double* act;
   public double* history;
+  public double* plastic;
   public double* qacc_warmstart;
   public double* plugin_state;
   public double* ctrl;
@@ -5767,12 +5876,15 @@ public unsafe struct mjData_ {
   public double* xquat;
   public double* xmat;
   public double* xipos;
+  public double* xiquat;
   public double* ximat;
   public double* xanchor;
   public double* xaxis;
   public double* geom_xpos;
+  public double* geom_xquat;
   public double* geom_xmat;
   public double* site_xpos;
+  public double* site_xquat;
   public double* site_xmat;
   public double* cam_xpos;
   public double* cam_xmat;
@@ -5784,17 +5896,23 @@ public unsafe struct mjData_ {
   public double* flexvert_xpos;
   public double* flexelem_aabb;
   public double* flexelem_krot;
+  public byte* flex_hessian_valid;
+  public double* flexvert_hessian;
+  public double* flexedge_hessian;
   public double* flexedge_J;
   public double* flexedge_length;
-  public double* flexvert_J;
-  public double* flexvert_length;
   public double* bvh_aabb_dyn;
+  public double* flexvert_lambda;
+  public int* flexvert_conage;
   public int* ten_wrapadr;
   public int* ten_wrapnum;
   public double* ten_J;
+  public double* ten_Jslip;
   public double* ten_length;
   public int* wrap_obj;
   public double* wrap_xpos;
+  public double* cap_beta;
+  public double* cap_weight;
   public double* actuator_length;
   public int* moment_rownnz;
   public int* moment_rowadr;
@@ -5832,6 +5950,7 @@ public unsafe struct mjData_ {
   public double* qfrc_actuator;
   public double* qfrc_smooth;
   public double* qacc_smooth;
+  public double* ten_tref;
   public double* qfrc_constraint;
   public double* qfrc_inverse;
   public double* cacc;
@@ -5889,14 +6008,25 @@ public unsafe struct mjData_ {
   public double* efc_vel;
   public double* efc_aref;
   public double* efm_c;
+  public double* efm_diag;
+  public double* efm_ck;
+  public double* efm_sdiag;
+  public double* efm_fluid;
+  public int* efm_tid;
+  public double* efm_ts;
+  public double* efm_tk;
+  public int* efm_aid;
+  public double* efm_as;
+  public double* efm_ak;
+  public double* efm_ca;
   public int* efm_K_rownnz;
   public int* efm_K_rowadr;
   public int* efm_K_colind;
   public double* efm_K_val;
   public int* efm_dofid;
-  public int* efm_L_rownnz;
-  public int* efm_L_rowadr;
-  public int* efm_L_colind;
+  public int* efm_con_ind;
+  public double* efm_con_val;
+  public double* efm_conK;
   public double* efm_L;
   public double* efc_b;
   public double* iefc_aref;
@@ -5924,8 +6054,11 @@ public unsafe struct mjsCompiler_ {
   public mjtInertiaFromGeom inertiafromgeom;
   public fixed int inertiagrouprange[2];
   public byte saveinertial;
+  public byte savecompiled;
+  public byte savecanonical;
   public byte alignfree;
   public mjtConflict conflict;
+  public mjtPassthrough passthrough;
   public mjLROpt_ LRopt;
   public void* meshdir;
   public void* texturedir;
@@ -5985,6 +6118,8 @@ public unsafe struct mjvGLCamera_ {
   public float frustum_near;
   public float frustum_far;
   public int orthographic;
+  public int projection;
+  public fixed float distortion[8];
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -6008,6 +6143,7 @@ public unsafe struct mjvGeom_ {
   public float shininess;
   public float reflectance;
   public fixed float texrepeat[2];
+  public byte castshadow;
   public fixed char label[100];
   public float camdist;
   public float modelrbound;
@@ -6032,6 +6168,7 @@ public unsafe struct mjvLight_ {
   public float bulbradius;
   public float intensity;
   public float range;
+  public float softness;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -6048,6 +6185,7 @@ public unsafe struct mjvOption_ {
   public fixed byte flags[31];
   public int bvh_depth;
   public int flex_layer;
+  public fixed float offset[3];
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -6187,7 +6325,7 @@ public unsafe struct mjvScene_ {
   public fixed float rotate[4];
   public float scale;
   public int stereo;
-  public fixed byte flags[11];
+  public fixed byte flags[12];
   public int framewidth;
   public fixed float framergb[3];
   public int status;
@@ -6712,1042 +6850,1057 @@ public unsafe struct mjuiItemEdit_ {}
 
 // ------------------------------Function declarations--------------------------
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_defaultVFS(void* vfs);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_addFileVFS(void* vfs, [MarshalAs(UnmanagedType.LPStr)]string directory, [MarshalAs(UnmanagedType.LPStr)]string filename);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_addBufferVFS(void* vfs, [MarshalAs(UnmanagedType.LPStr)]string name, void* buffer, int nbuffer);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_deleteFileVFS(void* vfs, [MarshalAs(UnmanagedType.LPStr)]string filename);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_containsBufferVFS(void* vfs, [MarshalAs(UnmanagedType.LPStr)]string name);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_containsFileVFS(void* vfs, [MarshalAs(UnmanagedType.LPStr)]string directory, [MarshalAs(UnmanagedType.LPStr)]string filename);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_deleteVFS(void* vfs);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern UIntPtr mj_getCacheSize(mjCache_* cache);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern UIntPtr mj_getCacheCapacity(mjCache_* cache);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern UIntPtr mj_setCacheCapacity(mjCache_* cache, UIntPtr size);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjCache_* mj_getCache();
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_clearCache(mjCache_* cache);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjModel_* mj_loadXML([MarshalAs(UnmanagedType.LPStr)]string filename, void* vfs, StringBuilder error, int error_sz);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern UInt64 mj_encode(void* s, mjModel_* m, [MarshalAs(UnmanagedType.LPStr)]string filename, [MarshalAs(UnmanagedType.LPStr)]string content_type, void* vfs, StringBuilder error, int error_sz);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
+public static unsafe extern int mj_loadTexture(mjModel_* m, int id, byte** data, int* width, int* height, int* colorspace, StringBuilder error, int error_sz);
+
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
+public static unsafe extern mjModel_* mj_embedAssets(mjModel_* m, StringBuilder error, int error_sz);
+
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_saveLastXML([MarshalAs(UnmanagedType.LPStr)]string filename, mjModel_* m, StringBuilder error, int error_sz);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_freeLastXML();
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_getXMLDependencies([MarshalAs(UnmanagedType.LPStr)]string filename, void* dependencies);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_step(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_step1(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_step2(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_forward(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_inverse(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_forwardSkip(mjModel_* m, mjData_* d, int skipstage, int skipsensor);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_inverseSkip(mjModel_* m, mjData_* d, int skipstage, int skipsensor);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_defaultLROpt(mjLROpt_* opt);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_defaultSolRefImp(double* solref, double* solimp);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_defaultOption(mjOption_* opt);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_defaultVisual(mjVisual_* vis);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjModel_* mj_copyModel(mjModel_* dest, mjModel_* src);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-public static unsafe extern void mj_saveModel(mjModel_* m, [MarshalAs(UnmanagedType.LPStr)]string filename, void* buffer, int buffer_sz);
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
+public static unsafe extern void mj_saveModel(mjModel_* m, [MarshalAs(UnmanagedType.LPStr)]string filename, void* buffer, UInt64 buffer_sz);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjModel_* mj_loadModel([MarshalAs(UnmanagedType.LPStr)]string filename, void* vfs);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-public static unsafe extern mjModel_* mj_loadModelBuffer(void* buffer, int buffer_sz);
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
+public static unsafe extern mjModel_* mj_loadModelBuffer(void* buffer, UInt64 buffer_sz);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_deleteModel(mjModel_* m);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern UInt64 mj_sizeModel(mjModel_* m);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjData_* mj_makeData(mjModel_* m);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjData_* mj_copyData(mjData_* dest, mjModel_* m, mjData_* src);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjData_* mjv_copyData(mjData_* dest, mjModel_* m, mjData_* src);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_resetCtrl(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_resetData(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_resetDataDebug(mjModel_* m, mjData_* d, byte debug_value);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_resetDataKeyframe(mjModel_* m, mjData_* d, int key);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_markStack(mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_freeStack(mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void* mj_stackAllocByte(mjData_* d, UIntPtr bytes, UIntPtr alignment);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double* mj_stackAllocNum(mjData_* d, UIntPtr size);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int* mj_stackAllocInt(mjData_* d, UIntPtr size);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_deleteData(mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_resetCallbacks();
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_setConst(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_setLengthRange(mjModel_* m, mjData_* d, int index, mjLROpt_* opt, StringBuilder error, int error_sz);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_printFormattedModel(mjModel_* m, [MarshalAs(UnmanagedType.LPStr)]string filename, [MarshalAs(UnmanagedType.LPStr)]string float_format);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_printModel(mjModel_* m, [MarshalAs(UnmanagedType.LPStr)]string filename);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_printFormattedData(mjModel_* m, mjData_* d, [MarshalAs(UnmanagedType.LPStr)]string filename, [MarshalAs(UnmanagedType.LPStr)]string float_format);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_printData(mjModel_* m, mjData_* d, [MarshalAs(UnmanagedType.LPStr)]string filename);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_printMat(double* mat, int nr, int nc);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_printMatSparse(double* mat, int nr, int* rownnz, int* rowadr, int* colind);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_printSchema([MarshalAs(UnmanagedType.LPStr)]string filename, StringBuilder buffer, int buffer_sz, int flg_html, int flg_pad);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_printScene(mjvScene_* s, [MarshalAs(UnmanagedType.LPStr)]string filename);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_printFormattedScene(mjvScene_* s, [MarshalAs(UnmanagedType.LPStr)]string filename, [MarshalAs(UnmanagedType.LPStr)]string float_format);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_fwdKinematics(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_fwdPosition(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_fwdVelocity(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_fwdActuation(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_fwdAcceleration(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_fwdConstraint(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_Euler(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_RungeKutta(mjModel_* m, mjData_* d, int N);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_implicit(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_invPosition(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_invVelocity(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_invConstraint(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_compareFwdInv(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_sensorPos(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_sensorVel(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_sensorAcc(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_energyPos(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_energyVel(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_checkPos(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_checkVel(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_checkAcc(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_kinematics(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_comPos(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_camlight(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_flex(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_tendon(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_transmission(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_crb(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_makeM(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_factorM(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_solveM(mjModel_* m, mjData_* d, double* x, double* y, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_solveM2(mjModel_* m, mjData_* d, double* x, double* y, double* sqrtInvD, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_comVel(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_passive(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_subtreeVel(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_rne(mjModel_* m, mjData_* d, int flg_acc, double* result);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_rnePostConstraint(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_maxContact(mjModel_* m, int g1, int g2, int has_margin);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_collision(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_makeConstraint(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_island(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_projectConstraint(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_referenceConstraint(mjModel_* m, mjData_* d);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-public static unsafe extern void mj_constraintUpdate(mjModel_* m, mjData_* d, double* jar, double* cost, int flg_coneHessian);
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
+public static unsafe extern void mj_constraintUpdate(mjModel_* m, mjData_* d, double* jar, double* cost);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_stateSize(mjModel_* m, int sig);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_getState(mjModel_* m, mjData_* d, double* state, int sig);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_extractState(mjModel_* m, double* src, int srcsig, double* dst, int dstsig);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_setState(mjModel_* m, mjData_* d, double* state, int sig);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_copyState(mjModel_* m, mjData_* src, mjData_* dst, int sig);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
-public static unsafe extern double mj_readCtrl(mjModel_* m, mjData_* d, int id, double time, int interp);
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
+public static unsafe extern double* mj_readCtrl(mjModel_* m, mjData_* d, int id, double time, double* result, int interp);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double* mj_readSensor(mjModel_* m, mjData_* d, int id, double time, double* result, int interp);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_initCtrlHistory(mjModel_* m, mjData_* d, int id, double* times, double* values);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_initSensorHistory(mjModel_* m, mjData_* d, int id, double* times, double* values, double phase);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_setKeyframe(mjModel_* m, mjData_* d, int k);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_addContact(mjModel_* m, mjData_* d, mjContact_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_isPyramidal(mjModel_* m);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_isSparse(mjModel_* m);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_isDual(mjModel_* m);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_mulJacVec(mjModel_* m, mjData_* d, double* res, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_mulJacTVec(mjModel_* m, mjData_* d, double* res, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_jac(mjModel_* m, mjData_* d, double* jacp, double* jacr, double* point, int body);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_jacBody(mjModel_* m, mjData_* d, double* jacp, double* jacr, int body);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_jacBodyCom(mjModel_* m, mjData_* d, double* jacp, double* jacr, int body);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_jacSubtreeCom(mjModel_* m, mjData_* d, double* jacp, int body);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_jacGeom(mjModel_* m, mjData_* d, double* jacp, double* jacr, int geom);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_jacSite(mjModel_* m, mjData_* d, double* jacp, double* jacr, int site);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_jacPointAxis(mjModel_* m, mjData_* d, double* jacPoint, double* jacAxis, double* point, double* axis, int body);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_jacDot(mjModel_* m, mjData_* d, double* jacp, double* jacr, double* point, int body);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_angmomMat(mjModel_* m, mjData_* d, double* mat, int body);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_name2id(mjModel_* m, int type, [MarshalAs(UnmanagedType.LPStr)]string name);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern IntPtr mj_id2name(mjModel_* m, int type, int id);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern IntPtr mj_actuatorInputName(mjModel_* m, int id, int input);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_fullM(mjModel_* m, mjData_* d, double* dst);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_mulM(mjModel_* m, mjData_* d, double* res, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_mulM2(mjModel_* m, mjData_* d, double* res, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_addM(mjModel_* m, mjData_* d, double* dst, int* rownnz, int* rowadr, int* colind);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_applyFT(mjModel_* m, mjData_* d, double* force, double* torque, double* point, int body, double* qfrc_target);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_objectVelocity(mjModel_* m, mjData_* d, int objtype, int objid, double* res, int flg_local);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_objectAcceleration(mjModel_* m, mjData_* d, int objtype, int objid, double* res, int flg_local);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mj_geomDistance(mjModel_* m, mjData_* d, int geom1, int geom2, double distmax, double* fromto);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
+public static unsafe extern int mj_insideSite(mjModel_* m, mjData_* d, int siteid, double* point);
+
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_contactForce(mjModel_* m, mjData_* d, int id, double* result);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_differentiatePos(mjModel_* m, double* qvel, double dt, double* qpos1, double* qpos2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_integratePos(mjModel_* m, double* qpos, double* qvel, double dt);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_normalizeQuat(mjModel_* m, double* qpos);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_local2Global(mjData_* d, double* xpos, double* xmat, double* pos, double* quat, int body, byte sameframe);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mj_getTotalmass(mjModel_* m);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_setTotalmass(mjModel_* m, double newmass);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern IntPtr mj_getPluginConfig(mjModel_* m, int plugin_id, [MarshalAs(UnmanagedType.LPStr)]string attrib);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_loadPluginLibrary([MarshalAs(UnmanagedType.LPStr)]string path);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mj_version();
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern IntPtr mj_versionString();
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mj_ray(mjModel_* m, mjData_* d, double* pnt, double* vec, byte* geomgroup, byte flg_static, int bodyexclude, int* geomid, double* normal);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_multiRay(mjModel_* m, mjData_* d, double* pnt, double* vec, byte* geomgroup, byte flg_static, int bodyexclude, int* geomid, double* dist, double* normal, int nray, double cutoff);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mj_rayHfield(mjModel_* m, mjData_* d, int geomid, double* pnt, double* vec, double* normal);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mj_rayMesh(mjModel_* m, mjData_* d, int geomid, double* pnt, double* vec, double* normal);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_rayGeom(double* pos, double* mat, double* size, double* pnt, double* vec, int geomtype, double* normal);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mj_rayFlex(mjModel_* m, mjData_* d, int flex_layer, byte flg_vert, byte flg_edge, byte flg_face, byte flg_skin, int flexid, double* pnt, double* vec, int* vertid, double* normal);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_raySkin(int nface, int nvert, int* face, float* vert, double* pnt, double* vec, int* vertid);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_defaultCamera(mjvCamera_* cam);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_defaultFreeCamera(mjModel_* m, mjvCamera_* cam);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_defaultPerturb(mjvPerturb_* pert);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_room2model(double* modelpos, double* modelquat, double* roompos, double* roomquat, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_model2room(double* roompos, double* roomquat, double* modelpos, double* modelquat, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_cameraInModel(double* headpos, double* forward, double* up, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_cameraInRoom(double* headpos, double* forward, double* up, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mjv_frustumHeight(mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_alignToCamera(double* res, double* vec, double* forward);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_moveCamera(mjModel_* m, int action, double reldx, double reldy, mjvCamera_* cam);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_movePerturb(mjModel_* m, mjData_* d, int action, double reldx, double reldy, mjvScene_* scn, mjvPerturb_* pert);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_moveModel(mjModel_* m, int action, double reldx, double reldy, double* roomup, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_initPerturb(mjModel_* m, mjData_* d, mjvScene_* scn, mjvPerturb_* pert);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_applyPerturbPose(mjModel_* m, mjData_* d, mjvPerturb_* pert, int flg_paused);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_applyPerturbForce(mjModel_* m, mjData_* d, mjvPerturb_* pert);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjvGLCamera_ mjv_averageCamera(mjvGLCamera_* cam1, mjvGLCamera_* cam2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
+public static unsafe extern mjvGLCamera_ mjv_camera2GLCamera(mjModel_* model, mjData_* data, mjvCamera_* mjv_camera);
+
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mjv_select(mjModel_* m, mjData_* d, mjvOption_* vopt, double aspectratio, double relx, double rely, mjvScene_* scn, double* selpnt, int* geomid, int* flexid, int* skinid);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_defaultOption(mjvOption_* opt);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_defaultFigure(mjvFigure_* fig);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_initGeom(mjvGeom_* geom, int type, double* size, double* pos, double* mat, float* rgba);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_connector(mjvGeom_* geom, int type, double width, double* from, double* to);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_defaultScene(mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_makeScene(mjModel_* m, mjvScene_* scn, int maxgeom);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_freeScene(mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_updateScene(mjModel_* m, mjData_* d, mjvOption_* opt, mjvPerturb_* pert, mjvCamera_* cam, int catmask, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_copyModel(mjModel_* dest, mjModel_* src);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_addGeoms(mjModel_* m, mjData_* d, mjvOption_* opt, mjvPerturb_* pert, int catmask, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_makeLights(mjModel_* m, mjData_* d, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_updateCamera(mjModel_* m, mjData_* d, mjvCamera_* cam, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_updateSkin(mjModel_* m, mjData_* d, mjvScene_* scn);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_cameraFrame(double* headpos, double* forward, double* up, double* right, mjData_* d, mjvCamera_* cam);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjv_cameraFrustum(float* zver, float* zhor, float* zclip, mjModel_* m, mjvCamera_* cam);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_defaultContext(mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_defaultRendererInfo(mjrRendererInfo_* info);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_getRendererInfo(mjrRendererInfo_* info);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_makeContext(mjModel_* m, mjrContext_* con, int fontscale);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_changeFont(int fontscale, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_addAux(int index, int width, int height, int samples, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_freeContext(mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_resizeOffscreen(int width, int height, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_uploadTexture(mjModel_* m, mjrContext_* con, int texid);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_uploadMesh(mjModel_* m, mjrContext_* con, int meshid);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_uploadHField(mjModel_* m, mjrContext_* con, int hfieldid);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_restoreBuffer(mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_setBuffer(int framebuffer, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_readPixels(byte* rgb, float* depth, mjrRect_ viewport, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_drawPixels(byte* rgb, float* depth, mjrRect_ viewport, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_blitBuffer(mjrRect_ src, mjrRect_ dst, int flg_color, int flg_depth, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_setAux(int index, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_blitAux(int index, mjrRect_ src, int left, int bottom, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_text(int font, [MarshalAs(UnmanagedType.LPStr)]string txt, mjrContext_* con, float x, float y, float r, float g, float b);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_overlay(int font, int gridpos, mjrRect_ viewport, [MarshalAs(UnmanagedType.LPStr)]string overlay, [MarshalAs(UnmanagedType.LPStr)]string overlay2, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjrRect_ mjr_maxViewport(mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_rectangle(mjrRect_ viewport, float r, float g, float b, float a);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_label(mjrRect_ viewport, int font, [MarshalAs(UnmanagedType.LPStr)]string txt, float r, float g, float b, float a, float rt, float gt, float bt, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_figure(mjrRect_ viewport, mjvFigure_* fig, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_render(mjrRect_ viewport, mjvScene_* scn, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjr_finish();
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mjr_getError();
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mjr_findRect(int x, int y, int nrect, mjrRect_* rect);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjuiThemeSpacing_ mjui_themeSpacing(int ind);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjuiThemeColor_ mjui_themeColor(int ind);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjui_add(mjUI_* ui, mjuiDef_* def);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjui_addToSection(mjUI_* ui, int sect, mjuiDef_* def);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjui_resize(mjUI_* ui, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjui_update(int section, int item, mjUI_* ui, mjuiState_* state, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjuiItem_* mjui_event(mjUI_* ui, mjuiState_* state, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjui_render(mjUI_* ui, mjuiState_* state, mjrContext_* con);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_error([MarshalAs(UnmanagedType.LPStr)]string msg);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_warning([MarshalAs(UnmanagedType.LPStr)]string msg);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_clearHandlers();
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern IntPtr mju_setLogHandler(IntPtr handler);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern mjLogConfig_ mju_getLogConfig();
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_setLogConfig(mjLogConfig_ config);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_info(int topic, [MarshalAs(UnmanagedType.LPStr)]string msg);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_message(mjLogMessage_* msg);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void* mju_malloc(UIntPtr size);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_free(void* ptr);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mj_warning(mjData_* d, int warning, int info);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_writeLog([MarshalAs(UnmanagedType.LPStr)]string type, [MarshalAs(UnmanagedType.LPStr)]string msg);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_zero3(double* res);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_copy3(double* res, double* data);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_scl3(double* res, double* vec, double scl);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_add3(double* res, double* vec1, double* vec2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_sub3(double* res, double* vec1, double* vec2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_addTo3(double* res, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_subFrom3(double* res, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_addToScl3(double* res, double* vec, double scl);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_addScl3(double* res, double* vec1, double* vec2, double scl);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_normalize3(double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_norm3(double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_dot3(double* vec1, double* vec2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_dist3(double* pos1, double* pos2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulMatVec3(double* res, double* mat, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulMatTVec3(double* res, double* mat, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_cross(double* res, double* a, double* b);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_zero4(double* res);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_unit4(double* res);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_copy4(double* res, double* data);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_normalize4(double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_zero(double* res, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_fill(double* res, double val, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_copy(double* res, double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_sum(double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_L1(double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_scl(double* res, double* vec, double scl, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_add(double* res, double* vec1, double* vec2, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_sub(double* res, double* vec1, double* vec2, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_addTo(double* res, double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_subFrom(double* res, double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_addToScl(double* res, double* vec, double scl, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_addScl(double* res, double* vec1, double* vec2, double scl, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_normalize(double* res, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_norm(double* res, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_dot(double* vec1, double* vec2, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulMatVec(double* res, double* mat, double* vec, int nr, int nc);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulMatTVec(double* res, double* mat, double* vec, int nr, int nc);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_mulVecMatVec(double* vec1, double* mat, double* vec2, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_transpose(double* res, double* mat, int nr, int nc);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_symmetrize(double* res, double* mat, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_eye(double* mat, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulMatMat(double* res, double* mat1, double* mat2, int r1, int c1, int c2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulMatMatT(double* res, double* mat1, double* mat2, int r1, int c1, int r2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulMatTMat(double* res, double* mat1, double* mat2, int r1, int c1, int c2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_sqrMatTD(double* res, double* mat, double* diag, int nr, int nc);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_transformSpatial(double* res, double* vec, int flg_force, double* newpos, double* oldpos, double* rotnew2old);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_dense2sparse(double* res, double* mat, int nr, int nc, int* rownnz, int* rowadr, int* colind, int nnz);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_sparse2dense(double* res, double* mat, int nr, int nc, int* rownnz, int* rowadr, int* colind);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_sym2dense(double* res, double* mat, int n, int* rownnz, int* rowadr, int* colind);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_rotVecQuat(double* res, double* vec, double* quat);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_negQuat(double* res, double* quat);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulQuat(double* res, double* quat1, double* quat2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulQuatAxis(double* res, double* quat, double* axis);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_axisAngle2Quat(double* res, double* axis, double angle);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_quat2Vel(double* res, double* quat, double dt);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_subQuat(double* res, double* qa, double* qb);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_quat2Mat(double* res, double* quat);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mat2Quat(double* quat, double* mat);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_derivQuat(double* res, double* quat, double* vel);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_quatIntegrate(double* quat, double* vel, double scale);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_quatZ2Vec(double* quat, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_mat2Rot(double* quat, double* mat);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_euler2Quat(double* quat, double* euler, [MarshalAs(UnmanagedType.LPStr)]string seq);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_mulPose(double* posres, double* quatres, double* pos1, double* quat1, double* pos2, double* quat2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_negPose(double* posres, double* quatres, double* pos, double* quat);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_trnVecPose(double* res, double* pos, double* quat, double* vec);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_cholFactor(double* mat, int n, double mindiag);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_cholSolve(double* res, double* mat, double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_cholUpdate(double* mat, double* x, int n, int flg_plus);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_cholFactorBand(double* mat, int ntotal, int nband, int ndense, double diagadd, double diagmul);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_cholSolveBand(double* res, double* mat, double* vec, int ntotal, int nband, int ndense);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_band2Dense(double* res, double* mat, int ntotal, int nband, int ndense, byte flg_sym);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_dense2Band(double* res, double* mat, int ntotal, int nband, int ndense);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_bandMulMatVec(double* res, double* mat, double* vec, int ntotal, int nband, int ndense, int nvec, byte flg_sym);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_bandDiag(int i, int ntotal, int nband, int ndense);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_eig3(double* eigval, double* eigvec, double* quat, double* mat);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_boxQP(double* res, double* R, int* index, double* H, double* g, int n, double* lower, double* upper);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_boxQPmalloc(double** res, double** R, int** index, double** H, double** g, int n, double** lower, double** upper);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
+public static unsafe extern int mju_QP(double* res, double* dual, int* active, double* work, double* H, double* g, int n, double* lower, double* upper, double* A, double* alower, double* aupper, int m, double* threshold, double* compliance);
+
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_muscleGain(double len, double vel, double* lengthrange, double acc0, double* prm);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_muscleBias(double len, double* lengthrange, double acc0, double* prm);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_muscleDynamics(double ctrl, double act, double* prm);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_encodePyramid(double* pyramid, double* force, double* mu, int dim);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_decodePyramid(double* force, double* pyramid, double* mu, int dim);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_springDamper(double pos0, double vel0, double Kp, double Kv, double dt);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_min(double a, double b);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_max(double a, double b);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_clip(double x, double min, double max);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_sign(double x);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_round(double x);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern IntPtr mju_type2Str(int type);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_str2Type([MarshalAs(UnmanagedType.LPStr)]string str);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern IntPtr mju_writeNumBytes(UIntPtr nbytes);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern IntPtr mju_warningText(int warning, UIntPtr info);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_isBad(double x);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern int mju_isZero(double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_standardNormal(double* num2);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_f2n(double* res, float* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_n2f(float* res, double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_d2n(double* res, double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_n2d(double* res, double* vec, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_insertionSort(double* list, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mju_insertionSortInt(int* list, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_Halton(int index, int base_);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern IntPtr mju_strncpy(StringBuilder dst, [MarshalAs(UnmanagedType.LPStr)]string src, int n);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern double mju_sigmoid(double x);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjd_transitionFD(mjModel_* m, mjData_* d, double eps, byte flg_centered, double* A, double* B, double* C, double* D);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjd_inverseFD(mjModel_* m, mjData_* d, double eps, byte flg_actuation, double* DfDq, double* DfDv, double* DfDa, double* DsDq, double* DsDv, double* DsDa, double* DmDq);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjd_subQuat(double* qa, double* qb, double* Da, double* Db);
 
-[DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+[DllImport("mujoco", CallingConvention = CallingConvention.Cdecl)]
 public static unsafe extern void mjd_quatIntegrate(double* vel, double scale, double* Dquat, double* Dvel, double* Dscale);
 }
 }

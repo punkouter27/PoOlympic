@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &82076897
+--- !u!1 &864877967
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 82076900}
-  - component: {fileID: 82076899}
-  - component: {fileID: 82076898}
+  - component: {fileID: 864877970}
+  - component: {fileID: 864877969}
+  - component: {fileID: 864877968}
   m_Layer: 0
   m_Name: MainMenu
   m_TagString: Untagged
@@ -137,13 +137,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &82076898
+--- !u!114 &864877968
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 82076897}
+  m_GameObject: {fileID: 864877967}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 213e7403b4b52c348978b1782a2866f3, type: 3}
@@ -290,10 +290,10 @@ MonoBehaviour:
     - TONG
   - number: 16
     displayNumber: 11
-    name: The Platform Drop
-    rules: Rapid descent down stepped terrain; scored on descent speed and soft-landing dissipation.
-    brain: rung4
-    scene: Event_PlatformDrop
+    name: 4v4 Tug-of-War
+    rules: 8 athletes are randomly teamed 4v4 on opposing sides of a sliding center carriage with MuJoCo 4.2 capstan-wrapped ropes. Pull the center flag past your team's line to win; primal NoSlip gives creep-free foot traction.
+    brain: rung2
+    scene: Event_TugOfWar
     lineup: []
     participants: []
     bodies:
@@ -373,13 +373,13 @@ MonoBehaviour:
     - KIM
     - TONG
   columns: 4
---- !u!114 &82076899
+--- !u!114 &864877969
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 82076897}
+  m_GameObject: {fileID: 864877967}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
@@ -397,13 +397,13 @@ MonoBehaviour:
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
   m_GenerateAccessibilityHierarchy: 1
---- !u!4 &82076900
+--- !u!4 &864877970
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 82076897}
+  m_GameObject: {fileID: 864877967}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -412,7 +412,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &898772226
+--- !u!1 &1378989414
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -420,8 +420,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 898772228}
-  - component: {fileID: 898772227}
+  - component: {fileID: 1378989416}
+  - component: {fileID: 1378989415}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -429,13 +429,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!20 &898772227
+--- !u!20 &1378989415
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 898772226}
+  m_GameObject: {fileID: 1378989414}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -480,13 +480,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!4 &898772228
+--- !u!4 &1378989416
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 898772226}
+  m_GameObject: {fileID: 1378989414}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -499,5 +499,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 898772228}
-  - {fileID: 82076900}
+  - {fileID: 1378989416}
+  - {fileID: 864877970}

@@ -19,9 +19,9 @@ namespace PoOlympic
         [Range(0f, 2f)] public float ambientIntensity = 1.0f;
         public bool fog = true;
         public Color fogColor = new Color(0.72f, 0.78f, 0.86f);
-        [Tooltip("Linear fog start/end (m): the skyline ring sits 420-700 m out, the park 95-355 m.")]
-        public float fogStart = 180f;
-        public float fogEnd = 950f;
+        [Tooltip("Linear fog start/end (m): soft aerial haze across the stadium bowl and far skyline.")]
+        public float fogStart = 58f;
+        public float fogEnd = 340f;
         [Header("Indoor arena (closed roof, SourceArt/Stadium/build_indoor.py); off = outdoor daylight (2026-12-06)")]
         [Tooltip("Closed roof: ambient from the trilight colours below instead of the sky. Off: ambient from the skybox.")]
         public bool indoor = false;
@@ -79,9 +79,9 @@ namespace PoOlympic
                 switch (weather)
                 {
                     case WeatherPreset.GoldenHour:
-                        sun.transform.rotation = Quaternion.Euler(20f, 52f, 0f);
-                        sun.color = new Color(1f, 0.78f, 0.52f);
-                        sun.intensity = 2.65f;
+                        sun.transform.rotation = Quaternion.Euler(21f, 48f, 0f);
+                        sun.color = new Color(1f, 0.76f, 0.48f);
+                        sun.intensity = 2.85f;
                         break;
                     case WeatherPreset.Overcast:
                         sun.transform.rotation = Quaternion.Euler(50f, 35f, 0f);
@@ -94,9 +94,9 @@ namespace PoOlympic
                         sun.intensity = 1.05f;
                         break;
                     default:
-                        sun.transform.rotation = Quaternion.Euler(45f, 35f, 0f);
-                        sun.color = new Color(1f, 0.95f, 0.88f);
-                        sun.intensity = 2.20f;
+                        sun.transform.rotation = Quaternion.Euler(30f, 42f, 0f);
+                        sun.color = new Color(1f, 0.92f, 0.82f);
+                        sun.intensity = 2.45f;
                         break;
                 }
             }
@@ -117,8 +117,8 @@ namespace PoOlympic
                                   : weather == WeatherPreset.Overcast ? Color.Lerp(fogColor, new Color(0.60f, 0.64f, 0.70f), 0.4f)
                                   : weather == WeatherPreset.GoldenHour ? Color.Lerp(fogColor, new Color(0.96f, 0.76f, 0.58f), 0.42f)
                                   : fogColor;
-            RenderSettings.fogStartDistance = fogStart;
-            RenderSettings.fogEndDistance = fogEnd * (weather == WeatherPreset.Rain ? 0.65f : weather == WeatherPreset.Overcast ? 0.82f : weather == WeatherPreset.GoldenHour ? 0.88f : 1f);
+            RenderSettings.fogStartDistance = 58f;
+            RenderSettings.fogEndDistance = (weather == WeatherPreset.Rain ? 210f : weather == WeatherPreset.Overcast ? 265f : weather == WeatherPreset.GoldenHour ? 310f : 340f);
             Shader.SetGlobalFloat(TrackRoughnessId, lut.TrackRoughness);
             Shader.SetGlobalFloat(WeatherHazeId, lut.Haze01);
             Shader.SetGlobalFloat(GlassIorId, PoOlympicLiveHub.GlassBudget.Ior);
@@ -128,7 +128,8 @@ namespace PoOlympic
                 var probe = GetComponentInChildren<ReflectionProbe>(true);
                 if (probe != null && probe.enabled && probe.gameObject.activeInHierarchy)
                 {
-                    if (!Application.isMobilePlatform && GameSettings.Quality == QualityTier.High && probe.resolution < 256)
+                    probe.boxProjection = true;
+                    if (!Application.isMobilePlatform && probe.resolution < 256)
                         probe.resolution = 256;
                     probe.RenderProbe();
                 }

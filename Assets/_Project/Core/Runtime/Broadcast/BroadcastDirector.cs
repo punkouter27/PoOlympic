@@ -35,7 +35,7 @@ namespace PoOlympic
     public class BroadcastDirector : MonoBehaviour
     {
         public enum Kind { Race, Arena }
-        public enum Shot { Establishing, Trackside, HeadOn, HighWide, Hot, Winner, Podium, Leader }
+        public enum Shot { Establishing, Trackside, HeadOn, HighWide, Hot, Winner, Podium, Leader, PreRaceFace, Loser }
         public enum CameraMode { Broadcast, Follow, Orbit, Free }
         public static CameraMode Mode { get; set; } = CameraMode.Broadcast;
         public static Vector3 FreeOffset { get; set; }
@@ -114,6 +114,15 @@ namespace PoOlympic
         [Tooltip("Camera shake from body slams (Cinemachine impulse gain; 0 = none).")]
         public float impactShakeGain = 0f;
 
+        [Header("Pre/Post-race face close-ups")]
+        public float faceCloseupFov = 28f;
+        public float faceCloseupDist = 1.00f;
+        public float faceCloseupTongDist = 1.22f;
+        public float preRaceHappySeconds = 1.15f;
+        public float preRaceSadSeconds = 1.15f;
+        public float postRaceWinnerSeconds = 2.3f;
+        public float postRaceLoserSeconds = 2.3f;
+
         [Header("Tension framing (GameSettings.TensionZoom / FocusBlur)")]
         [Tooltip("Close-ups narrow their lens by this share as the athlete on camera gets into trouble (eased over zoomSeconds).")]
         public float tensionZoom = 0.18f;
@@ -151,11 +160,19 @@ namespace PoOlympic
         Shot _shotNow = Shot.Establishing;
         float _shotHeld, _hotClock, _hotLeft = -99f;
         PolicyRunner _hotRunner, _closeRunner;
+        PolicyRunner _preHappyRunner, _preSadRunner, _postWinnerRunner, _postLoserRunner, _faceSubject;
+        int _preMoodsHeat = -1, _postMoodsHeat = -1;
+        bool _portraitGazeActive;
+        System.Func<BoneBinder, Vector3?> _portraitGazeFn;
         float _closeSince = -99f;
         CinemachineBrain _brain;
         readonly Dictionary<PolicyRunner, Quaternion> _startRot = new();
         readonly Dictionary<PolicyRunner, Vector3> _faceSmooth = new();
         readonly Dictionary<PolicyRunner, int> _faceFrame = new();
+        readonly Dictionary<PolicyRunner, BoneBinder> _binders = new();
+        readonly Dictionary<PolicyRunner, Transform> _heads = new();
+        readonly Dictionary<PolicyRunner, FaceExpressionController> _faces = new();
+        readonly List<Vector3> _otherBuf = new(16);
         readonly Glide _focusGlide = new(), _hotGlide = new(), _leaderGlide = new(), _winnerGlide = new();
 
         /// <summary>
@@ -187,16 +204,138 @@ namespace PoOlympic
             }
         }
 
-        /// <summary>Where the athlete faces (horizontal): every event starts them facing Unity +x; the pelvis' yaw since
-        /// the start of the heat turns that (turntable spins, slalom, backward runners).</summary>
+        static float DistPointToSegment(Vector3 p, Vector3 a, Vector3 b)
+        {
+            var ab = b - a;
+            float lenSq = ab.sqrMagnitude;
+            if (lenSq < 1e-6f) return Vector3.Distance(p, a);
+            float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / lenSq);
+            return Vector3.Distance(p, a + ab * t);
+        }
+
+        /// <summary>Computes a portrait close-up camera offset and look target in front of an athlete's head,
+        /// handling upright, supine, prone, fallen, and small-athlete (TONG) framing while dodging nearby teammates.</summary>
+        public static Vector3 ComputeFaceCloseupOffset(
+            Vector3 headPos,
+            Vector3 facingForward,
+            bool isUpright,
+            bool startSupine,
+            bool startProne,
+            bool isTong,
+            float adultDist,
+            float tongDist,
+            IReadOnlyList<Vector3> otherBodies,
+            out Vector3 lookTarget)
+        {
+            var f = new Vector3(facingForward.x, 0f, facingForward.z);
+            f = f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.right;
+            float dist = isTong ? tongDist : adultDist;
+            var left = Vector3.Cross(Vector3.up, f).normalized;
+
+            if (startSupine && !isUpright)
+            {
+                lookTarget = headPos + Vector3.up * 0.04f;
+                return Vector3.up * (dist * 0.90f) + f * (dist * 0.30f);
+            }
+            if (startProne && !isUpright)
+            {
+                lookTarget = headPos + Vector3.up * 0.04f;
+                var off = f * (dist * 0.95f) + left * (dist * 0.22f) + Vector3.up * 0.26f;
+                if (lookTarget.y + off.y < 0.38f) off.y = 0.38f - lookTarget.y;
+                return off;
+            }
+            if (!isUpright)
+            {
+                lookTarget = headPos + Vector3.up * 0.05f;
+                var off = f * dist + left * (dist * 0.22f) + Vector3.up * 0.52f;
+                float minY = Mathf.Max(0.42f, headPos.y + 0.14f);
+                if (lookTarget.y + off.y < minY) off.y = minY - lookTarget.y;
+                return off;
+            }
+
+            lookTarget = headPos + Vector3.up * 0.06f;
+            float[] yaws = { 10f, -10f, 24f, -24f, 40f, -40f };
+            Vector3 chosen = Quaternion.AngleAxis(yaws[0], Vector3.up) * f * dist + Vector3.up * 0.03f;
+            float bestClearance = -1f;
+            for (int i = 0; i < yaws.Length; i++)
+            {
+                var off = Quaternion.AngleAxis(yaws[i], Vector3.up) * f * dist + Vector3.up * 0.03f;
+                if (lookTarget.y + off.y < 0.38f) off.y = 0.38f - lookTarget.y;
+                var camPos = lookTarget + off;
+                float minClearance = float.MaxValue;
+                bool occluded = false;
+                if (otherBodies != null)
+                {
+                    for (int j = 0; j < otherBodies.Count; j++)
+                    {
+                        var o = otherBodies[j];
+                        if (Vector3.Distance(o, lookTarget) < 0.35f) continue;
+                        float d = DistPointToSegment(o, camPos, lookTarget);
+                        if (d < minClearance) minClearance = d;
+                        if (d < 0.36f) occluded = true;
+                    }
+                }
+                if (!occluded)
+                {
+                    chosen = off;
+                    break;
+                }
+                if (minClearance > bestClearance)
+                {
+                    bestClearance = minClearance;
+                    chosen = off;
+                }
+            }
+            if (lookTarget.y + chosen.y < 0.38f) chosen.y = 0.38f - lookTarget.y;
+            return chosen;
+        }
+
+        BoneBinder BinderOf(PolicyRunner r)
+        {
+            if (r == null) return null;
+            if (!_binders.TryGetValue(r, out var b))
+                _binders[r] = b = r.GetComponentInChildren<BoneBinder>(true);
+            return b;
+        }
+
+        Transform HeadOf(PolicyRunner r)
+        {
+            if (r == null) return null;
+            var binder = BinderOf(r);
+            if (binder != null && binder.HeadTransform != null) return binder.HeadTransform;
+            if (!_heads.TryGetValue(r, out var h) || h == null)
+                _heads[r] = h = FaceExpressionController.FindHead(r.transform);
+            return h != null ? h : Pelvis(r);
+        }
+
+        FaceExpressionController FaceCtrlOf(PolicyRunner r)
+        {
+            if (r == null) return null;
+            if (!_faces.TryGetValue(r, out var fc) || fc == null)
+                _faces[r] = fc = r.GetComponent<FaceExpressionController>() ?? r.GetComponentInChildren<FaceExpressionController>(true);
+            return fc;
+        }
+
+        /// <summary>Where the athlete faces (horizontal): prefers BoneBinder.FacingForward when upright (correct for
+        /// Tug-of-War Blue team and Sumo radial starts), else falls back to pelvis delta yaw from startYawDeg.</summary>
         Vector3 FaceOf(PolicyRunner r)
         {
-            var p = Pelvis(r);
-            if (p == null) return Vector3.right;
-            if (!_startRot.TryGetValue(r, out var q0)) _startRot[r] = q0 = p.rotation;
-            var face = p.rotation * Quaternion.Inverse(q0) * Vector3.right;
-            face.y = 0f;
-            face = face.sqrMagnitude > 0.05f ? face.normalized : Vector3.right;
+            var binder = BinderOf(r);
+            Vector3 face;
+            if (binder != null && binder.IsUpright)
+            {
+                face = binder.FacingForward;
+            }
+            else
+            {
+                var p = Pelvis(r);
+                if (p == null) return Vector3.right;
+                if (!_startRot.TryGetValue(r, out var q0)) _startRot[r] = q0 = p.rotation;
+                var startForward = Quaternion.AngleAxis(-(float)r.startYawDeg, Vector3.up) * Vector3.right;
+                face = p.rotation * Quaternion.Inverse(q0) * startForward;
+                face.y = 0f;
+                face = face.sqrMagnitude > 0.05f ? face.normalized : startForward;
+            }
             // ~1.5 s smoothing (the pelvis sways with every stride, the camera must not) and a turn-rate cap (a spinning
             // athlete must not swing the camera round); once per frame even when two shots ask
             if (!_faceSmooth.TryGetValue(r, out var sm)) sm = face;
@@ -230,6 +369,9 @@ namespace PoOlympic
             var cam = GetComponent<BroadcastCamera>();
             if (cam != null) cam.target = null;         // this director owns the framing
             _brain = GetComponent<CinemachineBrain>();
+            _portraitGazeFn = bb => (_portraitGazeActive && _faceSubject != null && bb == BinderOf(_faceSubject))
+                ? (winner != null ? winner.transform.position : (Camera.main != null ? Camera.main.transform.position : (Vector3?)null))
+                : (Vector3?)null;
             if (tension == null) tension = FindAnyObjectByType<TensionMeter>();
             ApplyCalm();
             InitLook();
@@ -241,6 +383,9 @@ namespace PoOlympic
 
         void OnDestroy()
         {
+            if (_portraitGazeActive && BoneBinder.GazeTarget == _portraitGazeFn)
+                BoneBinder.GazeTarget = null;
+            _portraitGazeActive = false;
             GameSettings.Changed -= ApplyShake;
             GameSettings.Changed -= ApplyQualityOptics;
             AthleteTelemetry.Impact -= OnImpact;
@@ -342,14 +487,21 @@ namespace PoOlympic
                 if (_dof.active)
                 {
                     float d = Vector3.Distance(transform.position, target.position);
-                    bool tightShot = Current == Shot.Hot || Current == Shot.Winner;
+                    bool isFaceShot = Current is Shot.PreRaceFace or Shot.Winner or Shot.Loser;
+                    bool tightShot = isFaceShot || Current == Shot.Hot;
                     bool bokeh = tightShot && !Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer && GameSettings.Quality == QualityTier.High;
                     _dof.mode.Override(bokeh ? DepthOfFieldMode.Bokeh : DepthOfFieldMode.Gaussian);
                     if (bokeh)
                     {
-                        _dof.focusDistance.Override(Mathf.Max(0.5f, d));
-                        _dof.focalLength.Override(65f);
-                        _dof.aperture.Override(4.2f);
+                        _dof.focusDistance.Override(Mathf.Max(isFaceShot ? 0.4f : 0.5f, d));
+                        _dof.focalLength.Override(isFaceShot ? 42f : 65f);
+                        _dof.aperture.Override(isFaceShot ? 7.1f : 4.2f);
+                    }
+                    else if (isFaceShot)
+                    {
+                        _dof.gaussianStart.Override(d + 0.9f);
+                        _dof.gaussianEnd.Override(d + 7.0f);
+                        _dof.gaussianMaxRadius.Override(0.5f);
                     }
                     else
                     {
@@ -362,6 +514,21 @@ namespace PoOlympic
             if (_bloom != null) _bloom.intensity.Override(_bloomBase * (1f + (cinematic ? 2.5f * _pulse : 0f)));
 
             if (focusSpot == null) return;
+            if (Current is Shot.PreRaceFace or Shot.Winner or Shot.Loser && target != null)
+            {
+                if (_spotAngle <= 0f) _spotAngle = focusSpot.spotAngle;
+                focusSpot.enabled = true;
+                focusSpot.intensity = 2.2f;
+                focusSpot.spotAngle = 50f;
+                var camPos = transform.position;
+                var toFace = target.position - camPos;
+                if (toFace.sqrMagnitude > 1e-4f)
+                {
+                    var keyPos = camPos + Vector3.up * 0.45f;
+                    focusSpot.transform.SetPositionAndRotation(keyPos, Quaternion.LookRotation(target.position - keyPos));
+                }
+                return;
+            }
             _flare = Mathf.Max(0f, _flare - dt / Mathf.Max(0.05f, spotFlareSeconds));
             float level = Mathf.Max(_pulse, tension != null ? Mathf.InverseLerp(0.45f, 0.9f, tension.Tension) : 0f);
             focusSpot.enabled = (target != null && level > 0.01f) || _flare > 0.01f;
@@ -388,7 +555,7 @@ namespace PoOlympic
         /// impact shake, longer shots. At runtime, so the 11 event scenes need no rebuild; tune the fields above.</summary>
         void ApplyCalm()
         {
-            foreach (var c in new[] { wide, headOn, high, hot, winner, podium, leaderClose })
+            foreach (var c in new[] { wide, headOn, high, hot, podium, leaderClose })
             {
                 if (c == null) continue;
                 float s = c == leaderClose || c == hot ? 0.5f : 1f;       // close-ups stay on a moving athlete
@@ -400,6 +567,24 @@ namespace PoOlympic
                 {
                     noise.AmplitudeGain = Mathf.Min(noise.AmplitudeGain, handheldAmplitude);
                     noise.FrequencyGain = Mathf.Min(noise.FrequencyGain, handheldFrequency);
+                }
+            }
+            if (winner != null)
+            {
+                SetFov(winner, faceCloseupFov);
+                if (winner.TryGetComponent<CinemachineFollow>(out var wf))
+                    wf.TrackerSettings.PositionDamping = Vector3.zero;
+                if (winner.TryGetComponent<CinemachineRotationComposer>(out var wa))
+                {
+                    wa.Damping = Vector2.zero;
+                    var comp = wa.Composition;
+                    comp.ScreenPosition = Vector2.zero;
+                    wa.Composition = comp;
+                }
+                if (winner.TryGetComponent<CinemachineBasicMultiChannelPerlin>(out var wn))
+                {
+                    wn.AmplitudeGain = 0f;
+                    wn.FrequencyGain = Mathf.Min(wn.FrequencyGain, handheldFrequency);
                 }
             }
             ApplyShake();
@@ -441,9 +626,21 @@ namespace PoOlympic
             if (phaseChanged)
             {
                 _shotClock = 0; _shot = 0; _last = b.BoardState; _snap = true; FreeOffset = Vector3.zero;
-                if (b.BoardState == BoardPhase.Ready) { _startRot.Clear(); _faceSmooth.Clear(); }   // re-read the start pose each heat
+                _faceSubject = null;
+                if (b.BoardState == BoardPhase.Ready)
+                {
+                    _startRot.Clear(); _faceSmooth.Clear();
+                    _preMoodsHeat = -1; _postMoodsHeat = -1;
+                    _preHappyRunner = _preSadRunner = _postWinnerRunner = _postLoserRunner = null;
+                }
             }
-            _shotClock += IdleClock.Step(Time.unscaledDeltaTime);
+            if (b.BoardState == BoardPhase.Ready && !b.HoldStart && _preMoodsHeat != b.Heat)
+                ApplyPreRaceExpressions(b, bodies);
+            else if (b.BoardState == BoardPhase.Result && _postMoodsHeat != b.Heat)
+                ApplyPostRaceExpressions(b, bodies);
+            _shotClock += (b.BoardState is BoardPhase.Ready or BoardPhase.Result)
+                ? Mathf.Min(Time.deltaTime, 0.35f)
+                : IdleClock.Step(Time.unscaledDeltaTime);
             if (Mode == CameraMode.Free)
             {
                 Vector3 freeLook = focus + FreeOffset;
@@ -455,6 +652,122 @@ namespace PoOlympic
             }
             if (wide != null) Direct(b, bodies, focus, f, left);
             else Legacy(b, bodies, focus, f, left);
+        }
+
+        void ApplyPreRaceExpressions(IBroadcastBoard b, List<((int place, string name, string result, bool bad, PolicyRunner runner) r, Transform t)> bodies)
+        {
+            if (bodies.Count == 0) return;
+            var upright = bodies.Where(x =>
+            {
+                var binder = BinderOf(x.r.runner);
+                return binder != null && binder.IsUpright && FaceCtrlOf(x.r.runner) != null;
+            }).Select(x => x.r.runner).ToList();
+            var pool = upright.Count >= 2 ? upright : bodies.Where(x => FaceCtrlOf(x.r.runner) != null).Select(x => x.r.runner).ToList();
+            if (pool.Count == 0) return;
+
+            _preMoodsHeat = b.Heat;
+            int hIdx = Mathf.Abs(b.Heat) % pool.Count;
+            _preHappyRunner = pool[hIdx];
+            string happyBody = Odds.BodyOf(_preHappyRunner);
+
+            PolicyRunner sadPick = null;
+            for (int off = 1; off < pool.Count; off++)
+            {
+                var cand = pool[(hIdx + off) % pool.Count];
+                if (Odds.BodyOf(cand) != happyBody) { sadPick = cand; break; }
+            }
+            if (sadPick == null && pool.Count > 1) sadPick = pool[(hIdx + 1) % pool.Count];
+            _preSadRunner = sadPick;
+
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                var r = bodies[i].r.runner;
+                var fc = FaceCtrlOf(r);
+                if (fc == null) continue;
+                if (r == _preHappyRunner)
+                {
+                    fc.SetMood(FaceMood.Happy, 5f);
+                    fc.TriggerSpeechPulse(0.22f);
+                }
+                else if (r == _preSadRunner)
+                {
+                    fc.SetMood(FaceMood.Sad, 5f);
+                }
+                else
+                {
+                    var mix = ((i + Mathf.Abs(b.Heat)) % 3) switch
+                    {
+                        0 => FaceMood.Happy,
+                        1 => FaceMood.Angry,
+                        _ => FaceMood.Sad,
+                    };
+                    fc.SetMood(mix, 4f);
+                }
+            }
+        }
+
+        void ApplyPostRaceExpressions(IBroadcastBoard b, List<((int place, string name, string result, bool bad, PolicyRunner runner) r, Transform t)> bodies)
+        {
+            if (bodies.Count == 0) return;
+            if (!bodies.Any(x => FaceCtrlOf(x.r.runner) != null)) return;
+            _postMoodsHeat = b.Heat;
+            bool isTug = b is TugOfWarEvent;
+
+            foreach (var x in bodies)
+            {
+                var fc = FaceCtrlOf(x.r.runner);
+                if (fc == null) continue;
+                if (isTug)
+                {
+                    if (x.r.place >= 1 && x.r.place <= 4)
+                    {
+                        fc.SetMood(FaceMood.Celebrate, 12f);
+                        fc.TriggerSpeechPulse(0.65f);
+                    }
+                    else
+                    {
+                        fc.SetMood(FaceMood.Sad, 12f);
+                    }
+                }
+                else
+                {
+                    if (x.r.place == 1)
+                    {
+                        fc.SetMood(FaceMood.Celebrate, 12f);
+                        fc.TriggerSpeechPulse(0.65f);
+                    }
+                    else if ((x.r.place == 2 || x.r.place == 3) && !x.r.bad)
+                    {
+                        fc.SetMood(FaceMood.Happy, 12f);
+                    }
+                    else
+                    {
+                        fc.SetMood(FaceMood.Sad, 12f);
+                    }
+                }
+            }
+
+            var win = bodies.FirstOrDefault(x => x.r.place == 1);
+            _postWinnerRunner = win.r.runner != null ? win.r.runner : bodies[0].r.runner;
+
+            var loserCands = bodies
+                .Where(x => x.r.runner != _postWinnerRunner && (isTug ? x.r.place >= 5 : (x.r.place >= 4 || x.r.bad)))
+                .ToList();
+            if (loserCands.Count == 0)
+                loserCands = bodies.Where(x => x.r.runner != _postWinnerRunner && x.r.place >= 2).ToList();
+            if (loserCands.Count == 0)
+                loserCands = bodies.Where(x => x.r.runner != _postWinnerRunner).ToList();
+
+            var loserPick = loserCands
+                .OrderByDescending(x => { var binder = BinderOf(x.r.runner); return binder != null && binder.IsUpright ? 1 : 0; })
+                .ThenByDescending(x => x.r.place)
+                .FirstOrDefault();
+            _postLoserRunner = loserPick.r.runner;
+
+            var wfc = FaceCtrlOf(_postWinnerRunner);
+            if (wfc != null) { wfc.SetMood(FaceMood.Celebrate, 12f); wfc.TriggerSpeechPulse(0.65f); }
+            var lfc = FaceCtrlOf(_postLoserRunner);
+            if (lfc != null) lfc.SetMood(FaceMood.Sad, 12f);
         }
 
         // ---------------------------------------------------------------- Cinemachine
@@ -477,13 +790,27 @@ namespace PoOlympic
             // never cut to an athlete already out (fallen off a platform, DQ): the shot showed the platform's edge, not them
             if (hotRunner != null && !bodies.Any(x => x.r.runner == hotRunner && !x.r.bad)) hotRunner = null;
             var w = bodies.FirstOrDefault(x => x.r.place == 1);
-            if (w.t != null) winnerProxy.position = _winnerGlide.Step(w.t.position + Vector3.up * 0.2f, snap, this);
             Shot want;
+            PolicyRunner faceRunner = null;
             switch (b.BoardState)
             {
                 case BoardPhase.Result:
-                    want = podium != null && ceremony != null && ceremony.ShowPodium ? Shot.Podium : Shot.Winner;
+                {
+                    float winSec = MeetSeries.Active ? MeetSeries.ResultSeconds * 0.5f : postRaceWinnerSeconds;
+                    if (podium != null && ceremony != null && ceremony.ShowPodium)
+                        want = Shot.Podium;
+                    else if (_shotClock < winSec || _postLoserRunner == null)
+                    {
+                        want = Shot.Winner;
+                        faceRunner = _postWinnerRunner != null ? _postWinnerRunner : (w.r.runner != null ? w.r.runner : bodies[0].r.runner);
+                    }
+                    else
+                    {
+                        want = Shot.Loser;
+                        faceRunner = _postLoserRunner;
+                    }
                     break;
+                }
                 case BoardPhase.Live:
                 {
                     float now = Time.unscaledTime;
@@ -532,7 +859,15 @@ namespace PoOlympic
                 }
                 default:
                     // a held start after the heat (gauntlet stage / single event done): the ceremony keeps the podium
-                    want = podium != null && ceremony != null && ceremony.ShowPodium ? Shot.Podium : Shot.Establishing;
+                    if (podium != null && ceremony != null && ceremony.ShowPodium)
+                        want = Shot.Podium;
+                    else if (!b.HoldStart && winner != null && _preHappyRunner != null && _shotClock < preRaceHappySeconds + preRaceSadSeconds)
+                    {
+                        want = Shot.PreRaceFace;
+                        faceRunner = _shotClock < preRaceHappySeconds ? _preHappyRunner : (_preSadRunner ?? _preHappyRunner);
+                    }
+                    else
+                        want = Shot.Establishing;
                     _orbit = 0;
                     break;
             }
@@ -578,19 +913,63 @@ namespace PoOlympic
                 var around = Quaternion.AngleAxis(FocusLock != null ? UserOrbitDeg : 0f, Vector3.up);
                 SetOffset(leaderClose, leaderProxy, around * (lf * 3.2f + Vector3.Cross(Vector3.up, lf) * 1.0f) + Vector3.up * (crawl ? 0.4f : 0.45f));
             }
-            SetOffset(winner, winnerProxy, f * 5.5f - left * 3.2f + Vector3.up * 1.2f);
+            bool isFaceShot = want is Shot.PreRaceFace or Shot.Winner or Shot.Loser;
+            bool forceFaceCut = false;
+            if (isFaceShot && faceRunner != null && winner != null && winnerProxy != null)
+            {
+                var ht = HeadOf(faceRunner);
+                var headPos = ht != null ? ht.position : (Pelvis(faceRunner)?.position ?? focus);
+                var binder = BinderOf(faceRunner);
+                bool upright = binder != null && binder.IsUpright;
+                var facing = upright ? binder.FacingForward : FaceOf(faceRunner);
+                _otherBuf.Clear();
+                for (int i = 0; i < bodies.Count; i++)
+                {
+                    if (bodies[i].r.runner == faceRunner) continue;
+                    _otherBuf.Add(bodies[i].t.position);
+                    var oh = HeadOf(bodies[i].r.runner);
+                    if (oh != null) _otherBuf.Add(oh.position);
+                }
+                bool isTong = Odds.BodyOf(faceRunner) == "TONG";
+                var off = ComputeFaceCloseupOffset(headPos, facing, upright, faceRunner.startSupine, faceRunner.startProne,
+                                                   isTong, faceCloseupDist, faceCloseupTongDist, _otherBuf, out var lookTarget);
+                forceFaceCut = want != _shotNow || faceRunner != _faceSubject || snap;
+                winnerProxy.position = lookTarget;
+                SetOffset(winner, winnerProxy, off);
+                if (forceFaceCut)
+                {
+                    winner.PreviousStateIsValid = false;
+                    _faceSubject = faceRunner;
+                }
+                if (!_portraitGazeActive)
+                {
+                    _portraitGazeActive = true;
+                    BoneBinder.GazeTarget = _portraitGazeFn;
+                }
+            }
+            else
+            {
+                if (_portraitGazeActive)
+                {
+                    _portraitGazeActive = false;
+                    if (BoneBinder.GazeTarget == _portraitGazeFn) BoneBinder.GazeTarget = null;
+                }
+                if (w.t != null) winnerProxy.position = _winnerGlide.Step(w.t.position + Vector3.up * 0.2f, snap, this);
+                SetOffset(winner, winnerProxy, f * 5.5f - left * 3.2f + Vector3.up * 1.2f);
+            }
 
-            if (want != _shotNow || !_liveSet) Activate(want);
-            Subject = want == Shot.Hot ? _hotRunner
+            if (want != _shotNow || !_liveSet || forceFaceCut) Activate(want, forceFaceCut);
+            Subject = isFaceShot && faceRunner != null ? faceRunner
+                    : want == Shot.Hot ? _hotRunner
                     : want == Shot.Winner || want == Shot.Podium ? w.r.runner
                     : _closeRunner != null ? _closeRunner : bodies.FirstOrDefault(x => !x.r.bad).r.runner;
-            UpdateLook(want == Shot.Hot ? hotProxy : want == Shot.Leader ? leaderProxy : want == Shot.Winner ? winnerProxy : Pelvis(Subject),
-                       want == Shot.Hot || want == Shot.Leader || want == Shot.Winner);
+            UpdateLook(want == Shot.Hot ? hotProxy : want == Shot.Leader ? leaderProxy : isFaceShot ? winnerProxy : Pelvis(Subject),
+                       want == Shot.Hot || want == Shot.Leader || isFaceShot);
         }
 
         bool _liveSet, _snap;
 
-        void Activate(Shot s)
+        void Activate(Shot s, bool forceCut = false)
         {
             var from = _shotNow;
             if (from == Shot.Hot) _hotLeft = Time.unscaledTime;
@@ -607,7 +986,7 @@ namespace PoOlympic
                             Vector3.Distance(a.transform.position, bCam.transform.position) <= blendMaxDistance &&
                             Vector3.Angle(a.transform.forward, bCam.transform.forward) <= blendMaxAngle;
                 float secs = s == Shot.Hot || from == Shot.Hot ? hotBlendSeconds : shotBlendSeconds;
-                bool cut = s == Shot.Establishing || !near;
+                bool cut = forceCut || s == Shot.Establishing || s is Shot.PreRaceFace or Shot.Winner or Shot.Loser || !near;
                 _brain.DefaultBlend = cut
                     ? new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f)
                     : new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, secs);
@@ -625,6 +1004,8 @@ namespace PoOlympic
             Shot.HighWide => high,
             Shot.Hot => hot,
             Shot.Winner => winner,
+            Shot.PreRaceFace => winner,
+            Shot.Loser => winner,
             Shot.Podium => podium,
             Shot.Leader => leaderClose,
             _ => wide,
@@ -660,15 +1041,27 @@ namespace PoOlympic
                     Vector3 focus, Vector3 f, Vector3 left)
         {
             Vector3 want, look = focus;
+            bool cut = !_init;                     // calm camera: shot changes glide too (was a hard cut per shot)
             switch (b.BoardState)
             {
                 case BoardPhase.Result:
-                    var w = bodies.FirstOrDefault(x => x.r.place == 1);
-                    var wp = (w.t != null ? w.t : bodies[0].t).position;
-                    look = new Vector3(wp.x, wp.y + 0.2f, wp.z);
-                    // front three-quarter close-up: ahead of the winner, off to its right, just above head height
-                    want = look + f * 5.5f - left * 3.2f + Vector3.up * 1.4f;
+                {
+                    float winSec = MeetSeries.Active ? MeetSeries.ResultSeconds * 0.5f : postRaceWinnerSeconds;
+                    bool showLoser = _shotClock >= winSec && _postLoserRunner != null;
+                    var targetRunner = showLoser ? _postLoserRunner : (_postWinnerRunner ?? bodies.FirstOrDefault(x => x.r.place == 1).r.runner ?? bodies[0].r.runner);
+                    var ht = HeadOf(targetRunner);
+                    var headPos = ht != null ? ht.position : focus;
+                    var binder = BinderOf(targetRunner);
+                    bool upright = binder != null && binder.IsUpright;
+                    var facing = upright ? binder.FacingForward : FaceOf(targetRunner);
+                    var off = ComputeFaceCloseupOffset(headPos, facing, upright, targetRunner.startSupine, targetRunner.startProne,
+                                                       Odds.BodyOf(targetRunner) == "TONG", faceCloseupDist, faceCloseupTongDist, null, out look);
+                    want = look + off;
+                    _shotNow = showLoser ? Shot.Loser : Shot.Winner;
+                    Subject = targetRunner;
+                    cut = true;
                     break;
+                }
                 case BoardPhase.Live when kind == Kind.Race:
                     if (_shotClock > shotSeconds) { _shotClock = 0; _shot = (_shot + 1) % 3; }
                     want = _shot switch
@@ -684,12 +1077,30 @@ namespace PoOlympic
                     break;
                 default:
                     _orbit = 0;
-                    want = focus + establishing;
+                    if (!b.HoldStart && _preHappyRunner != null && _shotClock < preRaceHappySeconds + preRaceSadSeconds)
+                    {
+                        var targetRunner = _shotClock < preRaceHappySeconds ? _preHappyRunner : (_preSadRunner ?? _preHappyRunner);
+                        var ht = HeadOf(targetRunner);
+                        var headPos = ht != null ? ht.position : focus;
+                        var binder = BinderOf(targetRunner);
+                        bool upright = binder != null && binder.IsUpright;
+                        var facing = upright ? binder.FacingForward : FaceOf(targetRunner);
+                        var off = ComputeFaceCloseupOffset(headPos, facing, upright, targetRunner.startSupine, targetRunner.startProne,
+                                                           Odds.BodyOf(targetRunner) == "TONG", faceCloseupDist, faceCloseupTongDist, null, out look);
+                        want = look + off;
+                        _shotNow = Shot.PreRaceFace;
+                        Subject = targetRunner;
+                        cut = true;
+                    }
+                    else
+                    {
+                        want = focus + establishing;
+                        _shotNow = Shot.Establishing;
+                    }
                     break;
             }
             want.y = Mathf.Min(want.y, maxCameraHeight);
             float k = 1f - Mathf.Exp(-followSharpness * Time.unscaledDeltaTime);
-            bool cut = !_init;                     // calm camera: shot changes glide too (was a hard cut per shot)
             k = Mathf.Min(k, 1f - Mathf.Exp(-1.2f * Time.unscaledDeltaTime));
             _pos = cut ? want : Vector3.Lerp(_pos, want, k);
             _look = cut ? look : Vector3.Lerp(_look, look, k);

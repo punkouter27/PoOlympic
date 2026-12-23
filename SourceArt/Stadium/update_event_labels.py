@@ -23,6 +23,7 @@ UPDATES = {
     "E05_Label": ("05 HOURGLASS CHOKEPOINT", 0.48),
     "E10_Label": ("10 THE SEESAW BRIDGE", 0.55),
     "E12_Label": ("12 SUMO RING-OUT", 0.55),
+    "E16_Label": ("16 4v4 TUG-OF-WAR", 0.52),
     "E22_Label": ("CHAMPIONSHIP STRAIGHT", 0.55),
 }
 
@@ -134,10 +135,32 @@ def export_stadium(path: str) -> None:
     print(f"[update_event_labels] exported {path} ({os.path.getsize(path):,} bytes)")
 
 
+def relink_local_textures() -> int:
+    tex_dir = os.path.join(HERE, "textures")
+    fixed = 0
+    for img in bpy.data.images:
+        if img.packed_file is not None or img.size[0] > 0:
+            continue
+        if not img.filepath:
+            continue
+        candidate = os.path.join(tex_dir, os.path.basename(img.filepath.replace("\\", "/")))
+        if os.path.isfile(candidate):
+            img.filepath = candidate
+            img.reload()
+            if img.size[0] > 0:
+                fixed += 1
+            else:
+                raise RuntimeError(f"Failed to reload texture '{img.name}' from '{candidate}'")
+    print(f"[update_event_labels] relinked {fixed} texture(s) from {tex_dir}")
+    return fixed
+
+
 def main() -> int:
     before = anchor_snapshot()
+    relink_local_textures()
     for name, (text, size) in UPDATES.items():
-        replace_label(name, text, size)
+        if bpy.data.objects.get(name) is not None:
+            replace_label(name, text, size)
     after = anchor_snapshot()
     if before != after:
         raise RuntimeError("EMPTY anchors moved while updating event labels!")

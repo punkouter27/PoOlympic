@@ -22,7 +22,7 @@ namespace PoOlympic
             public PolicyRunner runner;
             public string name;
             [NonSerialized] public string status = "";
-            [NonSerialized] public float outAt = -1f, distFromCenter, upT;
+            [NonSerialized] public float outAt = -1f, distFromCenter, upT, downT;
             [NonSerialized] public bool down;
             [NonSerialized] public int place;
             [NonSerialized] public int pelvis, torso;
@@ -45,13 +45,19 @@ namespace PoOlympic
         public float shrinkDelaySeconds = 3.0f;
         public float shrinkDurationSeconds = 20.0f;
         public float ringOutGraceMargin = 0.18f;
-        public float edgeSafetyMargin = 0.55f;
+        public float edgeSafetyMargin = 0.85f;
         public float groundZ = -1.00f;
 
         [Header("Steering & Recovery")]
-        public float chargeSpeed = 2.2f;
-        public float headingGain = 2.6f;
-        public float wzLimit = 1.6f;
+        public float chargeSpeed = 1.65f;
+        public float closePushSpeed = 1.35f;
+        public float maxBackSpeed = 1.15f;
+        public float maxStrafeSpeed = 0.95f;
+        public float inwardRetreatSpeed = 1.35f;
+        public float maxLateralAccel = 3.0f;
+        public float headingGain = 2.8f;
+        public float wzLimit = 2.4f;
+        public float pinSeconds = 2.5f;
         public bool recoverFromFalls = true;
         public const float HardMaxLiveSeconds = 27.5f;
         public float EffectiveMaxSeconds => Mathf.Min(maxSeconds, HardMaxLiveSeconds);
@@ -141,20 +147,79 @@ namespace PoOlympic
             return a - Math.PI;
         }
 
-        /// <summary>Public steering law: drives toward (targetX, targetY) to shove opponents, or urgently back toward
-        /// the origin (0, 0) when outside activeRadius - edgeSafetyMargin.</summary>
+        /// <summary>Omnidirectional steering law exploiting rung2's full (vx, vy, wz) envelope: drives toward opponents
+        /// with center-bias ringcraft inside the safe zone, backpedals/strafes inward near the shrinking edge instead of
+        /// attempting suicidal forward U-turns, and respects lateral-acceleration feasibility.</summary>
         public Vector3 SteerAt(double worldX, double worldY, double yaw, double targetX, double targetY, double activeRadius)
         {
             double dist = Math.Sqrt(worldX * worldX + worldY * worldY);
-            bool nearEdge = dist > activeRadius - edgeSafetyMargin;
-            double tx = nearEdge ? 0.0 : targetX;
-            double ty = nearEdge ? 0.0 : targetY;
-            double targetYaw = Math.Atan2(ty - worldY, tx - worldX);
-            double err = WrapAngle(targetYaw - yaw);
+            double ox = targetX - worldX;
+            double oy = targetY - worldY;
+            double oppDist = Math.Sqrt(ox * ox + oy * oy);
+            double inX = dist > 1e-4 ? -worldX / dist : 0.0;
+            double inY = dist > 1e-4 ? -worldY / dist : 0.0;
+
+            double faceYaw = (dist > activeRadius - 0.35 || oppDist <= 0.08)
+                ? Math.Atan2(-worldY, -worldX)
+                : Math.Atan2(oy, ox);
+            double err = WrapAngle(faceYaw - yaw);
             double wz = Math.Clamp(headingGain * err, -wzLimit, wzLimit);
-            double minThrottle = nearEdge ? 0.20 : 0.35;
-            double vx = chargeSpeed * Math.Clamp(Math.Cos(err), minThrottle, 1.0);
-            return new Vector3((float)vx, 0f, (float)wz);
+
+            double edgeFactor = Math.Clamp((dist - (activeRadius - edgeSafetyMargin)) / 0.55, 0.0, 1.0);
+
+            double driveX, driveY;
+            if (oppDist > 0.08)
+            {
+                double ux = ox / oppDist;
+                double uy = oy / oppDist;
+                if (oppDist > 0.90)
+                {
+                    // Ringcraft: add tangential component of inward vector so wrestlers circle back toward center
+                    double dot = inX * ux + inY * uy;
+                    double px = inX - dot * ux;
+                    double py = inY - dot * uy;
+                    double bx = ux + 0.35 * px;
+                    double by = uy + 0.35 * py;
+                    double bl = Math.Sqrt(bx * bx + by * by);
+                    if (bl > 1e-4) { bx /= bl; by /= bl; }
+                    driveX = bx * chargeSpeed;
+                    driveY = by * chargeSpeed;
+                }
+                else
+                {
+                    driveX = ux * closePushSpeed;
+                    driveY = uy * closePushSpeed;
+                }
+            }
+            else
+            {
+                driveX = inX * 0.5;
+                driveY = inY * 0.5;
+            }
+
+            double desWx = (1.0 - edgeFactor) * driveX + edgeFactor * inX * inwardRetreatSpeed;
+            double desWy = (1.0 - edgeFactor) * driveY + edgeFactor * inY * inwardRetreatSpeed;
+
+            double c = Math.Cos(yaw);
+            double s = Math.Sin(yaw);
+            double vx = Math.Clamp(c * desWx + s * desWy, -maxBackSpeed, chargeSpeed);
+            double vy = Math.Clamp(-s * desWx + c * desWy, -maxStrafeSpeed, maxStrafeSpeed);
+
+            double speed = Math.Sqrt(vx * vx + vy * vy);
+            if (speed > 0.25 && Math.Abs(wz) > maxLateralAccel / speed)
+            {
+                if (edgeFactor > 0.5)
+                {
+                    wz = Math.Sign(wz) * (maxLateralAccel / speed);
+                }
+                else
+                {
+                    double scale = (maxLateralAccel / Math.Abs(wz)) / speed;
+                    vx *= scale;
+                    vy *= scale;
+                }
+            }
+            return new Vector3((float)vx, (float)vy, (float)wz);
         }
 
         unsafe (double tx, double ty) PickTarget(MujocoLib.mjData_* d, Wrestler me, double wx, double wy)
@@ -192,6 +257,7 @@ namespace PoOlympic
                 w.outAt = -1f;
                 w.distFromCenter = 0f;
                 w.upT = 0f;
+                w.downT = 0f;
                 w.down = false;
                 w.place = 0;
                 w.runner.command = Vector3.zero;
@@ -321,10 +387,20 @@ namespace PoOlympic
 
                         if (w.down)
                         {
+                            w.downT += elapsed;
+                            if (w.downT >= pinSeconds)
+                            {
+                                w.down = false;
+                                w.downT = 0f;
+                                w.runner.SetRecovering(false);
+                                Out(w, "PINNED");
+                                continue;
+                            }
                             w.upT = w.runner.Upright(d) ? w.upT + elapsed : 0f;
                             if (w.upT >= PolicyRunner.UpHoldSeconds)
                             {
                                 w.down = false;
+                                w.downT = 0f;
                                 w.runner.SetRecovering(false);
                                 Go(w);
                             }
@@ -340,6 +416,7 @@ namespace PoOlympic
                                 {
                                     w.down = true;
                                     w.upT = 0f;
+                                    w.downT = 0f;
                                     Stand(w);
                                     w.runner.SetRecovering(true);
                                     continue;

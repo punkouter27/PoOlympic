@@ -40,6 +40,7 @@ namespace PoOlympic
             if (r == null) return "";
             string contract = r.contractJson != null ? r.contractJson.name : "";
             if (r.athletePrefix.StartsWith("Z") || contract.Contains("zombie")) return "ZOMBIE";
+            if (r.athletePrefix.StartsWith("P") || contract.Contains("grandpa")) return "GRANDPA";
             if (r.athletePrefix.StartsWith("G") || contract.Contains("grandma")) return "GRANDMA";
             if (r.athletePrefix.StartsWith("K") || contract.Contains("kim")) return "KIM";
             if (r.athletePrefix.StartsWith("T") || contract.Contains("tong")) return "TONG";

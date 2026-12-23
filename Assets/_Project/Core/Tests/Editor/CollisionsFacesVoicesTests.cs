@@ -21,7 +21,7 @@ namespace PoOlympic.Tests
         [Test]
         public void AllFiveRosterAthletes_HaveDistinctAnimalSpeciesAndSadEmotion()
         {
-            var expected = new[] { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG" };
+            var expected = new[] { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG", "GRANDPA" };
             var species = new HashSet<AnimalVoiceSynth.Species>();
             foreach (var id in expected)
             {
@@ -36,11 +36,14 @@ namespace PoOlympic.Tests
                 Assert.Greater(Rms(sadAnimal), 0.01f, $"{id} SadWhimper silent");
             }
             Assert.AreEqual(AnimalVoiceSynth.Species.OtterPup, AnimalVoiceSynth.SpeciesOf("TONG"));
+            Assert.AreEqual(AnimalVoiceSynth.Species.BearWalrus, AnimalVoiceSynth.SpeciesOf("GRANDPA"));
             Assert.NotNull(CharacterVoiceBank.Default.GetClip("TONG", CharacterEmotion.Sad, 0, 3));
 
             var tongChant = CharacterVoiceSynth.SynthesizeCrowdChantSamples("TONG", 2);
+            var grandpaChant = CharacterVoiceSynth.SynthesizeCrowdChantSamples("GRANDPA", 2);
             var mattChant = CharacterVoiceSynth.SynthesizeCrowdChantSamples("MATT", 2);
             Assert.IsFalse(tongChant.SequenceEqual(mattChant), "TONG chant must use toddler formants distinct from MATT");
+            Assert.IsFalse(grandpaChant.SequenceEqual(mattChant), "GRANDPA chant must use elder formants distinct from MATT");
         }
 
         [Test]
@@ -68,6 +71,44 @@ namespace PoOlympic.Tests
             {
                 UnityEngine.Object.DestroyImmediate(go);
             }
+        }
+
+        [Test]
+        public void FaceCloseupFraming_FramesFrontOfHeadForBothDirectionsAndAvoidsOcclusion()
+        {
+            var head = new Vector3(0f, 1.55f, 0f);
+
+            // +x facing (e.g., Red team / standard race start)
+            var offPosX = BroadcastDirector.ComputeFaceCloseupOffset(head, Vector3.right, true, false, false, false, 0.92f, 1.18f, null, out var lookPosX);
+            Assert.Greater(Vector3.Dot(offPosX.normalized, Vector3.right), 0.7f, "Camera must sit in front of +X facing head");
+            Assert.AreEqual(head.y + 0.06f, lookPosX.y, 1e-4f);
+            Assert.AreEqual(0.92f, new Vector2(offPosX.x, offPosX.z).magnitude, 0.02f);
+
+            // -x facing (e.g., Tug-of-War Blue team)
+            var offNegX = BroadcastDirector.ComputeFaceCloseupOffset(head, Vector3.left, true, false, false, false, 0.92f, 1.18f, null, out _);
+            Assert.Greater(Vector3.Dot(offNegX.normalized, Vector3.left), 0.7f, "Camera must sit in front of -X facing head");
+
+            // Small athlete (TONG) uses wider framing distance than adult
+            var offTong = BroadcastDirector.ComputeFaceCloseupOffset(new Vector3(0f, 0.95f, 0f), Vector3.right, true, false, false, true, 0.92f, 1.18f, null, out _);
+            Assert.Greater(offTong.magnitude, offPosX.magnitude, "TONG distance should exceed adult distance");
+
+            // Ground-clearance clamp for low head
+            var offLow = BroadcastDirector.ComputeFaceCloseupOffset(new Vector3(0f, 0.15f, 0f), Vector3.right, true, false, false, false, 0.92f, 1.18f, null, out var lookLow);
+            Assert.GreaterOrEqual(lookLow.y + offLow.y, 0.38f - 1e-4f, "Camera height must stay above ground clearance floor");
+
+            // Supine start looks down from above the head
+            var offSupine = BroadcastDirector.ComputeFaceCloseupOffset(new Vector3(0f, 0.25f, 0f), Vector3.right, false, true, false, false, 0.92f, 1.18f, null, out _);
+            Assert.Greater(offSupine.y, 0.6f, "Supine framing should hover above the athlete");
+
+            // Prone start stays in front and above ground clearance
+            var offProne = BroadcastDirector.ComputeFaceCloseupOffset(new Vector3(0f, 0.20f, 0f), Vector3.right, false, false, true, false, 0.92f, 1.18f, null, out var lookProne);
+            Assert.GreaterOrEqual(lookProne.y + offProne.y, 0.38f - 1e-4f);
+            Assert.Greater(Vector3.Dot(offProne.normalized, Vector3.right), 0.6f);
+
+            // Occlusion avoidance: block default +10 deg ray and verify camera pivots to a clear angle
+            var blockedPoint = lookPosX + Quaternion.AngleAxis(10f, Vector3.up) * Vector3.right * 0.55f;
+            var offClear = BroadcastDirector.ComputeFaceCloseupOffset(head, Vector3.right, true, false, false, false, 0.92f, 1.18f, new[] { blockedPoint }, out _);
+            Assert.Greater(Vector3.Angle(offPosX, offClear), 10f, "Camera should pivot away from occluding teammate");
         }
 
         [Test]
@@ -109,7 +150,7 @@ namespace PoOlympic.Tests
         public void AllFiveCharacterGlbs_CarrySixFacialBlendShapes()
         {
             var expected = new[] { "mouthSmile", "mouthFrown", "jawOpen", "browDown", "browUp", "eyeBlink" };
-            var glbs = new[] { "Matt.glb", "Zombie.glb", "Grandma.glb", "Kim.glb", "Tong.glb" };
+            var glbs = new[] { "Matt.glb", "Zombie.glb", "Grandma.glb", "Kim.glb", "Tong.glb", "Grandpa.glb" };
             foreach (var g in glbs)
             {
                 string path = $"Assets/_Project/Agents/Characters/{g}";

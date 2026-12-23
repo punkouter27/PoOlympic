@@ -76,7 +76,7 @@ namespace PoOlympic
         // ---- weather & quality (#04, #16, Golden Hour)
         public static WeatherPreset Weather
         {
-            get => (WeatherPreset)Mathf.Clamp(Mathf.RoundToInt(F("weather", 0f)), 0, 3);
+            get => (WeatherPreset)Mathf.Clamp(Mathf.RoundToInt(F("weather", 1f)), 0, 3);
             set => Set("weather", (int)value);
         }
         public static void NextWeather() => Weather = (WeatherPreset)(((int)Weather + 1) % 4);

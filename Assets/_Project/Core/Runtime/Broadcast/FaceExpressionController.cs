@@ -93,6 +93,7 @@ namespace PoOlympic
                 new AthleteFaceScale { athleteId = "GRANDMA", amplitude = 1.00f },
                 new AthleteFaceScale { athleteId = "KIM",     amplitude = 1.00f },
                 new AthleteFaceScale { athleteId = "TONG",    amplitude = 0.90f },
+                new AthleteFaceScale { athleteId = "GRANDPA", amplitude = 0.95f },
             },
         };
 
@@ -235,7 +236,7 @@ namespace PoOlympic
         MeshRenderer _faceRenderer;
         readonly List<BlendBinding> _blendBindings = new();
         MaterialPropertyBlock _mpb;
-        float _holdUntil;
+        float _holdRemaining;
         float _speechPulse;
         float _blinkTimer = 2.6f;
 
@@ -308,7 +309,7 @@ namespace PoOlympic
         public void SetMood(FaceMood mood, float holdSeconds = 2.2f)
         {
             CurrentMood = mood;
-            _holdUntil = Time.unscaledTime + Mathf.Max(0.1f, holdSeconds);
+            _holdRemaining = Mathf.Max(0.1f, holdSeconds);
             ApplyImmediate(mood);
         }
 
@@ -319,7 +320,7 @@ namespace PoOlympic
             if (_blendBindings.Count == 0) BindBlendShapes();
             CurrentMood = mood;
             _speechPulse = Mathf.Clamp01(speechPulse);
-            _holdUntil = float.PositiveInfinity;
+            _holdRemaining = float.PositiveInfinity;
             GetTargetsFor(mood, out float ts, out float tb, out float te, out float tm);
             Smile = ts;
             Brow = tb;
@@ -413,15 +414,22 @@ namespace PoOlympic
 
         void LateUpdate()
         {
-            if (_holdUntil > 0f && !float.IsInfinity(_holdUntil) && Time.unscaledTime > _holdUntil && CurrentMood != FaceMood.Neutral)
-                CurrentMood = FaceMood.Neutral;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.25f);
+            if (_holdRemaining > 0f && !float.IsInfinity(_holdRemaining))
+            {
+                _holdRemaining -= dt;
+                if (_holdRemaining <= 0f && CurrentMood != FaceMood.Neutral)
+                    CurrentMood = FaceMood.Neutral;
+            }
 
             GetTargetsFor(CurrentMood, out float ts, out float tb, out float te, out float tm);
-            float k = 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime);
-            _speechPulse = Mathf.Max(0f, _speechPulse - Time.unscaledDeltaTime * 2.4f);
+            if (CurrentMood == FaceMood.Celebrate)
+                tm = Mathf.Clamp01(tm + 0.18f * Mathf.Max(0f, Mathf.Sin(Time.unscaledTime * 5.0f)));
+            float k = 1f - Mathf.Exp(-10f * dt);
+            _speechPulse = Mathf.Max(0f, _speechPulse - dt * 2.4f);
 
             // Periodic natural eye blink
-            _blinkTimer -= Time.unscaledDeltaTime;
+            _blinkTimer -= dt;
             float blink = 1f;
             if (_blinkTimer <= 0f)
             {

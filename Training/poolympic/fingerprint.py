@@ -127,7 +127,6 @@ def fingerprint(m: mujoco.MjModel, athlete_prefix: str = "", cube_name: str = "c
             "friction": _l(m.geom_friction[g]),
             "solref": _l(m.geom_solref[g]),
             "solimp": _l(m.geom_solimp[g]),
-            "solmix": float(m.geom_solmix[g]),
             "margin": float(m.geom_margin[g]),
             "gap": float(m.geom_gap[g]),
             "priority": int(m.geom_priority[g]),

@@ -77,15 +77,15 @@ Shader "PoOlympic/Crowd"
                 float h = Hash(float2(seat, row));
                 float t = _Time.y;
 
-                float excite = saturate(_PoCrowdExcite);
-                float standP = saturate(excite * 0.35 + _PoCrowdCheer * 0.9);
-                float slot = floor(t * (0.6 + h * 0.8) + h * 7.0);       // each fan re-decides every ~1-2 s
+                float excite = max(0.28, saturate(_PoCrowdExcite));
+                float standP = saturate(excite * 0.42 + _PoCrowdCheer * 0.92);
+                float slot = floor(t * (0.7 + h * 0.9) + h * 7.0);       // each fan re-decides every ~1-2 s
                 bool cheer = Hash(float2(seat + slot * 13.1, row + 3.7)) < standP;
                 float ang = atan2(input.positionWS.z, input.positionWS.x);
-                float wave = _PoCrowdWave * smoothstep(0.86, 0.98, sin(ang - t * _WaveSpeed));
+                float wave = max(0.22, _PoCrowdWave) * smoothstep(0.84, 0.98, sin(ang - t * _WaveSpeed));
                 cheer = cheer || wave > 0.5;
 
-                float amp = _Bob * saturate(excite * 0.6 + _PoCrowdCheer + wave) * (0.5 + h);
+                float amp = _Bob * saturate(excite * 0.65 + _PoCrowdCheer + wave) * (0.55 + h);
                 float bob = amp * (0.5 + 0.5 * sin(t * (7.0 + h * 5.0) + h * 6.2832)) + wave * _Bob;
                 float2 card = float2(uv.x, (uv.y - 0.5) * 2.0);         // 0 = the tread .. 1 = top of the card
                 float local = saturate(card.y - bob);                   // − bob = the fan rises
@@ -95,24 +95,32 @@ Shader "PoOlympic/Crowd"
                                 : SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, st, dx, dy);
 
                 clip(c.a - 0.5);                                         // empty space: the row behind shows through
-                flash = (Hash(float2(seat, row + floor(t * 9.0) * 0.37)) < _PoCrowdFlash * 0.02 && local > 0.55) ? 1.0 : 0.0;
+                float glint = max(0.18, _PoCrowdFlash);
+                flash = (Hash(float2(seat, row + floor(t * 10.0) * 0.37)) < glint * 0.024 && local > 0.55) ? 1.0 : 0.0;
 
-                // Per-seat tint/luminance breakup + row AO + sun rim highlight (GFX realism #12)
-                float seatShade = lerp(0.84, 1.14, h);
+                // Vibrant per-seat team jersey palette + row AO + sun rim highlight (GFX realism #16)
+                float seatShade = lerp(0.82, 1.16, h);
                 float h2 = Hash(float2(seat * 3.17, row * 5.41));
-                half3 shirtShift = lerp(half3(1.0, 0.96, 0.92), half3(0.92, 0.97, 1.06), h2);
-                float rowAo = lerp(0.68, 1.04, saturate(local));
+                half3 jersey;
+                if (h2 < 0.20)      jersey = half3(1.12, 0.95, 0.62); // gold
+                else if (h2 < 0.40) jersey = half3(0.68, 0.88, 1.18); // royal blue
+                else if (h2 < 0.60) jersey = half3(1.15, 0.72, 0.70); // crimson
+                else if (h2 < 0.78) jersey = half3(0.72, 1.08, 0.86); // emerald
+                else if (h2 < 0.90) jersey = half3(0.95, 0.82, 1.16); // violet
+                else                jersey = half3(1.06, 1.05, 1.02); // crisp white
+                half3 shirtShift = lerp(half3(1, 1, 1), jersey, 0.55h);
+                float rowAo = lerp(0.64, 1.06, saturate(local));
                 float3 vDir = GetWorldSpaceNormalizeViewDir(input.positionWS);
-                half rim = pow(1.0h - saturate(dot(normalize(input.normalWS), vDir)), 3.0h) * 0.14h;
+                half rim = pow(1.0h - saturate(dot(normalize(input.normalWS), vDir)), 3.0h) * 0.18h;
 
                 s = (SurfaceData)0;
                 s.albedo = c.rgb * _BaseColor.rgb * shirtShift * (seatShade * rowAo) + rim.xxx;
                 s.alpha = 1;
-                s.specular = half3(0.03, 0.03, 0.03);
-                s.smoothness = 0.14;
+                s.specular = half3(0.05, 0.05, 0.05);
+                s.smoothness = 0.18;
                 s.normalTS = half3(0, 0, 1);
                 s.occlusion = rowAo;
-                s.emission = flash * half3(6, 6, 6);
+                s.emission = flash * half3(8, 7.6, 6.8);
             }
 
             void CrowdFragment(Varyings input, out half4 outColor : SV_Target0)

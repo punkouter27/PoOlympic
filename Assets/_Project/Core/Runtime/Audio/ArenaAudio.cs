@@ -267,7 +267,9 @@ namespace PoOlympic
             if (photo) Say(photoFinishLine, chime: true, ttl: 3f);
             Say(Line(winLines, w.name), chime: !photo, ttl: 5f);
             PlayCharacterVoice(w.runner, CharacterEmotion.Celebrate, photo ? 5 : 4, ignoreGlobalCooldown: true);
-            var runnerUp = rows.FirstOrDefault(r => r.place >= 2 && r.runner != null && r.runner != w.runner);
+            var runnerUp = rows.LastOrDefault(r => r.place >= 4 && r.runner != null && r.runner != w.runner);
+            if (runnerUp.runner == null)
+                runnerUp = rows.LastOrDefault(r => r.place >= 2 && r.runner != null && r.runner != w.runner);
             if (runnerUp.runner != null)
                 PlayCharacterVoice(runnerUp.runner, CharacterEmotion.Sad, 3, ignoreGlobalCooldown: true);
             // procedural crowd chant for the winner

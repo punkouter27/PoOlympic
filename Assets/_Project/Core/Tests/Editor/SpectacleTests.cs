@@ -133,15 +133,48 @@ namespace PoOlympic.Tests
             {
                 var ev = go.AddComponent<SumoRingOutEvent>();
 
-                // Inside safe area: facing +x at (-1.5, 0) charging opponent at (0.5, 0.4) turns left (wz > 0)
+                // Inside safe area: facing +x at (-1.5, 0) charging opponent at (0.5, 0.4) moves forward and turns left
                 var charge = ev.SteerAt(worldX: -1.5, worldY: 0.0, yaw: 0.0, targetX: 0.5, targetY: 0.4, activeRadius: 3.15);
-                Assert.Greater(charge.x, ev.chargeSpeed * 0.8f);
+                Assert.Greater(charge.x, 0.8f, "must drive forward toward opponent");
                 Assert.Greater(charge.z, 0f, "must steer toward opponent");
 
-                // Near edge of shrinking ring: even if opponent is further out, overrides toward origin (0, 0)
-                var retreat = ev.SteerAt(worldX: 2.8, worldY: 0.0, yaw: 0.0, targetX: 4.0, targetY: 0.0, activeRadius: 3.15);
-                Assert.Less(retreat.x, ev.chargeSpeed * 0.5f, "near edge facing outward must throttle and turn back");
-                Assert.Greater(System.Math.Abs(retreat.z), 1.0f, "near edge facing outward must pivot hard toward center");
+                // Near edge facing outward: backpedals (vx < -0.2) instead of running forward off the cliff
+                var back = ev.SteerAt(worldX: 2.9, worldY: 0.0, yaw: 0.0, targetX: 4.0, targetY: 0.0, activeRadius: 3.15);
+                Assert.Less(back.x, -0.2f, "near edge facing outward must backpedal inward");
+
+                // Near edge facing tangentially (+y): side-steps inward (vy > 0.2 = athlete's left = -x world)
+                var strafe = ev.SteerAt(worldX: 2.9, worldY: 0.0, yaw: System.Math.PI * 0.5, targetX: 2.9, targetY: 1.0, activeRadius: 3.15);
+                Assert.Greater(strafe.y, 0.2f, "near edge facing tangentially must strafe inward");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void TugOfWarSteeringAndRandomTeamShuffle()
+        {
+            var go = new GameObject("tug");
+            try
+            {
+                var ev = go.AddComponent<TugOfWarEvent>();
+
+                // Blue (team 0) drives West (-x, yaw = PI); Red (team 1) drives East (+x, yaw = 0)
+                var blueCmd = ev.SteerAt(worldX: -3.2, worldY: 0.55, yaw: System.Math.PI, team: 0, targetY: 0.55, surgeFactor: 1.0f);
+                var redCmd = ev.SteerAt(worldX: 3.2, worldY: -0.55, yaw: 0.0, team: 1, targetY: -0.55, surgeFactor: 1.0f);
+                Assert.Greater(blueCmd.x, 1.5f);
+                Assert.Greater(redCmd.x, 1.5f);
+                Assert.AreEqual(0f, blueCmd.z, 1e-3f);
+                Assert.AreEqual(0f, redCmd.z, 1e-3f);
+
+                // Sideways puller throttles forward speed to pivot back onto the rope line
+                var side = ev.SteerAt(worldX: 3.2, worldY: 0.55, yaw: System.Math.PI * 0.5, team: 1, targetY: 0.55, surgeFactor: 1.0f);
+                Assert.Less(side.x, ev.basePullSpeed * 0.6f);
+
+                // Fisher-Yates shuffle produces valid permutations and varies by seed
+                var a = TugOfWarEvent.ShuffleIndices(8, 101);
+                var b = TugOfWarEvent.ShuffleIndices(8, 202);
+                CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3, 4, 5, 6, 7 }, a);
+                CollectionAssert.AreEquivalent(new[] { 0, 1, 2, 3, 4, 5, 6, 7 }, b);
+                CollectionAssert.AreNotEqual(a, b);
             }
             finally { Object.DestroyImmediate(go); }
         }

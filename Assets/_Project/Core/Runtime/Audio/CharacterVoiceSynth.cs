@@ -114,6 +114,7 @@ namespace PoOlympic
                 case "GRANDMA": return new VoiceProfile(214f, 1.14f, 7.1f, 0.052f, 0.24f, 0.22f, 0.30f, 1.08f, "elderly-female");
                 case "KIM":     return new VoiceProfile(258f, 1.22f, 5.8f, 0.022f, 0.08f, 0.10f, 0.14f, 0.90f, "young-female");
                 case "TONG":    return new VoiceProfile(340f, 1.36f, 6.6f, 0.030f, 0.05f, 0.12f, 0.20f, 0.84f, "toddler");
+                case "GRANDPA": return new VoiceProfile(108f, 0.94f, 6.4f, 0.044f, 0.34f, 0.26f, 0.18f, 1.14f, "elderly-male");
                 default:
                     uint h = 2166136261u;
                     for (int i = 0; i < id.Length; i++) h = (h ^ id[i]) * 16777619u;
@@ -538,8 +539,8 @@ namespace PoOlympic
             var buf = new float[total];
             var prof = ProfileOf(id);
             float baseF0 = Mathf.Clamp(prof.BaseF0 * 0.92f, 110f, 220f);
-            float f1 = id == "TONG" ? 760f : (id == "KIM" ? 420f : (id == "GRANDMA" ? 680f : 600f));
-            float f2 = id == "TONG" ? 2450f : (id == "KIM" ? 2100f : (id == "ZOMBIE" ? 1050f : 1350f));
+            float f1 = id == "TONG" ? 760f : (id == "KIM" ? 420f : (id == "GRANDMA" ? 680f : (id == "GRANDPA" ? 500f : 600f)));
+            float f2 = id == "TONG" ? 2450f : (id == "KIM" ? 2100f : (id == "ZOMBIE" ? 1050f : (id == "GRANDPA" ? 1140f : 1350f)));
             var rng = new System.Random(id.GetHashCode() ^ 0x43484E54);
 
             // 6 layered detuned voices for a realistic stadium crowd section

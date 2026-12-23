@@ -1157,10 +1157,316 @@ namespace PoOlympic.Tests
             Assert.AreEqual(0, _evErrors.Count, $"Console errors: {string.Join(" | ", _evErrors.Take(5))}");
         }
 
+        [UnityTest, Timeout(360000)]
+        public IEnumerator CaptureSessionShowcaseMedia()
+        {
+            string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "session_showcase", "media"));
+            Directory.CreateDirectory(outDir);
+
+            // 1. MainMenu 6-card Roster Grid (UI Toolkit rendered to dedicated RenderTexture)
+            _evWarnings.Clear();
+            _evErrors.Clear();
+            yield return LoadMenu();
+            yield return null;
+            yield return null;
+            var menuCtrl = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+            Assert.NotNull(menuCtrl, "MainMenuController missing");
+            var uiDoc = menuCtrl.GetComponent<UIDocument>();
+            if (uiDoc != null && uiDoc.panelSettings != null)
+            {
+                var ps = uiDoc.panelSettings;
+                var prevRt = ps.targetTexture;
+                var prevActive = RenderTexture.active;
+                var uiRt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+                try
+                {
+                    ps.targetTexture = uiRt;
+                    yield return null;
+                    yield return null;
+                    RenderTexture.active = uiRt;
+                    var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                    tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                    tex.Apply();
+                    File.WriteAllBytes(Path.Combine(outDir, "mainmenu_roster6.png"), tex.EncodeToPNG());
+                    UnityEngine.Object.DestroyImmediate(tex);
+                }
+                finally
+                {
+                    ps.targetTexture = prevRt;
+                    RenderTexture.active = prevActive;
+                    uiRt.Release();
+                    UnityEngine.Object.DestroyImmediate(uiRt);
+                }
+            }
+            yield return null;
+
+            // 2. Capture 4 live new/rebuilt events: Hero PNG + 14 sequential frames each
+            var eventsToCapture = new[]
+            {
+                (scene: "Event_HourglassChokepoint", num: 5, tag: "hourglass", waitLiveS: 1.4f, frameStepS: 0.28f),
+                (scene: "Event_SeesawBridge", num: 10, tag: "seesaw", waitLiveS: 0.9f, frameStepS: 0.26f),
+                (scene: "Event_SumoRingOut", num: 12, tag: "sumo", waitLiveS: 0.8f, frameStepS: 0.26f),
+                (scene: "Event_TugOfWar", num: 16, tag: "tug", waitLiveS: 0.3f, frameStepS: 0.25f),
+            };
+
+            string tugBlue = "", tugRed = "", tugMark = "";
+            float tugTime = 0f, tugKnot = 0f;
+            float seesawMaxTilt = 0f;
+            var eventTimes = new Dictionary<string, string>();
+
+            foreach (var spec in eventsToCapture)
+            {
+                _evWarnings.Clear();
+                _evErrors.Clear();
+                GameSettings.SimSpeed = 1f;
+                MeetLineup.Set(new[] { "kim", "matt", "zombie", "grandma", "tong", "kim", "matt", "kim" }, spec.num);
+                MeetLineup.Load(spec.scene);
+
+                BroadcastHud hud = null;
+                yield return WaitUntilOrFalse(
+                    () =>
+                    {
+                        if (SceneManager.GetActiveScene().name != spec.scene || MeetLineup.Loading) return false;
+                        hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                        return hud != null && hud.Board != null;
+                    },
+                    LoadSeconds, ok => Assert.IsTrue(ok, $"{spec.scene} failed to load"));
+
+                yield return WaitUntilOrFalse(
+                    () => hud.Board.BoardState == BoardPhase.Live,
+                    ReadySeconds, ok => Assert.IsTrue(ok, $"{spec.scene} did not reach Live"));
+
+                float liveStart = Time.time;
+                while (Time.time - liveStart < spec.waitLiveS && hud.Board.BoardState == BoardPhase.Live)
+                    yield return null;
+
+                // Capture 14 action frames (frame 5 doubles as peak moment; also capture 1024x576 hero)
+                for (int f = 0; f < 14; f++)
+                {
+                    CaptureCam(Path.Combine(outDir, $"{spec.tag}_f{f:00}.png"), 640, 360);
+                    if (f == 5)
+                        CaptureCam(Path.Combine(outDir, $"{spec.tag}_hero.png"), 1024, 576);
+                    float nextT = Time.time + spec.frameStepS;
+                    while (Time.time < nextT && hud.Board.BoardState == BoardPhase.Live)
+                        yield return null;
+                }
+
+                // Wait for Result for Tug-of-War & Seesaw stats
+                float resDeadline = Time.realtimeSinceStartup + 45f;
+                if (spec.tag == "tug" || spec.tag == "seesaw")
+                {
+                    GameSettings.SimSpeed = 2f;
+                    while (hud.Board.BoardState == BoardPhase.Live && Time.realtimeSinceStartup < resDeadline)
+                        yield return null;
+                    CaptureCam(Path.Combine(outDir, $"{spec.tag}_result.png"), 1024, 576);
+                }
+
+                if (spec.tag == "tug")
+                {
+                    var tev = UnityEngine.Object.FindAnyObjectByType<TugOfWarEvent>();
+                    if (tev != null)
+                    {
+                        tugBlue = tev.BlueRosterText;
+                        tugRed = tev.RedRosterText;
+                        tugTime = tev.LiveTime;
+                        tugKnot = tev.MaxAbsKnotX;
+                        hud.Board.TryWinningMark(out _, out _, out tugMark);
+                    }
+                }
+                else if (spec.tag == "seesaw")
+                {
+                    var sev = UnityEngine.Object.FindAnyObjectByType<SeesawBridgeEvent>();
+                    if (sev != null) seesawMaxTilt = sev.MaxAbsTiltDeg;
+                }
+                eventTimes[spec.tag] = $"{Time.time - liveStart:0.00}";
+                Debug.Log($"[ShowcaseCapture] {spec.tag}: done (errs={_evErrors.Count})");
+            }
+
+            string statsJson = "{\n"
+                + $"  \"tugBlue\": \"{Esc(tugBlue)}\",\n"
+                + $"  \"tugRed\": \"{Esc(tugRed)}\",\n"
+                + $"  \"tugMark\": \"{Esc(tugMark)}\",\n"
+                + $"  \"tugLiveTimeS\": {tugTime:0.00},\n"
+                + $"  \"tugMaxKnotM\": {tugKnot:0.00},\n"
+                + $"  \"seesawMaxTiltDeg\": {seesawMaxTilt:0.0}\n"
+                + "}\n";
+            File.WriteAllText(Path.Combine(outDir, "session_stats.json"), statsJson);
+            Debug.Log("[ShowcaseCapture] ALL MEDIA CAPTURED -> " + outDir);
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator VerifyTugOfWarEvent()
+        {
+            _evWarnings.Clear();
+            _evErrors.Clear();
+            GameSettings.SimSpeed = 2f;
+            MeetLineup.Set(new[] { "kim", "matt", "zombie", "grandma", "tong", "kim", "matt", "kim" }, 16);
+            MeetLineup.Load("Event_TugOfWar");
+
+            BroadcastHud hud = null;
+            yield return WaitUntilOrFalse(
+                () =>
+                {
+                    if (SceneManager.GetActiveScene().name != "Event_TugOfWar" || MeetLineup.Loading) return false;
+                    hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                    return hud != null && hud.Board != null;
+                },
+                LoadSeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar failed to load"));
+
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Live,
+                ReadySeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar did not reach Live"));
+
+            var ev = UnityEngine.Object.FindAnyObjectByType<TugOfWarEvent>();
+            Assert.NotNull(ev, "Missing TugOfWarEvent");
+            Assert.AreEqual(8, ev.pullers.Count, "Expected 8 active pullers");
+            Assert.AreEqual(4, ev.pullers.Count(p => p.team == 0), "Expected 4 Blue pullers");
+            Assert.AreEqual(4, ev.pullers.Count(p => p.team == 1), "Expected 4 Red pullers");
+
+            float deadline = Time.realtimeSinceStartup + 110f;
+            while (hud.Board.BoardState == BoardPhase.Live && Time.realtimeSinceStartup < deadline)
+            {
+                foreach (var p in ev.pullers)
+                {
+                    var pos = PelvisPos(p.runner);
+                    Assert.IsFalse(float.IsNaN(pos.x) || float.IsNaN(pos.y) || float.IsNaN(pos.z), $"NaN pelvis on {p.name}");
+                }
+                yield return null;
+            }
+
+            Assert.AreEqual(BoardPhase.Result, hud.Board.BoardState, "Event_TugOfWar timed out in Live");
+            Assert.IsTrue(hud.Board.TryWinningMark(out _, out _, out var mark), "Event_TugOfWar missing winning mark");
+            Assert.LessOrEqual(ev.LiveTime, 30f, $"Event_TugOfWar took {ev.LiveTime:0.00} s (> 30 s)");
+            Assert.Greater(ev.MaxAbsKnotX, 0.15f, $"Expected rope flag to move > 0.15 m, got {ev.MaxAbsKnotX:0.00} m");
+            Debug.Log($"[TugOfWarVerify] OK: mark='{mark}' maxAbsKnotX={ev.MaxAbsKnotX:0.00} m liveTime={ev.LiveTime:0.00} s errs={_evErrors.Count} warns={_evWarnings.Count} BLUE=[{ev.BlueRosterText}] RED=[{ev.RedRosterText}]");
+            Assert.AreEqual(0, _evErrors.Count, $"Event_TugOfWar errors: {string.Join(" | ", _evErrors.Take(5))}");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator VerifyPreAndPostRaceFaceCloseups()
+        {
+            string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "session_showcase", "media"));
+            Directory.CreateDirectory(outDir);
+            _evWarnings.Clear();
+            _evErrors.Clear();
+            GameSettings.SimSpeed = 1f;
+            MeetLineup.Set(new[] { "kim", "matt", "zombie", "grandma", "tong", "kim", "matt", "kim" }, 16);
+            MeetLineup.Load("Event_TugOfWar");
+
+            BroadcastHud hud = null;
+            BroadcastDirector dir = null;
+            yield return WaitUntilOrFalse(
+                () =>
+                {
+                    if (SceneManager.GetActiveScene().name != "Event_TugOfWar" || MeetLineup.Loading) return false;
+                    hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                    dir = UnityEngine.Object.FindAnyObjectByType<BroadcastDirector>();
+                    return hud != null && hud.Board != null && dir != null;
+                },
+                LoadSeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar failed to load"));
+
+            // Helper local funcs
+            static FaceExpressionController FaceOf(PolicyRunner r) =>
+                r == null ? null : (r.GetComponent<FaceExpressionController>() ?? r.GetComponentInChildren<FaceExpressionController>(true));
+            static BoneBinder BinderOf(PolicyRunner r) =>
+                r == null ? null : r.GetComponentInChildren<BoneBinder>(true);
+            static void AssertCloseupFraming(string label, PolicyRunner r)
+            {
+                var cam = Camera.main;
+                Assert.NotNull(cam, $"{label}: Camera.main missing");
+                var binder = BinderOf(r);
+                var head = binder != null && binder.HeadTransform != null ? binder.HeadTransform : FaceExpressionController.FindHead(r.transform);
+                Assert.NotNull(head, $"{label}: head transform missing on {r.name}");
+                float dist = Vector3.Distance(cam.transform.position, head.position);
+                Assert.That(dist, Is.InRange(0.55f, 1.65f), $"{label}: camera distance {dist:0.00} m out of range [0.55, 1.65]");
+                var vp = cam.WorldToViewportPoint(head.position + Vector3.up * 0.06f);
+                Assert.Greater(vp.z, 0.2f, $"{label}: head behind camera");
+                Assert.That(vp.x, Is.InRange(0.28f, 0.72f), $"{label}: head off-center horizontally (vp.x={vp.x:0.00})");
+                Assert.That(vp.y, Is.InRange(0.25f, 0.78f), $"{label}: head off-center vertically (vp.y={vp.y:0.00})");
+                if (binder != null && binder.IsUpright)
+                {
+                    var toCam = (cam.transform.position - head.position);
+                    toCam.y = 0f;
+                    float frontDot = Vector3.Dot(toCam.normalized, binder.FacingForward);
+                    Assert.Greater(frontDot, 0.35f, $"{label}: camera not in front of face (dot={frontDot:0.00})");
+                }
+            }
+
+            // 1. Pre-race Happy close-up
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Ready &&
+                      dir.Current == BroadcastDirector.Shot.PreRaceFace &&
+                      dir.Subject != null &&
+                      FaceOf(dir.Subject) is { CurrentMood: FaceMood.Happy, Smile: > 0.5f },
+                ReadySeconds, ok => Assert.IsTrue(ok, "Did not reach PreRaceFace Happy shot"));
+            var preHappySubject = dir.Subject;
+            float waitEnd = Time.time + 0.35f;
+            while (Time.time < waitEnd && dir.Subject == preHappySubject) yield return null;
+            AssertCloseupFraming("pre_happy", preHappySubject);
+            Assert.IsTrue(CaptureCam(Path.Combine(outDir, "face_pre_happy.png"), 960, 540), "Failed to capture face_pre_happy.png");
+            Debug.Log($"[FaceCloseupVerify] pre_happy: {preHappySubject.name} mood={FaceOf(preHappySubject).CurrentMood} smile={FaceOf(preHappySubject).Smile:0.00} brow={FaceOf(preHappySubject).Brow:0.00} mouth={FaceOf(preHappySubject).MouthOpen:0.00}");
+            Assert.Greater(FaceOf(preHappySubject).Smile, 0.5f, "pre_happy smile dropped before capture");
+
+            // 2. Pre-race Sad close-up (distinct athlete)
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Ready &&
+                      dir.Current == BroadcastDirector.Shot.PreRaceFace &&
+                      dir.Subject != null &&
+                      dir.Subject != preHappySubject &&
+                      FaceOf(dir.Subject) is { CurrentMood: FaceMood.Sad, Smile: < -0.5f },
+                ReadySeconds, ok => Assert.IsTrue(ok, "Did not reach PreRaceFace Sad shot"));
+            var preSadSubject = dir.Subject;
+            waitEnd = Time.time + 0.35f;
+            while (Time.time < waitEnd && dir.Subject == preSadSubject) yield return null;
+            AssertCloseupFraming("pre_sad", preSadSubject);
+            Assert.IsTrue(CaptureCam(Path.Combine(outDir, "face_pre_sad.png"), 960, 540), "Failed to capture face_pre_sad.png");
+            Debug.Log($"[FaceCloseupVerify] pre_sad: {preSadSubject.name} mood={FaceOf(preSadSubject).CurrentMood} smile={FaceOf(preSadSubject).Smile:0.00} brow={FaceOf(preSadSubject).Brow:0.00} mouth={FaceOf(preSadSubject).MouthOpen:0.00}");
+            Assert.Less(FaceOf(preSadSubject).Smile, -0.5f, "pre_sad smile rose before capture");
+
+            // Wait for Live, speed up slightly, then wait for Result at 1x speed
+            yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Live, ReadySeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar never went Live"));
+            GameSettings.SimSpeed = 2f;
+            yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Result, 110f, ok => Assert.IsTrue(ok, "Event_TugOfWar never reached Result"));
+            GameSettings.SimSpeed = 1f;
+
+            // 3. Post-race Winner Celebrate/Happy close-up
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Result &&
+                      dir.Current == BroadcastDirector.Shot.Winner &&
+                      dir.Subject != null &&
+                      FaceOf(dir.Subject) is { CurrentMood: FaceMood.Celebrate, Smile: > 0.7f },
+                15f, ok => Assert.IsTrue(ok, "Did not reach Post-Race Winner Celebrate shot"));
+            var postWinnerSubject = dir.Subject;
+            waitEnd = Time.time + 0.45f;
+            while (Time.time < waitEnd && dir.Subject == postWinnerSubject) yield return null;
+            AssertCloseupFraming("post_happy", postWinnerSubject);
+            Assert.IsTrue(CaptureCam(Path.Combine(outDir, "face_post_happy.png"), 960, 540), "Failed to capture face_post_happy.png");
+            Debug.Log($"[FaceCloseupVerify] post_happy: {postWinnerSubject.name} mood={FaceOf(postWinnerSubject).CurrentMood} smile={FaceOf(postWinnerSubject).Smile:0.00} brow={FaceOf(postWinnerSubject).Brow:0.00} mouth={FaceOf(postWinnerSubject).MouthOpen:0.00}");
+            Assert.Greater(FaceOf(postWinnerSubject).Smile, 0.7f, "post_happy smile dropped before capture");
+
+            // 4. Post-race Loser Sad close-up (distinct athlete)
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Result &&
+                      dir.Current == BroadcastDirector.Shot.Loser &&
+                      dir.Subject != null &&
+                      dir.Subject != postWinnerSubject &&
+                      FaceOf(dir.Subject) is { CurrentMood: FaceMood.Sad, Smile: < -0.5f },
+                15f, ok => Assert.IsTrue(ok, "Did not reach Post-Race Loser Sad shot"));
+            var postLoserSubject = dir.Subject;
+            waitEnd = Time.time + 0.45f;
+            while (Time.time < waitEnd && dir.Subject == postLoserSubject) yield return null;
+            AssertCloseupFraming("post_sad", postLoserSubject);
+            Assert.IsTrue(CaptureCam(Path.Combine(outDir, "face_post_sad.png"), 960, 540), "Failed to capture face_post_sad.png");
+            Debug.Log($"[FaceCloseupVerify] post_sad: {postLoserSubject.name} mood={FaceOf(postLoserSubject).CurrentMood} smile={FaceOf(postLoserSubject).Smile:0.00} brow={FaceOf(postLoserSubject).Brow:0.00} mouth={FaceOf(postLoserSubject).MouthOpen:0.00} errs={_evErrors.Count}");
+            Assert.Less(FaceOf(postLoserSubject).Smile, -0.5f, "post_sad smile rose before capture");
+
+            Assert.AreEqual(0, _evErrors.Count, $"VerifyPreAndPostRaceFaceCloseups errors: {string.Join(" | ", _evErrors.Take(5))}");
+        }
+
         [UnityTest, Timeout(240000)]
         public IEnumerator VerifyPlatformDropAndStairClimbFinishers()
         {
-            var scenes = new[] { ("Event_PlatformDrop", 16), ("Event_StairClimb", 17) };
+            var scenes = new[] { ("Event_StairClimb", 17) };
             foreach (var (sceneName, evNum) in scenes)
             {
                 _evWarnings.Clear();

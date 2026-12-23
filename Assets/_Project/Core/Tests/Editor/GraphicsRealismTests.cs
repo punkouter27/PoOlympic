@@ -67,10 +67,17 @@ namespace PoOlympic.Tests
                 "Assets/_Project/Environments/Shaders/PoRefractiveGlass.shader",
                 "Assets/_Project/Environments/Shaders/PoFluidRipple.shader",
                 "Assets/_Project/Environments/Shaders/PoVolumetricSmoke.shader",
+                "Assets/_Project/Environments/Shaders/PoStadiumSurface.shader",
+                "Assets/_Project/Environments/Shaders/PoLedRibbon.shader",
             })
             {
                 Assert.IsTrue(File.Exists(shader), $"Missing shader: {shader}");
             }
+
+            string vol = File.ReadAllText("Assets/_Project/Data/Settings/StadiumLook_Volume.asset");
+            StringAssert.Contains("SplitToning", vol);
+            StringAssert.Contains("Bloom", vol);
+            StringAssert.Contains("Vignette", vol);
         }
     }
 }

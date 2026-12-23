@@ -93,31 +93,62 @@ namespace PoOlympic
         /// <summary>Current head turn off the bind pose (degrees): the PlayMode gaze test reads it.</summary>
         public float GazeAngle => Quaternion.Angle(Quaternion.identity, _look);
 
+        /// <summary>World-space head bone (null if the rig has no Head bone under Neck).</summary>
+        public Transform HeadTransform { get { EnsureGazeBones(); return _head; } }
+
+        /// <summary>True when the chest is upright above the pelvis (dot(chest-pelvis, up) &gt; 0.6).</summary>
+        public bool IsUpright
+        {
+            get
+            {
+                EnsureGazeBones();
+                if (!_gazeReady) return false;
+                var up = _chest.position - _pelvis.position;
+                return up.sqrMagnitude > 1e-6f && Vector3.Dot(up.normalized, Vector3.up) > 0.6f;
+            }
+        }
+
+        /// <summary>Horizontal world-space facing vector derived from the hip axis (right × up).</summary>
+        public Vector3 FacingForward
+        {
+            get
+            {
+                EnsureGazeBones();
+                if (!_gazeReady) return Vector3.right;
+                var f = Vector3.Cross(_hipR.position - _hipL.position, Vector3.up);
+                f.y = 0f;
+                return f.sqrMagnitude > 1e-4f ? f.normalized : Vector3.right;
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetGaze() => GazeTarget = null;
 
+        void EnsureGazeBones()
+        {
+            if (_gazeTried) return;
+            _gazeTried = true;
+            foreach (var b in bindings)
+            {
+                if (b.bone == null) continue;
+                switch (b.bone.name)
+                {
+                    case "Neck":
+                        foreach (Transform c in b.bone) if (c.name.EndsWith("Head")) { _head = c; break; }
+                        break;
+                    case "Spine2": _chest = b.bone; break;
+                    case "LeftUpLeg": _hipL = b.bone; break;
+                    case "RightUpLeg": _hipR = b.bone; break;
+                    case "Hips": _pelvis = b.bone; break;
+                }
+            }
+            _gazeReady = _head != null && _chest != null && _hipL != null && _hipR != null && _pelvis != null;
+            if (_gazeReady) { _headBind = _head.localRotation; _lastPelvis = _pelvis.position; }
+        }
+
         void Gaze()
         {
-            if (!_gazeTried)
-            {
-                _gazeTried = true;
-                foreach (var b in bindings)
-                {
-                    if (b.bone == null) continue;
-                    switch (b.bone.name)
-                    {
-                        case "Neck":
-                            foreach (Transform c in b.bone) if (c.name.EndsWith("Head")) { _head = c; break; }
-                            break;
-                        case "Spine2": _chest = b.bone; break;
-                        case "LeftUpLeg": _hipL = b.bone; break;
-                        case "RightUpLeg": _hipR = b.bone; break;
-                        case "Hips": _pelvis = b.bone; break;
-                    }
-                }
-                _gazeReady = _head != null && _chest != null && _hipL != null && _hipR != null && _pelvis != null;
-                if (_gazeReady) { _headBind = _head.localRotation; _lastPelvis = _pelvis.position; }
-            }
+            EnsureGazeBones();
             if (!_gazeReady || !Application.isPlaying) return;
             float dt = Time.deltaTime;
             if (dt > 0f) _vel = Vector3.Lerp(_vel, (_pelvis.position - _lastPelvis) / dt, 1f - Mathf.Exp(-4f * dt));

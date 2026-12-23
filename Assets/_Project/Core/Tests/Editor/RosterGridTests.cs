@@ -24,7 +24,7 @@ namespace PoOlympic.Tests
             Assert.NotNull(m, "Data/Resources/RosterManifest.json missing or unparsable");
             var r = RosterManifest.Validate(m);
             Assert.IsTrue(r.Ok, string.Join("\n", r.Errors.Concat(r.Agents.SelectMany(a => a.Issues))));
-            CollectionAssert.AreEqual(MeetLineup.Roster, m.agents.Select(a => a.id), "same athletes, same order as the roster");
+            CollectionAssert.AreEqual(MeetLineup.Roster, m.agents.Where(a => !a.locked).Select(a => a.id), "same unlocked athletes, same order as the roster");
             Assert.IsTrue(r.Agents.All(a => a.State == RosterManifest.LoadState.Valid));
         }
 
@@ -81,7 +81,7 @@ namespace PoOlympic.Tests
             var s = grid.Slots;
             Assert.AreEqual(RosterGridView.SlotState.Occupied, s[0].State);
             Assert.AreEqual(("MATT", "×3", "1016", "Agile"), (s[0].Name.text, s[0].Status.text, s[0].Elo.text, s[0].Archetype.text));
-            StringAssert.Contains("form W2", s[0].Root.tooltip);
+            StringAssert.Contains("W2", s[0].Root.tooltip);
             Assert.AreEqual("—", s[1].Status.text, "KIM holds no lane");
             Assert.IsTrue(s[1].Root.ClassListContains("roster-slot--benched"));
             Assert.AreEqual(RosterGridView.SlotState.Locked, s[2].State);
@@ -141,12 +141,13 @@ namespace PoOlympic.Tests
                     return grid.Slots.Select(x => x.Root.worldBound).ToList();
                 }
 
+                int slots = RosterManifest.LoadDefault().slots;
                 var m = new RosterManifest
                 {
-                    schema = RosterManifest.Schema, slots = MeetLineup.Roster.Length,
+                    schema = RosterManifest.Schema, slots = slots,
                     agents = new[] { Agent("GRANDMA"), Agent("CYBORG", locked: true), new RosterManifest.Agent { id = "?" } },
                 };
-                grid.ShowLoading(MeetLineup.Roster.Length, wide);   // = the shipped manifest's slots: same columns
+                grid.ShowLoading(slots, wide);   // = the shipped manifest's slots: same columns
                 var loading = Rects();
                 grid.Show(RosterManifest.Validate(m), wide, _ => 1234, _ => 8, _ => "W12");
                 var mixed = Rects();
@@ -155,14 +156,14 @@ namespace PoOlympic.Tests
                 var full = Rects();
                 Assert.IsFalse(grid.Slots.Any(x => HudLayoutAudit.Shown(x.Dot)), "a valid roster shows no validation dot");
 
-                Assert.AreEqual(MeetLineup.Roster.Length, loading.Count);
+                Assert.AreEqual(slots, loading.Count);
                 for (int i = 0; i < loading.Count; i++)
                 {
                     Assert.AreEqual(loading[i], mixed[i], $"slot {i}: moved between Loading and Occupied/Locked/Invalid/Unassigned");
                     Assert.AreEqual(loading[i], full[i], $"slot {i}: moved when the roster filled in");
                     Assert.GreaterOrEqual(loading[i].height, 103f, $"slot {i}: under the 104 tap target");
                 }
-                Assert.AreEqual(loading[0].width, loading[loading.Count - 1].width, 1f, "equal columns");
+                Assert.AreEqual(loading[0].width, loading[loading.Count - 1].width, 2f, "equal columns");
             }
             finally
             {

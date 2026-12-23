@@ -121,6 +121,7 @@ ZOMBIE_HEIGHT = 1.135  # SourceArt/Zombie/convert_report.json
 GRANDMA_HEIGHT = 1.600  # SourceArt/Grandma/rig_report.json
 KIM_HEIGHT = 1.550  # SourceArt/Kim/convert_report.json
 TONG_HEIGHT = 1.131  # SourceArt/Tong/convert_report.json
+GRANDPA_HEIGHT = 1.700  # SourceArt/Grandpa/convert_report.json
 
 BODIES = {
     "matt": Body(
@@ -213,6 +214,23 @@ BODIES = {
         vx_max=2.5,
         yaw_per_stride=True,
         joint_defaults={"hip_flex": 10.0, "hip_abd": 6.0, "knee": 18.0, "ankle_dorsi": 8.0, "shoulder_elev": -45.0},
+    ),
+    # GRANDPA (2026-12-22: RIGGED_GRANDPA.blend converted by SourceArt/Grandpa/convert_grandpa.py): 1.70 m elder,
+    # 74 kg, 75 % of the size-scaled torque, full PD servo stiffness (1.0), full self-collision, slightly stooped
+    # soft-kneed stance (pelvis level: hip - knee + ankle = 14 - 20 + 6 = 0), top speed 3.0 m/s.
+    "grandpa": Body(
+        "grandpa",
+        ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Grandpa.glb",
+        22,
+        (1.67, 1.73),
+        74.0,
+        GRANDPA_HEIGHT / MATT_HEIGHT,
+        strength=0.75,
+        stiffness=1.0,
+        self_collision=True,
+        vx_max=3.0,
+        yaw_per_stride=True,
+        joint_defaults={"abdomen_flex": 8.0, "hip_flex": 14.0, "hip_abd": 4.0, "knee": 20.0, "ankle_dorsi": 6.0},
     ),
 }
 

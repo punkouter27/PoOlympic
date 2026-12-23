@@ -33,6 +33,8 @@ public class SpatialTendonEntry {
   public MjSite WrapSideSite;
   [Tooltip("Only one of site/geom/pulley can be specified at each entry.")]
   public float PulleyDivisor;
+  [Tooltip("MuJoCo 4.2.0 Euler-Eytelwein capstan friction coefficient on interior site or wrap geom (0 = frictionless).")]
+  public float Capstan;
 }
 
 public class MjSpatialTendon : MjBaseTendon {
@@ -54,6 +56,7 @@ public class MjSpatialTendon : MjBaseTendon {
       viapoint.WrapGeom = child.GetObjectReferenceAttribute<MjGeom>("geom");
       viapoint.WrapSideSite = child.GetObjectReferenceAttribute<MjSite>("sidesite");
       viapoint.PulleyDivisor = child.GetFloatAttribute("pulley");
+      viapoint.Capstan = child.GetFloatAttribute("capstan", defaultValue: 0.0f);
       ViapointsList.Add(viapoint);
     }
     var rangeValues = mjcf.GetFloatArrayAttribute("range", defaultValue: new float[] { 0, 0 });
@@ -84,6 +87,9 @@ public class MjSpatialTendon : MjBaseTendon {
         }
         elementMjcf = doc.CreateElement("site");
         elementMjcf.SetAttribute("site", spatialTendonEntry.Site.MujocoName);
+        if (spatialTendonEntry.Capstan > 0.0f) {
+          elementMjcf.SetAttribute("capstan", MjEngineTool.MakeLocaleInvariant($"{spatialTendonEntry.Capstan}"));
+        }
       } else if (spatialTendonEntry.WrapGeom) {
         if (spatialTendonEntry.PulleyDivisor != 0) {
           throw new ArgumentException(
@@ -93,6 +99,9 @@ public class MjSpatialTendon : MjBaseTendon {
         elementMjcf.SetAttribute("geom", spatialTendonEntry.WrapGeom.MujocoName);
         if (spatialTendonEntry.WrapSideSite) {
           elementMjcf.SetAttribute("sidesite", spatialTendonEntry.WrapSideSite.MujocoName);
+        }
+        if (spatialTendonEntry.Capstan > 0.0f) {
+          elementMjcf.SetAttribute("capstan", MjEngineTool.MakeLocaleInvariant($"{spatialTendonEntry.Capstan}"));
         }
       } else {
         if (spatialTendonEntry.PulleyDivisor == 0) {
@@ -107,7 +116,9 @@ public class MjSpatialTendon : MjBaseTendon {
     if (RangeLower > RangeUpper) {
       throw new ArgumentException("Lower range value can't be bigger than Higher");
     }
-    mjcf.SetAttribute("range", MjEngineTool.MakeLocaleInvariant($"{RangeLower} {RangeUpper}"));
+    if (Limited || RangeUpper > RangeLower) {
+      mjcf.SetAttribute("range", MjEngineTool.MakeLocaleInvariant($"{RangeLower} {RangeUpper}"));
+    }
     mjcf.SetAttribute("width", MjEngineTool.MakeLocaleInvariant($"{Width}"));
 
     return mjcf;

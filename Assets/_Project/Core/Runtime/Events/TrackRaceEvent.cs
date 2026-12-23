@@ -117,27 +117,24 @@ namespace PoOlympic
         bool _traitsPending = true;
         string _sceneName = "";
 
-        bool IsPlatformDrop => _sceneName.IndexOf("PlatformDrop", StringComparison.OrdinalIgnoreCase) >= 0;
         bool IsStairClimb => _sceneName.IndexOf("StairClimb", StringComparison.OrdinalIgnoreCase) >= 0;
         bool IsRubble => _sceneName.IndexOf("Rubble", StringComparison.OrdinalIgnoreCase) >= 0;
         bool IsHurdles => _sceneName.IndexOf("Hurdle", StringComparison.OrdinalIgnoreCase) >= 0;
         bool IsSandpit => _sceneName.IndexOf("Sandpit", StringComparison.OrdinalIgnoreCase) >= 0;
         bool IsRubbleOrHurdles => IsRubble || IsHurdles;
 
-        public float EffectiveMaxSeconds => (IsPlatformDrop || IsStairClimb) ? HardMaxLiveSeconds : Mathf.Min(maxSeconds, HardMaxLiveSeconds);
+        public float EffectiveMaxSeconds => IsStairClimb ? HardMaxLiveSeconds : Mathf.Min(maxSeconds, HardMaxLiveSeconds);
         public float EffectiveDistance =>
             mode == Mode.AllFours ? Mathf.Min(distance, 15f)
           : mode == Mode.Terminal ? Mathf.Min(distance, 55f)
           : mode == Mode.Hourglass ? Mathf.Min(distance, 26f)
           : IsStairClimb ? Mathf.Min(distance, 8.0f)
-          : IsPlatformDrop ? Mathf.Min(distance, 10f)
           : IsRubble ? Mathf.Min(distance, 18f)
           : IsHurdles ? Mathf.Min(distance, 20f)
           : IsSandpit ? Mathf.Min(distance, 18f)
           : distance;
         float EffectiveCommandSpeed =>
             IsStairClimb ? Mathf.Min(commandSpeed, 1.65f)
-          : IsPlatformDrop ? Mathf.Min(commandSpeed, 2.0f)
           : IsRubbleOrHurdles ? Mathf.Min(commandSpeed, 2.60f)
           : commandSpeed;
 
@@ -394,11 +391,11 @@ namespace PoOlympic
             // the race speed, not from its own last output: the brawl surge (×brawlSurge) otherwise compounds tick after
             // tick up to the 4 m/s cap. That sent the Alpine Ramp field (0.6 m/s event) up a 15° slope at 4 m/s, where every
             // slope brain slid backwards and DNF'd (2026-12-07). Lane keeping's yaw (c.z) is kept.
-            // #1 Enable break-to-inside pack merge on forward flat races (keep Inverted, Ramp, Drop, Stairs, Rubble, and Hurdles aligned)
-            bool useBreak = mode != Mode.Inverted && mode != Mode.Ramp && !IsPlatformDrop && !IsStairClimb && !IsRubbleOrHurdles && (laneBreak || CrowdContact.Aggression > 1.2f);
+            // #1 Enable break-to-inside pack merge on forward flat races (keep Inverted, Ramp, Stairs, Rubble, and Hurdles aligned)
+            bool useBreak = mode != Mode.Inverted && mode != Mode.Ramp && !IsStairClimb && !IsRubbleOrHurdles && (laneBreak || CrowdContact.Aggression > 1.2f);
             if (useBreak)
                 r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
-            else if (aggressivePack && !IsPlatformDrop && !IsStairClimb)
+            else if (aggressivePack && !IsStairClimb)
                 r.runner.steer = (x, y, yaw, c) => BrawlSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
         }
         void Stand(Runner r) { r.runner.command = Vector3.zero; r.runner.laneKeeping = false; r.runner.steer = null; }
@@ -603,12 +600,12 @@ namespace PoOlympic
             double rivalBonus = CrowdContact.RivalryPullBonus(Odds.BodyOf(me.runner), null);
             double lean = Math.Min(0.6, BrawlPull + rivalBonus);
             if (mode == Mode.Inverted) lean = Math.Min(0.24, BrawlPull * 0.40);
-            else if (IsPlatformDrop || IsStairClimb) lean = Math.Min(0.08, BrawlPull * 0.20);
+            else if (IsStairClimb) lean = Math.Min(0.08, BrawlPull * 0.20);
             else if (IsRubbleOrHurdles) lean = Math.Min(0.22, BrawlPull * 0.40);
             var outCmd = BrawlCommand(myY, me.runner.laneOriginY, rivalY, yaw, cmd.x, me.runner.Contract, lean);
             if (mode == Mode.Ramp)
                 outCmd.x = Mathf.Min(outCmd.x, Mathf.Max(commandSpeed * 1.12f, 0.72f));
-            else if (IsPlatformDrop || IsStairClimb)
+            else if (IsStairClimb)
                 outCmd.x = Mathf.Min(outCmd.x, EffectiveCommandSpeed * 1.04f);
             return outCmd;
         }

@@ -75,6 +75,7 @@ public struct MjcfOptionFlag {
   public EnableDisableFlag Energy;
   public EnableDisableFlag FwdInv;
   public EnableDisableFlag MultiCCD;
+  public EnableDisableFlag PrimalNoSlip;
   public static MjcfOptionFlag Default = new MjcfOptionFlag() {
     Constraint = EnableDisableFlag.enable,
     Equality = EnableDisableFlag.enable,
@@ -92,7 +93,8 @@ public struct MjcfOptionFlag {
     Override = EnableDisableFlag.disable,
     Energy = EnableDisableFlag.disable,
     FwdInv = EnableDisableFlag.disable,
-    MultiCCD = EnableDisableFlag.disable
+    MultiCCD = EnableDisableFlag.enable,
+    PrimalNoSlip = EnableDisableFlag.disable
   };
 
   public void FromMjcf(XmlElement mjcf) {
@@ -116,6 +118,7 @@ public struct MjcfOptionFlag {
     Energy = mjcf.GetEnumAttribute<EnableDisableFlag>("energy", localDefault.Energy);
     FwdInv = mjcf.GetEnumAttribute<EnableDisableFlag>("fwdinv", localDefault.FwdInv);
     MultiCCD = mjcf.GetEnumAttribute<EnableDisableFlag>("multiccd", localDefault.MultiCCD);
+    PrimalNoSlip = mjcf.GetEnumAttribute<EnableDisableFlag>("primalnoslip", localDefault.PrimalNoSlip);
   }
 
   public void ToMjcf(XmlElement mjcf) {
@@ -136,6 +139,7 @@ public struct MjcfOptionFlag {
     mjcf.SetAttribute("energy", Energy.ToString());
     mjcf.SetAttribute("fwdinv", FwdInv.ToString());
     mjcf.SetAttribute("multiccd", MultiCCD.ToString());
+    mjcf.SetAttribute("primalnoslip", PrimalNoSlip.ToString());
   }
 }
 
@@ -329,7 +333,7 @@ public class MjGlobalSettings : MonoBehaviour {
   public static MjGlobalSettings Instance {
     get {
      if (_instance == null) {
-        var instances = FindObjectsByType<MjGlobalSettings>();
+        var instances = FindObjectsByType<MjGlobalSettings>(FindObjectsSortMode.None);
         if (instances.Length > 1) {
           throw new InvalidOperationException(
               "Only one MjGlobalSettings instance is allowed - please resolve manually.");

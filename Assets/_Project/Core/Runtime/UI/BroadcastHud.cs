@@ -64,6 +64,7 @@ namespace PoOlympic
         LanePriorityInput[] _priorityBuf = Array.Empty<LanePriorityInput>();
         float _storyNext;
         BoardPhase _storyPhase;
+        BroadcastDirector.Shot _storyShot;
         PolicyRunner _storyFor;
         BroadcastDirector _director;
         float _lastCall = -99f;
@@ -719,13 +720,32 @@ namespace PoOlympic
         {
             if (_story == null) return;
             _ = Director;
-            if (Time.unscaledTime >= _storyNext || b.BoardState != _storyPhase)
+            bool shotChanged = _director != null && (_director.Subject != _storyFor || _director.Current != _storyShot);
+            if (Time.unscaledTime >= _storyNext || b.BoardState != _storyPhase || shotChanged)
             {
                 _storyNext = Time.unscaledTime + 1f;
                 _storyPhase = b.BoardState;
+                _storyShot = _director != null ? _director.Current : BroadcastDirector.Shot.Establishing;
                 PolicyRunner who;
                 string tag;
-                if (b.BoardState == BoardPhase.Result) { who = rows.FirstOrDefault(r => r.place == 1).runner; tag = b.TryWinningMark(out _, out _, out _) ? "WINNER" : "1ST"; }
+                if (_director != null && _director.Current == BroadcastDirector.Shot.PreRaceFace && _director.Subject != null)
+                {
+                    who = _director.Subject;
+                    var fc = who.GetComponent<FaceExpressionController>() ?? who.GetComponentInChildren<FaceExpressionController>(true);
+                    bool happy = fc != null && (fc.CurrentMood == FaceMood.Happy || fc.CurrentMood == FaceMood.Celebrate);
+                    tag = happy ? "HYPED · HAPPY" : "NERVOUS · SAD";
+                }
+                else if (_director != null && _director.Current == BroadcastDirector.Shot.Loser && _director.Subject != null)
+                {
+                    who = _director.Subject;
+                    tag = "DEFEATED · SAD";
+                }
+                else if (_director != null && _director.Current == BroadcastDirector.Shot.Winner && _director.Subject != null)
+                {
+                    who = _director.Subject;
+                    tag = "WINNER · HAPPY";
+                }
+                else if (b.BoardState == BoardPhase.Result) { who = rows.FirstOrDefault(r => r.place == 1).runner; tag = b.TryWinningMark(out _, out _, out _) ? "WINNER" : "1ST"; }
                 else
                 {
                     who = _director != null && _director.Subject != null ? _director.Subject

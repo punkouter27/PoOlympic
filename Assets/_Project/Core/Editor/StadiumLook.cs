@@ -147,9 +147,9 @@ namespace PoOlympic.Editor
         // ---------------------------------------------------------------- outdoor daylight (open-air bowl)
         /// <summary>Sun of the open-air look: 45 deg up, rays travelling away from the broadcast camera (it looks down +z),
         /// so the athletes' camera-facing sides are lit and their shadows fall behind them, as long as they are tall.</summary>
-        public static readonly Vector3 SunEuler = new(45f, 35f, 0f);
-        public const float SunIntensity = 2.2f;
-        public static readonly Color SunColor = new(1f, 0.95f, 0.88f);
+        public static readonly Vector3 SunEuler = new(24f, 48f, 0f);
+        public const float SunIntensity = 2.65f;
+        public static readonly Color SunColor = new(1f, 0.84f, 0.62f);
 
         /// <summary>The closed-roof parts of the stadium glTF (SourceArt/Stadium/build_indoor.py) hidden by the daylight
         /// look: roof, ceiling, trusses, rigging, columns, the spot fixtures and their beam cones, the floodlight ring and
@@ -370,23 +370,38 @@ namespace PoOlympic.Editor
             return p;
         }
 
+        [MenuItem("PoOlympic/Stadium/Retune Volume Profile Only")]
+        public static string RetuneVolumeCli()
+        {
+            var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
+            if (p == null) { EnsureProfile(); return "created " + ProfilePath; }
+            foreach (var c in p.components.ToArray()) { p.Remove(c.GetType()); UnityEngine.Object.DestroyImmediate(c, true); }
+            FillProfile(p);
+            Debug.Log("[StadiumLook] retuned volume profile in place: " + ProfilePath);
+            return "retuned " + ProfilePath;
+        }
+
         static void FillProfile(VolumeProfile p)
         {
             var tm = Add<Tonemapping>(p);
-            tm.mode.value = TonemappingMode.Neutral;   // ACES crushed the dark track red to near black
+            tm.mode.value = TonemappingMode.Neutral;   // keeps vibrant track red without crushing shadows
             var bloom = Add<Bloom>(p);
-            bloom.threshold.value = 1.05f;
-            bloom.intensity.value = 0.24f;
-            bloom.scatter.value = 0.62f;
+            bloom.threshold.value = 0.88f;
+            bloom.intensity.value = 0.34f;
+            bloom.scatter.value = 0.68f;
             bloom.highQualityFiltering.value = true;
             bloom.clamp.value = 8f;                     // no single hot pixel can flood the frame
             var ca = Add<ColorAdjustments>(p);
-            ca.postExposure.value = 0f;                 // was +0.35 EV under the indoor rig: daylight needs no lift
-            ca.contrast.value = 12f;
-            ca.saturation.value = 8f;
+            ca.postExposure.value = 0.06f;
+            ca.contrast.value = 18f;
+            ca.saturation.value = 15f;
+            var st = Add<SplitToning>(p);
+            st.shadows.value = new Color(0.28f, 0.39f, 0.58f);
+            st.highlights.value = new Color(1.0f, 0.87f, 0.64f);
+            st.balance.value = 14f;
             var vig = Add<Vignette>(p);
-            vig.intensity.value = 0.18f;
-            vig.smoothness.value = 0.4f;
+            vig.intensity.value = 0.24f;
+            vig.smoothness.value = 0.48f;
 
             EditorUtility.SetDirty(p);
             AssetDatabase.SaveAssets();

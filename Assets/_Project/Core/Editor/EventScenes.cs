@@ -82,6 +82,11 @@ namespace PoOlympic.Editor
         public const string TongAsset = "Assets/_Project/Agents/Characters/Tong.glb";
         public const string DefaultTongRung0Brain = "tong_rung0.onnx";
         public const string DefaultTongRung2Brain = "tong_rung2.onnx";
+        // GRANDPA (2026-12-22): RIGGED_GRANDPA.blend converted by SourceArt/Grandpa/convert_grandpa.py (1.70 m elder,
+        // 74 kg, prefix "P" to avoid colliding with GRANDMA's "G"). Locked in RosterManifest until ONNX brains train.
+        public const string GrandpaAsset = "Assets/_Project/Agents/Characters/Grandpa.glb";
+        public const string DefaultGrandpaRung0Brain = "grandpa_rung0.onnx";
+        public const string DefaultGrandpaRung2Brain = "grandpa_rung2.onnx";
 
         /// <summary>Per-body assets: contract (Models/contract[_body].json), visual (glTF) and lane label letter.</summary>
         public static (string contract, string visual, string letter) BodyAssets(string body) => body switch
@@ -91,6 +96,7 @@ namespace PoOlympic.Editor
             "grandma" => ("Assets/_Project/RL_Models/contract_grandma.json", GrandmaAsset, "G"),
             "kim" => ("Assets/_Project/RL_Models/contract_kim.json", KimAsset, "K"),
             "tong" => ("Assets/_Project/RL_Models/contract_tong.json", TongAsset, "T"),
+            "grandpa" => ("Assets/_Project/RL_Models/contract_grandpa.json", GrandpaAsset, "P"),
             _ => throw new ArgumentException($"unknown athlete body '{body}'"),
         };
 
@@ -249,7 +255,7 @@ namespace PoOlympic.Editor
         /// none yet.</summary>
         static string HurdleOr(string body, string fallback) => RampOr($"hurdle_{body}.onnx", fallback);
 
-        /// <summary>Events 15 (Rubble), 16 (Platform Drop), 17 (Stair Climb), 21 (Sandpit): each body's contract v7
+        /// <summary>Events 15 (Rubble), 17 (Stair Climb), 21 (Sandpit): each body's contract v7
         /// terrain-scan brain (tasks PoOlympic-&lt;Body&gt;-Terrain, 27 extra inputs for a 9x3 heading-frame height grid)
         /// when deployed, else its fallback brain (Rung 2 or Flight).</summary>
         static string TerrainOr(string body, string fallback) => RampOr($"terrain_{body}.onnx", fallback);
@@ -436,6 +442,91 @@ namespace PoOlympic.Editor
             }
             HandTunedSave.SaveBuilt(meet.Scene, SumoScene);
             return $"{SumoScene}: {ev.wrestlers.Count} athletes, dohyo r={ev.startRadius}->{ev.minRadius} m, brain {brainFile}";
+        }
+
+        public const string TugScene = "Assets/_Project/Scenes/Event_TugOfWar.unity";
+        public const string TugSource = "Training/assets/scene_tug8_roster.xml";
+        public const string TugLayout = "Training/assets/tug8_roster_layout.json";
+
+        /// <summary>Event 16: 4v4 Tug-of-War with random team assignment and MuJoCo 4.2.0 capstan-wrapped ropes.</summary>
+        [MenuItem("PoOlympic/Events/Build Event 16 — 4v4 Tug-of-War")]
+        public static string BuildTugOfWar() => BuildTugOfWar(DefaultRung2Brain);
+
+        public static string BuildTugOfWar(string brainFile)
+        {
+            var meet = BuildMeetScene(TugSource, TugLayout, 22, AthleteLane, 0f, brainFile);
+            var lanes = meet.Scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<LaneLineup>(true)).FirstOrDefault();
+            if (lanes != null)
+            {
+                lanes.shuffleLanesOnAwake = true;
+                EditorUtility.SetDirty(lanes);
+            }
+
+            var ev = new GameObject("TugOfWarEvent").AddComponent<TugOfWarEvent>();
+            foreach (var (k, r) in meet.Lanes)
+            {
+                int team = k < 4 ? 0 : 1;
+                float bias = (k % 2 == 0) ? 0.55f : -0.55f;
+                ev.pullers.Add(new TugOfWarEvent.Puller
+                {
+                    runner = r,
+                    name = LaneLabel($"L{k + 1}", r),
+                    team = team,
+                    laneYBias = bias,
+                });
+            }
+            meet.Pool.runner = ev.pullers[0].runner;
+
+            ColorMjGeoms(name => name == "tug_zone_blue", StageMaterial("TugZoneBlue", new Color(0.12f, 0.48f, 0.90f), 0.45f));
+            ColorMjGeoms(name => name == "tug_zone_red", StageMaterial("TugZoneRed", new Color(0.90f, 0.22f, 0.16f), 0.45f));
+            ColorMjGeoms(name => name == "tug_line_blue", StageMaterial("TugLineBlue", new Color(0.45f, 0.80f, 1.00f), 0.55f));
+            ColorMjGeoms(name => name == "tug_line_red", StageMaterial("TugLineRed", new Color(1.00f, 0.52f, 0.45f), 0.55f));
+            ColorMjGeoms(name => name == "tug_center_line", StageMaterial("TugCenterLine", new Color(0.98f, 0.90f, 0.22f), 0.55f));
+            ColorMjGeoms(name => name is "tug_drum" or "tug_capstan_w" or "tug_capstan_e", StageMaterial("TugCapstan", new Color(0.32f, 0.35f, 0.40f), 0.65f));
+            ColorMjGeoms(name => name is "tug_post_n" or "tug_post_s" or "tug_flag_pole", StageMaterial("TugPost", new Color(0.22f, 0.24f, 0.28f), 0.55f));
+            ColorMjGeoms(name => name == "tug_flag_ribbon", StageMaterial("TugFlagRibbon", new Color(1.00f, 0.84f, 0.12f), 0.30f));
+
+            var bc = meet.Camera.GetComponent<BroadcastCamera>();
+            bc.target = meet.FocusPelvis;
+            bc.focusOffset = new Vector3(0.0f, 0.0f, 0.0f);
+            bc.offset = new Vector3(0.0f, 6.2f, -13.5f);
+            AddBroadcast(ev, "4v4 TUG-OF-WAR", "Event 16", 16, BrainsLabel(brainFile), meet.Camera, BroadcastDirector.Kind.Arena, Vector3.right);
+            if (meet.Camera.TryGetComponent<BroadcastDirector>(out var sDir))
+            {
+                sDir.preferOverhead = true;
+                sDir.orbitSpeed = 0.04f;
+                EditorUtility.SetDirty(sDir);
+            }
+            HandTunedSave.SaveBuilt(meet.Scene, TugScene);
+            return $"{TugScene}: {ev.pullers.Count} athletes (random 4v4), capstan tendons + PrimalNoSlip, brain {brainFile}";
+        }
+
+        [MenuItem("PoOlympic/Events/Enable MuJoCo 4.2 PrimalNoSlip (All 16 Scenes)")]
+        public static void EnablePrimalNoSlipOnAllScenesCli()
+        {
+            if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
+            int updated = 0;
+            foreach (var scenePath in EventScenePaths.Values.Distinct())
+            {
+                if (!File.Exists(scenePath)) continue;
+                var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+                int hit = 0;
+                foreach (var root in scene.GetRootGameObjects())
+                    foreach (var gs in root.GetComponentsInChildren<MjGlobalSettings>(true))
+                    {
+                        gs.GlobalOptions.Flag.PrimalNoSlip = EnableDisableFlag.enable;
+                        EditorUtility.SetDirty(gs);
+                        hit++;
+                    }
+                if (hit > 0)
+                {
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    EditorSceneManager.SaveScene(scene);
+                    updated++;
+                }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[EnablePrimalNoSlip] Enabled PrimalNoSlip on {updated} event scene(s).");
         }
 
         public const string SeesawScene = "Assets/_Project/Scenes/Event_SeesawBridge.unity";
@@ -662,9 +753,6 @@ namespace PoOlympic.Editor
         public const string RubbleScene = "Assets/_Project/Scenes/Event_CrossCountryRubble.unity";
         public const string RubbleSource = "Training/assets/scene_rubble8_roster.xml";
         public const string RubbleLayout = "Training/assets/rubble8_roster_layout.json";
-        public const string DropScene = "Assets/_Project/Scenes/Event_PlatformDrop.unity";
-        public const string DropSource = "Training/assets/scene_drop8_roster.xml";
-        public const string DropLayout = "Training/assets/drop8_roster_layout.json";
         public const string StairsScene = "Assets/_Project/Scenes/Event_StairClimb.unity";
         public const string StairsSource = "Training/assets/scene_stairs8_roster.xml";
         public const string StairsLayout = "Training/assets/stairs8_roster_layout.json";
@@ -688,7 +776,7 @@ namespace PoOlympic.Editor
             { 13, SteepleScene },
             { 14, RampScene },
             { 15, RubbleScene },
-            { 16, DropScene },
+            { 16, TugScene },
             { 17, StairsScene },
             { 19, "Assets/_Project/Scenes/Event_TerminalVelocity.unity" },
             { 20, HurdlesScene },
@@ -710,7 +798,7 @@ namespace PoOlympic.Editor
             sb.AppendLine(BuildTrackRace(13, TrackRaceEvent.Mode.Steeplechase, "STEEPLECHASE JOG", SteepleScene, DefaultRung2Brain));
             sb.AppendLine(BuildAlpineRamp());
             sb.AppendLine(BuildTrackRace(15, TrackRaceEvent.Mode.Dash, "CROSS-COUNTRY RUBBLE", RubbleScene, DefaultRung2Brain, RubbleSource, RubbleLayout, 26f));
-            sb.AppendLine(BuildTrackRace(16, TrackRaceEvent.Mode.Dash, "THE PLATFORM DROP", DropScene, DefaultRung2Brain, DropSource, DropLayout, 17f));
+            sb.AppendLine(BuildTugOfWar());
             sb.AppendLine(BuildTrackRace(17, TrackRaceEvent.Mode.Dash, "STADIUM STAIR CLIMB", StairsScene, DefaultRung2Brain, StairsSource, StairsLayout, 19f));
             sb.AppendLine(BuildTrackRace(19, TrackRaceEvent.Mode.Terminal, "TERMINAL VELOCITY", "Assets/_Project/Scenes/Event_TerminalVelocity.unity", DefaultRung2Brain));
             sb.AppendLine(BuildTrackRace(20, TrackRaceEvent.Mode.Dash, "LOW HURDLE DASH", HurdlesScene, DefaultRung2Brain, HurdlesSource, HurdlesLayout, 30f));
@@ -721,15 +809,70 @@ namespace PoOlympic.Editor
             Debug.Log("[BuildPlayableEight]\n" + sb);
         }
 
-        public static void RebuildDropAndStairsCli()
+        public static void FixTugLightmapCli()
+        {
+            if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
+            var scene = EditorSceneManager.OpenScene(TugScene, OpenSceneMode.Single);
+            var ls = AssetDatabase.LoadAssetAtPath<LightingSettings>("Assets/_Project/Environments/Art/Stadium/StadiumLighting.lighting")
+                  ?? Lightmapping.lightingSettings;
+            string dir = "Assets/_Project/Scenes/Event_TugOfWar";
+            Lightmapping.Clear();
+            Lightmapping.ClearLightingDataAsset();
+            if (AssetDatabase.IsValidFolder(dir))
+                AssetDatabase.DeleteAsset(dir);
+            AssetDatabase.Refresh();
+
+            // Clear GI flags & ensure clean Stadium URP lighting (realtime directional sun + skybox + ambient SH).
+            // Verify: if ProgressiveCPU bake produces a valid >1MB lightmap use it; otherwise keep crisp realtime lighting.
+            var origMapper = ls != null ? ls.lightmapper : LightingSettings.Lightmapper.ProgressiveGPU;
+            if (ls != null)
+            {
+                ls.lightmapper = LightingSettings.Lightmapper.ProgressiveCPU;
+                ls.bakedGI = true;
+                Lightmapping.lightingSettings = ls;
+            }
+            bool bakedOk = Lightmapping.Bake();
+            if (ls != null)
+            {
+                ls.lightmapper = origMapper;
+                EditorUtility.SetDirty(ls);
+            }
+            var exr = Path.Combine(dir, "Lightmap-0_comp_light.exr");
+            long exrBytes = File.Exists(exr) ? new FileInfo(exr).Length : 0;
+            if (!bakedOk || exrBytes < 1_000_000)
+            {
+                Debug.LogWarning($"[FixTugLightmapCli] CPU lightmap bake invalid (ok={bakedOk}, bytes={exrBytes}); clearing baked GI so TugOfWar uses clean realtime lighting.");
+                Lightmapping.Clear();
+                Lightmapping.ClearLightingDataAsset();
+                if (AssetDatabase.IsValidFolder(dir)) AssetDatabase.DeleteAsset(dir);
+                if (ls != null)
+                {
+                    var rtLs = new LightingSettings { name = "TugRealtimeLighting", bakedGI = false, realtimeGI = false };
+                    Lightmapping.lightingSettings = rtLs;
+                }
+            }
+            else
+            {
+                Debug.Log($"[FixTugLightmapCli] Clean CPU lightmap baked: {exrBytes:N0} bytes");
+            }
+            StadiumLook.AthleteFill(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void RebuildEvent16TugOfWarCli()
         {
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine(BuildTrackRace(16, TrackRaceEvent.Mode.Dash, "THE PLATFORM DROP", DropScene, DefaultRung2Brain, DropSource, DropLayout, 17f));
-            sb.AppendLine(BuildTrackRace(17, TrackRaceEvent.Mode.Dash, "STADIUM STAIR CLIMB", StairsScene, DefaultRung2Brain, StairsSource, StairsLayout, 19f));
+            sb.AppendLine(BuildTugOfWar());
+            sb.AppendLine(BuildMainMenu());
             AssetDatabase.SaveAssets();
             BakeMissingLightmaps();
-            StadiumLook.AthleteFillAllScenes();
-            Debug.Log("[RebuildDropAndStairsCli]\n" + sb);
+            var scene = EditorSceneManager.OpenScene(TugScene, OpenSceneMode.Single);
+            StadiumLook.AthleteFill(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[RebuildEvent16TugOfWarCli]\n" + sb);
         }
 
         public static void RebuildEvent5HourglassCli()
@@ -839,7 +982,6 @@ namespace PoOlympic.Editor
             {
                 { HurdlesScene, "hurdle_tong.onnx" },
                 { RubbleScene, "terrain_tong.onnx" },
-                { DropScene, "terrain_tong.onnx" },
                 { StairsScene, "terrain_tong.onnx" },
                 { SandpitScene, "terrain_tong.onnx" },
             };
@@ -873,26 +1015,6 @@ namespace PoOlympic.Editor
             }
             AssetDatabase.SaveAssets();
             Debug.Log("[ReassignTongBrains]\n" + sb);
-        }
-
-        [MenuItem("PoOlympic/Events/Fix PlatformDrop LaneOriginZ")]
-        public static void FixPlatformDropOriginZCli()
-        {
-            if (EditorApplication.isPlaying) throw new InvalidOperationException("exit Play mode first");
-            var scene = EditorSceneManager.OpenScene(DropScene, OpenSceneMode.Single);
-            int updated = 0;
-            foreach (var root in scene.GetRootGameObjects())
-                foreach (var r in root.GetComponentsInChildren<PolicyRunner>(true))
-                {
-                    r.laneOriginZ = 0.20;
-                    EditorUtility.SetDirty(r);
-                    updated++;
-                }
-            if (updated == 0) throw new InvalidOperationException("Event_PlatformDrop: found 0 PolicyRunners");
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            AssetDatabase.SaveAssets();
-            Debug.Log($"[FixPlatformDropOriginZ] Updated {updated} runner(s) in {Path.GetFileName(DropScene)} to laneOriginZ=0.20");
         }
 
         [MenuItem("PoOlympic/Events/Bake Missing Lightmaps (unbaked EventScenes)")]

@@ -62,6 +62,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(EventScenes.CatalogEventCount, events.Length);
             CollectionAssert.AreEqual(retained, events.Select(e => e.number).ToArray());
             Assert.AreEqual("The Seesaw Bridge", events.Single(e => e.number == 10).name);
+            Assert.AreEqual("4v4 Tug-of-War", events.Single(e => e.number == 16).name);
 
             var playable = new[] { 1, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 27 };
             CollectionAssert.AreEqual(playable, EventScenes.EventScenePaths.Keys.OrderBy(n => n).ToArray());

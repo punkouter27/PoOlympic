@@ -146,7 +146,6 @@ namespace PoOlympic
                 j.Key("friction").Arr(m->geom_friction + 3 * g, 3);
                 j.Key("solref").Arr(m->geom_solref + MujocoLib.mjNREF * g, MujocoLib.mjNREF);
                 j.Key("solimp").Arr(m->geom_solimp + MujocoLib.mjNIMP * g, MujocoLib.mjNIMP);
-                j.Key("solmix").Num(m->geom_solmix[g]);
                 j.Key("margin").Num(m->geom_margin[g]);
                 j.Key("gap").Num(m->geom_gap[g]);
                 j.Key("priority").Int(m->geom_priority[g]);

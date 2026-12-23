@@ -241,6 +241,17 @@ if bodies.current().name == "matt":
         runner_cls=SymmetricRunner,
     )
 
+    from .sumo_env import matt_sumo_env_cfg
+
+    register_mjlab_task(
+        task_id="PoOlympic-Matt-Sumo",
+        env_cfg=matt_sumo_env_cfg(),
+        play_env_cfg=matt_sumo_env_cfg(play=True),
+        rl_cfg=matt_ppo_cfg("matt_sumo", max_iterations=1200),
+        runner_cls=SymmetricRunner,
+    )
+    _register_fast("PoOlympic-Matt-Sumo", matt_sumo_env_cfg, "matt_sumo", 600, SymmetricRunner)
+
     register_mjlab_task(
         task_id="PoOlympic-Matt-Rung2-Flight",
         env_cfg=matt_rung2_flight_env_cfg(),
@@ -1640,6 +1651,47 @@ if bodies.current().name == "tong":
         _rl = matt_ppo_cfg(_exp, max_iterations=_its)
         if _ent is not None:
             _rl.algorithm.entropy_coef = _ent  # GRANDMA's Rung 2 finding (g2_v2b): 0.005 out-pulls the task
+        register_mjlab_task(task_id=_tid, env_cfg=_fn(), play_env_cfg=_fn(play=True), rl_cfg=_rl, runner_cls=_runner)
+
+
+if bodies.current().name == "grandpa":
+    # GRANDPA (2026-12-22, elder): steady-elder chain (tasks/grandpa_env.py) — Rung 0/1/2, Flight, Crawl, Getup, Slope15, Sumo
+    from .crawl_env import grandma_crawl2_env_cfg, grandma_crawl3_env_cfg
+    from .getup_env import body_getup_ladder_env_cfg, body_getup_prone_env_cfg
+    from .grandpa_env import (
+        grandpa_rung0_anchor_env_cfg,
+        grandpa_rung0_env_cfg,
+        grandpa_rung1_env_cfg,
+        grandpa_rung2_bands2_env_cfg,
+        grandpa_rung2_bands_env_cfg,
+        grandpa_rung2_base_env_cfg,
+        grandpa_rung2_flight_env_cfg,
+        grandpa_rung2_turn2_env_cfg,
+        grandpa_slope15_env_cfg,
+        grandpa_sumo_env_cfg,
+    )
+    from .matt_env import matt_ppo_cfg
+    from .symmetry import SymmetricRunner
+
+    for _tid, _fn, _exp, _its, _runner, _ent in (
+        ("PoOlympic-Grandpa-Rung0-Stand", grandpa_rung0_env_cfg, "grandpa_rung0", 1500, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Grandpa-Rung0-Anchor", grandpa_rung0_anchor_env_cfg, "grandpa_rung0", 600, MjlabOnPolicyRunner, 0.001),
+        ("PoOlympic-Grandpa-Rung1-Run", grandpa_rung1_env_cfg, "grandpa_rung1", 2500, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Grandpa-Rung2-Omni-Base", grandpa_rung2_base_env_cfg, "grandpa_rung2", 1800, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Grandpa-Rung2-Omni-Bands", grandpa_rung2_bands_env_cfg, "grandpa_rung2", 1200, SymmetricRunner, 0.001),
+        ("PoOlympic-Grandpa-Rung2-Omni-Bands2", grandpa_rung2_bands2_env_cfg, "grandpa_rung2", 1000, SymmetricRunner, 0.001),
+        ("PoOlympic-Grandpa-Rung2-Omni-Turn2", grandpa_rung2_turn2_env_cfg, "grandpa_rung2", 800, SymmetricRunner, 0.001),
+        ("PoOlympic-Grandpa-Rung2-Flight", grandpa_rung2_flight_env_cfg, "grandpa_rung2", 600, SymmetricRunner, 0.001),
+        ("PoOlympic-Grandpa-Crawl2", grandma_crawl2_env_cfg, "grandpa_crawl", 1200, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Grandpa-Crawl3", grandma_crawl3_env_cfg, "grandpa_crawl", 1000, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Grandpa-Getup", body_getup_ladder_env_cfg, "grandpa_getup", 1800, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Grandpa-Getup-Prone", body_getup_prone_env_cfg, "grandpa_getup", 600, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Grandpa-Rung4-Slope15", grandpa_slope15_env_cfg, "grandpa_slope", 800, SymmetricRunner, 0.001),
+        ("PoOlympic-Grandpa-Sumo", grandpa_sumo_env_cfg, "grandpa_sumo", 600, SymmetricRunner, 0.001),
+    ):
+        _rl = matt_ppo_cfg(_exp, max_iterations=_its)
+        if _ent is not None:
+            _rl.algorithm.entropy_coef = _ent
         register_mjlab_task(task_id=_tid, env_cfg=_fn(), play_env_cfg=_fn(play=True), rl_cfg=_rl, runner_cls=_runner)
 
 

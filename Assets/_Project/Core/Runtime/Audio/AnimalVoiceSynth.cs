@@ -17,7 +17,7 @@ namespace PoOlympic
     /// </summary>
     public static class AnimalVoiceSynth
     {
-        public enum Species { LionStag, RavenHyena, SongbirdOwl, CheetahFalcon, OtterPup }
+        public enum Species { LionStag, RavenHyena, SongbirdOwl, CheetahFalcon, OtterPup, BearWalrus }
         public enum CallKind { EffortGrunt, DangerAlarm, ImpactYelp, LeadTaunt, VictoryCall, SadWhimper }
 
         public readonly struct SimAudioState
@@ -53,7 +53,8 @@ namespace PoOlympic
                 "GRANDMA" => Species.SongbirdOwl,
                 "KIM" => Species.CheetahFalcon,
                 "TONG" => Species.OtterPup,
-                _ => (Species)(Math.Abs(id.GetHashCode()) % 5),
+                "GRANDPA" => Species.BearWalrus,
+                _ => (Species)(Math.Abs(id.GetHashCode()) % 6),
             };
         }
 
@@ -107,6 +108,15 @@ namespace PoOlympic
                     subHarm = 0.08f;
                     breath = 0.20f + 0.22f * state.Fatigue;
                     form1Hz = 960f; form2Hz = 2420f; q1 = 6.2f; q2 = 7.8f;
+                    break;
+                case Species.BearWalrus:
+                    f0Base = call == CallKind.VictoryCall ? 96f : call == CallKind.SadWhimper ? 68f : 76f;
+                    f0End = call == CallKind.ImpactYelp ? 54f : call == CallKind.SadWhimper ? 52f : 66f;
+                    fmRateHz = 11f + 7f * state.Danger; // deep gravelly elder rumble
+                    fmDepth = 0.09f + 0.06f * state.Intensity;
+                    subHarm = 0.62f + 0.24f * state.Intensity;
+                    breath = 0.36f + 0.30f * state.Fatigue;
+                    form1Hz = 360f; form2Hz = 920f; q1 = 5.0f; q2 = 6.5f;
                     break;
                 default: // CheetahFalcon
                     f0Base = call == CallKind.VictoryCall ? 1850f : 1480f;

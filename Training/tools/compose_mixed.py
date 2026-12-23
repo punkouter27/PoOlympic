@@ -32,6 +32,7 @@ import build_mjcf as B  # noqa: E402  (MATT profile: only the scene helpers / co
 ASSETS = ROOT / "assets"
 ROSTER = ["matt", "zombie", "grandma", "kim", "tong"]  # = Unity MeetLineup.Roster (lower case)
 # TONG unlocked Event 8 (2026-12-16, crawl_tong.onnx: tcrawl_sq2_v1 it 1199, 10/10 32.1-32.4 s, 100 % all fours)
+PREFIX_LETTER = {"matt": "L", "zombie": "Z", "grandma": "G", "kim": "K", "tong": "T", "grandpa": "P"}
 
 
 def _shaker_floor16() -> dict:
@@ -293,6 +294,52 @@ def _sumo_props() -> list[dict]:
     ]
 
 
+def _tug_origins() -> list[tuple[float, float, float, float]]:
+    """Event 16 4v4 Tug-of-War: 4 Team Blue (West, facing -x) and 4 Team Red (East, facing +x), staggered along Y."""
+    return [
+        (-2.6, 0.55, 0.0, 180.0),
+        (-3.7, -0.55, 0.0, 180.0),
+        (-4.8, 0.55, 0.0, 180.0),
+        (-5.9, -0.55, 0.0, 180.0),
+        (2.6, 0.55, 0.0, 0.0),
+        (3.7, -0.55, 0.0, 0.0),
+        (4.8, 0.55, 0.0, 0.0),
+        (5.9, -0.55, 0.0, 0.0),
+    ]
+
+
+def _tug_props() -> list[dict]:
+    """Visual court markers for Event 16 4v4 Tug-of-War (all non-colliding so PrimalNoSlip feet grip clean ground)."""
+    return [
+        {"name": "tug_zone_blue", "pos": [-4.8, 0.0, 0.003], "size": [2.20, 1.55, 0.003], "contype": "0", "conaffinity": "0"},
+        {"name": "tug_zone_red", "pos": [4.8, 0.0, 0.003], "size": [2.20, 1.55, 0.003], "contype": "0", "conaffinity": "0"},
+        {"name": "tug_line_blue", "pos": [-2.6, 0.0, 0.006], "size": [0.06, 1.65, 0.005], "contype": "0", "conaffinity": "0"},
+        {"name": "tug_line_red", "pos": [2.6, 0.0, 0.006], "size": [0.06, 1.65, 0.005], "contype": "0", "conaffinity": "0"},
+        {"name": "tug_center_line", "pos": [0.0, 0.0, 0.007], "size": [0.08, 1.75, 0.006], "contype": "0", "conaffinity": "0"},
+        {"name": "tug_post_n", "type": "cylinder", "pos": [0.0, 1.75, 0.70], "size": [0.10, 0.70], "contype": "0", "conaffinity": "0"},
+        {"name": "tug_post_s", "type": "cylinder", "pos": [0.0, -1.75, 0.70], "size": [0.10, 0.70], "contype": "0", "conaffinity": "0"},
+    ]
+
+
+def _tug_rig() -> dict:
+    """Sliding center carriage with dual capstan wrapping drums (MuJoCo 4.2.0 capstan friction + tensionref='mean')."""
+    return {
+        "name": "tug_knot",
+        "joint": "tug_slide",
+        "range": [-4.8, 4.8],
+        "mass": 14.0,
+        "diaginertia": [2.0, 2.0, 2.0],
+        "damping": 24.0,
+        "capstan_x": 0.85,
+        "capstan_z": 0.85,
+        "capstan_r": 0.10,
+        "capstan_mu": 0.22,
+        "stiffness": 260.0,
+        "tendon_damping": 22.0,
+        "width": 0.020,
+    }
+
+
 SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene (callables: read from the venues)
     "meet8": dict(),  # G6 testbed (Testbed_Rung1): 1.22 m lanes, no venue, lane isolation
     "pedestal8": dict(event=1, pedestal_h=B.PEDESTAL_H, beam=lambda: B.venue_box(1, "beam"), crowd=True),
@@ -352,6 +399,13 @@ SCENES = {  # scene -> the build_mjcf.compose_meet arguments of that event scene
         drop=1.00,
         park_offset=(0.0, -30.0, 0.0),
         props=_sumo_props,
+        crowd=True,
+    ),
+    "tug8": dict(
+        origins=_tug_origins,
+        park_offset=(0.0, -30.0, 0.0),
+        props=_tug_props,
+        tug=_tug_rig,
         crowd=True,
     ),
 }
@@ -415,9 +469,9 @@ def roster_of(scene: str) -> list[str]:
 
 
 def athlete_prefix(lane: int, body: str, roster: bool) -> str:
-    """L<k>_ for MATT and for any body in a one-body-per-lane scene; <B><k>_ (Z<k>_, G<k>_ …) for the other roster
-    bodies."""
-    return B.lane_prefix(lane) if not roster or body == "matt" else f"{body[0].upper()}{lane}_"
+    """L<k>_ for MATT and for any body in a one-body-per-lane scene; <B><k>_ (Z<k>_, G<k>_, P<k>_ …) for the other
+    roster bodies."""
+    return B.lane_prefix(lane) if not roster or body == "matt" else f"{PREFIX_LETTER[body]}{lane}_"
 
 
 def _quat_mul(a: np.ndarray, b: np.ndarray) -> np.ndarray:
@@ -440,6 +494,7 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
     shaker = sc["shaker"]() if callable(sc.get("shaker")) else sc.get("shaker")
     beam = sc["beam"]() if "beam" in sc else None
     seesaw = sc["seesaw"]() if callable(sc.get("seesaw")) else sc.get("seesaw")
+    tug = sc["tug"]() if callable(sc.get("tug")) else sc.get("tug")
     props = sc["props"]() if "props" in sc else []
     park_offset = np.asarray(sc.get("park_offset", (0.0, 0.0, 0.0)), float)
     if "origins" in sc:
@@ -490,6 +545,7 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
             attrs["euler"] = B.vec(pr["euler"])
         ET.SubElement(wb, "geom", attrs)
     contact = ET.Element("contact")
+    tendon = ET.Element("tendon")
     actuator = ET.Element("actuator")
     lanes = []
     wide = len(lineup) > B.N_LANES  # more athletes than the 3-bits-per-lane scheme holds
@@ -544,6 +600,95 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
                 },
             )
         key_qpos.append(np.zeros(1))
+    if tug:
+        cx = float(tug["capstan_x"])
+        cz = float(tug["capstan_z"])
+        cr = float(tug["capstan_r"])
+        tb = ET.SubElement(wb, "body", {"name": tug["name"], "pos": "0 0 0"})
+        ET.SubElement(
+            tb,
+            "inertial",
+            {"pos": "0 0 0", "mass": B.f(tug["mass"]), "diaginertia": B.vec(tug["diaginertia"])},
+        )
+        ET.SubElement(
+            tb,
+            "joint",
+            {
+                "name": tug["joint"],
+                "type": "slide",
+                "pos": "0 0 0",
+                "axis": "1 0 0",
+                "limited": "true",
+                "range": B.vec(tug["range"]),
+                "damping": B.f(tug["damping"]),
+            },
+        )
+        ET.SubElement(
+            tb,
+            "geom",
+            {
+                "name": "tug_drum",
+                "type": "cylinder",
+                "pos": B.vec([0.0, 0.0, cz]),
+                "size": B.vec([0.16, 0.48]),
+                "contype": "0",
+                "conaffinity": "0",
+            },
+        )
+        ET.SubElement(
+            tb,
+            "geom",
+            {
+                "name": "tug_capstan_w",
+                "type": "cylinder",
+                "pos": B.vec([-cx, 0.0, cz]),
+                "size": B.vec([cr, 0.45]),
+                "contype": "0",
+                "conaffinity": "0",
+            },
+        )
+        ET.SubElement(
+            tb,
+            "geom",
+            {
+                "name": "tug_capstan_e",
+                "type": "cylinder",
+                "pos": B.vec([cx, 0.0, cz]),
+                "size": B.vec([cr, 0.45]),
+                "contype": "0",
+                "conaffinity": "0",
+            },
+        )
+        ET.SubElement(
+            tb,
+            "geom",
+            {
+                "name": "tug_flag_pole",
+                "type": "cylinder",
+                "pos": B.vec([0.0, 0.0, 1.55]),
+                "size": B.vec([0.03, 0.70]),
+                "contype": "0",
+                "conaffinity": "0",
+            },
+        )
+        ET.SubElement(
+            tb,
+            "geom",
+            {
+                "name": "tug_flag_ribbon",
+                "type": "box",
+                "pos": B.vec([0.0, 0.0, 2.05]),
+                "size": B.vec([0.05, 0.28, 0.22]),
+                "contype": "0",
+                "conaffinity": "0",
+            },
+        )
+        ET.SubElement(tb, "site", {"name": "tug_knot_c", "pos": B.vec([0.0, 0.0, cz]), "size": "0.04"})
+        ET.SubElement(tb, "site", {"name": "tug_side_wn", "pos": B.vec([-cx, cr + 0.08, cz]), "size": "0.02"})
+        ET.SubElement(tb, "site", {"name": "tug_side_ws", "pos": B.vec([-cx, -(cr + 0.08), cz]), "size": "0.02"})
+        ET.SubElement(tb, "site", {"name": "tug_side_en", "pos": B.vec([cx, cr + 0.08, cz]), "size": "0.02"})
+        ET.SubElement(tb, "site", {"name": "tug_side_es", "pos": B.vec([cx, -(cr + 0.08), cz]), "size": "0.02"})
+        key_qpos.append(np.zeros(1))
     for k, bodies in enumerate(lineup):
         roster = not isinstance(bodies, str)  # roster scene: every roster body in this lane
         bodies = list(bodies) if roster else [bodies]
@@ -567,6 +712,42 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
                     el.set("contype", str(ct))
                     el.set("conaffinity", str(ca))
             pelvis.set("pos", B.vec(np.array([float(x) for x in pelvis.get("pos").split()]) + o))
+            if tug:
+                import math
+
+                anchor_body = pelvis.find(f".//body[@name='{p}chest']")
+                if anchor_body is None:
+                    anchor_body = pelvis.find(f".//body[@name='{p}torso']")
+                if anchor_body is None:
+                    anchor_body = pelvis
+                ET.SubElement(anchor_body, "site", {"name": f"{p}tug_anchor", "pos": "0 0 0.05", "size": "0.03"})
+                side_ew = "w" if float(o[0]) < 0.0 else "e"
+                side_ns = "n" if float(o[1]) >= 0.0 else "s"
+                rest_len = math.hypot(abs(float(o[0])) - float(tug["capstan_x"]), abs(float(o[1]))) + float(tug["capstan_x"]) + 0.30
+                sp = ET.SubElement(
+                    tendon,
+                    "spatial",
+                    {
+                        "name": f"{p}tug_rope",
+                        "limited": "true",
+                        "range": f"0 {B.f(rest_len)}",
+                        "stiffness": B.f(tug["stiffness"]),
+                        "damping": B.f(tug["tendon_damping"]),
+                        "width": B.f(tug["width"]),
+                        "tensionref": "mean",
+                    },
+                )
+                ET.SubElement(sp, "site", {"site": f"{p}tug_anchor"})
+                ET.SubElement(
+                    sp,
+                    "geom",
+                    {
+                        "geom": f"tug_capstan_{side_ew}",
+                        "sidesite": f"tug_side_{side_ew}{side_ns}",
+                        "capstan": B.f(tug["capstan_mu"]),
+                    },
+                )
+                ET.SubElement(sp, "site", {"site": "tug_knot_c"})
             wb.append(pelvis)
             for e in excl:
                 ET.SubElement(contact, "exclude", {"body1": p + e.get("body1"), "body2": p + e.get("body2")})
@@ -605,6 +786,8 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
             },
         )
         key_qpos.append(np.concatenate([park, [1, 0, 0, 0]]))
+    if len(tendon) > 0:
+        root.append(tendon)
     root.append(contact)
     root.append(actuator)
     kf = ET.SubElement(root, "keyframe")
@@ -622,6 +805,8 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
     B.stage_layout(layout, shaker, beam)
     if seesaw:
         layout["seesaw"] = seesaw
+    if tug:
+        layout["tug"] = tug
     if props:
         layout["props"] = [
             {"name": pr["name"], "pos": np.asarray(pr["pos"], float).tolist(), "size": list(pr["size"])} for pr in props

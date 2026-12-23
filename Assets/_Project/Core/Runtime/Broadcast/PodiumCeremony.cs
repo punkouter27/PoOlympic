@@ -27,7 +27,7 @@ namespace PoOlympic
         public ParticleSystem confetti;
         public ArenaAudio arenaAudio;
         public CrowdDirector crowd;
-        public float delay = 2.5f, hold = 5.5f, flagSeconds = 4f;
+        public float delay = 4.6f, hold = 4.5f, flagSeconds = 3.5f;
         public Color[] flagColors = { new(1f, 0.8f, 0.25f), new(0.82f, 0.85f, 0.9f), new(0.8f, 0.5f, 0.25f) };
         [Tooltip("One per step: pivot (child 0 = pose root, whose children are the parts).")]
         public Transform[] statueSlots = new Transform[3];
@@ -46,6 +46,8 @@ namespace PoOlympic
 
         void Start()
         {
+            if (delay < 4.6f) delay = 4.6f;
+            if (hold > 4.8f) hold = 4.5f;
             _flagLow = flags.Select(f => f != null ? f.position : Vector3.zero).ToArray();
             _mpb = new MaterialPropertyBlock();
             foreach (var slot in statueSlots)

@@ -14,9 +14,18 @@ namespace PoOlympic
     /// </summary>
     public static class LaneNames
     {
-        /// <summary>"G8" for GRANDMA in lane 8; an empty slot (BYE) reads "–8".</summary>
+        /// <summary>Lane prefix initial for an athlete ('P' for GRANDPA to avoid colliding with GRANDMA's 'G').</summary>
+        public static char InitialOf(string athlete)
+        {
+            if (string.IsNullOrEmpty(athlete)) return '?';
+            return string.Equals(athlete, "GRANDPA", StringComparison.OrdinalIgnoreCase)
+                ? 'P'
+                : char.ToUpperInvariant(athlete[0]);
+        }
+
+        /// <summary>"G8" for GRANDMA in lane 8; "P8" for GRANDPA; an empty slot (BYE) reads "–8".</summary>
         public static string Tag(string athlete, int lane) =>
-            AgentElo.IsBye(athlete) ? $"–{lane}" : $"{char.ToUpperInvariant(athlete[0])}{lane}";
+            AgentElo.IsBye(athlete) ? $"–{lane}" : $"{InitialOf(athlete)}{lane}";
 
         /// <summary>A scene's lane name ("L3", "S3") with the runner's own initial ("M3"); any other name is kept.</summary>
         public static string Relabel(PolicyRunner r, string name) => r == null ? name : Relabel(name, Odds.BodyOf(r));
@@ -27,7 +36,7 @@ namespace PoOlympic
         {
             if (string.IsNullOrEmpty(athlete) || string.IsNullOrEmpty(name) || name.Length < 2 || !char.IsLetter(name[0])) return name;
             for (int i = 1; i < name.Length; i++) if (!char.IsDigit(name[i])) return name;
-            return char.ToUpperInvariant(athlete[0]) + name.Substring(1);
+            return InitialOf(athlete) + name.Substring(1);
         }
     }
 
@@ -64,15 +73,38 @@ namespace PoOlympic
         public MjCubePool pool;
         public BroadcastCamera broadcastCamera;
         public int focusLane = 3;
+        [Tooltip("Randomly permute MeetLineup.Athletes across lanes on Awake (e.g. random 4v4 teams in Tug-of-War).")]
+        public bool shuffleLanesOnAwake;
+        /// <summary>Optional deterministic seed override for the next shuffled load (0 = random, auto-reset).</summary>
+        public static int NextTestShuffleSeed;
+        static int s_shuffleCounter;
 
         /// <summary>Body kept in each lane (after Awake).</summary>
         public string[] Kept { get; private set; } = new string[0];
+        /// <summary>Original MeetLineup.Athletes index assigned to each lane.</summary>
+        public int[] LaneSourceIndices { get; private set; } = Array.Empty<int>();
 
         void Awake()
         {
             int lanes = entries.Count == 0 ? 0 : entries.Max(e => e.lane) + 1;
             Kept = new string[lanes];
             int used = MeetLineup.Athletes.Length > 0 ? Math.Min(lanes, MeetLineup.Athletes.Length) : lanes;
+            var perm = new int[used];
+            for (int i = 0; i < used; i++) perm[i] = i;
+            if (shuffleLanesOnAwake && used > 1)
+            {
+                int seedVal = NextTestShuffleSeed != 0
+                    ? NextTestShuffleSeed
+                    : (Environment.TickCount ^ (++s_shuffleCounter * 7919));
+                NextTestShuffleSeed = 0;
+                var rng = new System.Random(seedVal);
+                for (int i = used - 1; i > 0; i--)
+                {
+                    int j = rng.Next(i + 1);
+                    (perm[i], perm[j]) = (perm[j], perm[i]);
+                }
+            }
+            LaneSourceIndices = perm;
             for (int k = used; k < lanes; k++)
                 foreach (var e in entries.Where(e => e.lane == k))
                 {
@@ -81,7 +113,8 @@ namespace PoOlympic
                 }
             for (int k = 0; k < used; k++)
             {
-                string want = k < MeetLineup.Athletes.Length ? MeetLineup.Athletes[k].ToLowerInvariant() : "matt";
+                int src = perm[k];
+                string want = src < MeetLineup.Athletes.Length ? MeetLineup.Athletes[src].ToLowerInvariant() : "matt";
                 if (!entries.Any(e => e.lane == k && e.body == want))   // MATT, else the lane's only body (Event 3: mattbio)
                     want = entries.Any(e => e.lane == k && e.body == "matt") ? "matt" : entries.First(e => e.lane == k).body;
                 Kept[k] = want;
@@ -91,12 +124,15 @@ namespace PoOlympic
                     e.pelvis.SetActive(false);
                 }
             }
-            // actuators / excludes live outside the athlete trees: switch off those that reference switched-off parts
+            // actuators / excludes / spatial tendons live outside the athlete trees: switch off those referencing inactive parts
             foreach (var a in physicsRoot.GetComponentsInChildren<MjActuator>(true))
                 if (a.Joint != null && !a.Joint.gameObject.activeInHierarchy) a.gameObject.SetActive(false);
             foreach (var x in physicsRoot.GetComponentsInChildren<MjExclude>(true))
                 if ((x.Body1 != null && !x.Body1.gameObject.activeInHierarchy) || (x.Body2 != null && !x.Body2.gameObject.activeInHierarchy))
                     x.gameObject.SetActive(false);
+            foreach (var t in physicsRoot.GetComponentsInChildren<MjSpatialTendon>(true))
+                if (t.ViapointsList != null && t.ViapointsList.Any(v => v.Site != null && !v.Site.gameObject.activeInHierarchy))
+                    t.gameObject.SetActive(false);
 
             // Belt-and-suspenders: heal any missing/broken BoneBinder (prevents frozen T-pose after GLB re-exports)
             // and tighten athlete-to-athlete MuJoCo contact stiffness & clothing clearance (skip feet/toes to match RL training).

@@ -20,7 +20,7 @@ import bpy
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 CHAR_DIR = os.path.join(ROOT, "Assets", "_Project", "Agents", "Characters")
 REPORT_PATH = os.path.join(ROOT, "SourceArt", "blendshapes_report.json")
-CHARACTERS = ["Matt.glb", "Zombie.glb", "Grandma.glb", "Kim.glb", "Tong.glb"]
+CHARACTERS = ["Matt.glb", "Zombie.glb", "Grandma.glb", "Kim.glb", "Tong.glb", "Grandpa.glb"]
 SHAPES = ["mouthSmile", "mouthFrown", "jawOpen", "browDown", "browUp", "eyeBlink"]
 
 
@@ -237,14 +237,17 @@ def process_glb(filename):
 
 
 def main():
+    extra = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    targets = [f for f in extra if f in CHARACTERS] if extra else CHARACTERS
     results = []
-    for fname in CHARACTERS:
+    for fname in targets:
         res = process_glb(fname)
         results.append(res)
         print(f"[blendshapes] {fname}: bones={res['bones']} shapes={res['blendshapes']} bytes={res['bytes']}")
-    with open(REPORT_PATH, "w", encoding="utf-8") as f:
-        json.dump({"characters": results}, f, indent=2)
-    print(f"[blendshapes] wrote {REPORT_PATH}")
+    if not extra:
+        with open(REPORT_PATH, "w", encoding="utf-8") as f:
+            json.dump({"characters": results}, f, indent=2)
+        print(f"[blendshapes] wrote {REPORT_PATH}")
 
 
 if __name__ == "__main__":
