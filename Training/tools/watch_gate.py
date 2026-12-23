@@ -53,7 +53,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("run", type=Path)
     ap.add_argument("prefix")
-    ap.add_argument("--gates", default="2", help="comma list of 0, 1, 2, S, getup")
+    ap.add_argument("--gates", default="2", help="comma list of 0, 1, 2, S, getup, crawl, sumo")
     ap.add_argument("--its", required=True, help="comma list of checkpoint iterations")
     ap.add_argument("--seeds", type=int, default=10)
     ap.add_argument("--poll-sec", type=float, default=2.0, help="checkpoint polling interval in seconds")
@@ -119,6 +119,27 @@ def main() -> int:
                 m = re.search(r"finished (\d+)/(\d+) in ([\d.]+-[\d.]+) s.*?lane ([\d.]+) m", txt)
                 rec["crawl"] = (
                     f"finished {m.group(1)}/{m.group(2)} in {m.group(3)} s, lane {m.group(4)} m"
+                    if m
+                    else "ERROR " + txt[-300:]
+                )
+                continue
+            if g == "sumo":  # Stage 2 Sumo ringcraft probe (tools/sumo_probe.py)
+                txt = run(
+                    [
+                        str(ROOT / "tools" / "sumo_probe.py"),
+                        str(onnx),
+                        "--seeds",
+                        str(a.seeds),
+                        "--out",
+                        str(PARITY / "watch" / f"sumo_{name}.json"),
+                    ]
+                )
+                m = re.search(
+                    r"survived (\d+)/(\d+).*?crouch ([\d.]+) m.*?stance ([\d.]+) m.*?reach ([-\d.]+) m",
+                    txt,
+                )
+                rec["sumo"] = (
+                    f"survived {m.group(1)}/{m.group(2)}, crouch {m.group(3)} m, stance {m.group(4)} m, reach {m.group(5)} m"
                     if m
                     else "ERROR " + txt[-300:]
                 )

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import inspect
 from types import SimpleNamespace
 
 import pytest
 import torch
-from mjlab.tasks.registry import list_tasks, load_env_cfg
+from mjlab.envs import mdp as envs_mdp
+from mjlab.tasks.registry import list_tasks, load_env_cfg, load_rl_cfg
 
 from poolympic.tasks import sumo_env as S
 
@@ -58,8 +60,16 @@ def test_sumo_tasks_registered_and_contract_v3_preserved():
     cfg = load_env_cfg("PoOlympic-Matt-Sumo")
     assert set(("sumo_crouch_height", "sumo_wide_stance", "sumo_arm_push")).issubset(cfg.rewards.keys())
     assert "base_height" not in cfg.rewards
+    assert "height" not in cfg.rewards
+    assert cfg.scene.num_envs == 4096
+    assert load_rl_cfg("PoOlympic-Matt-Sumo").algorithm.entropy_coef == pytest.approx(0.001)
     assert "sumo_ring_out" in cfg.terminations
     assert set(("bump_chest", "bump_forearm_l", "bump_forearm_r")).issubset(cfg.events.keys())
+
+    push_ev = cfg.events["push_robot"]
+    assert push_ev.func is envs_mdp.push_by_setting_velocity
+    sig_params = inspect.signature(push_ev.func).parameters
+    assert set(push_ev.params.keys()).issubset(sig_params.keys())
 
     # Contract v3 actor obs terms match matt_rung2_sym5 exactly (no extra obs block -> clean warm start)
     from poolympic.tasks.matt_env import matt_rung2_sym5_env_cfg

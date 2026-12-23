@@ -247,7 +247,7 @@ if bodies.current().name == "matt":
         task_id="PoOlympic-Matt-Sumo",
         env_cfg=matt_sumo_env_cfg(),
         play_env_cfg=matt_sumo_env_cfg(play=True),
-        rl_cfg=matt_ppo_cfg("matt_sumo", max_iterations=1200),
+        rl_cfg=_low_entropy(matt_ppo_cfg("matt_sumo", max_iterations=1200)),
         runner_cls=SymmetricRunner,
     )
     _register_fast("PoOlympic-Matt-Sumo", matt_sumo_env_cfg, "matt_sumo", 600, SymmetricRunner)
