@@ -1464,6 +1464,335 @@ namespace PoOlympic.Tests
         }
 
         [UnityTest, Timeout(240000)]
+        public IEnumerator CaptureFacialShowcaseGifs()
+        {
+            string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "facial_expressions_showcase", "media"));
+            Directory.CreateDirectory(outDir);
+            _evWarnings.Clear();
+            _evErrors.Clear();
+            GameSettings.SimSpeed = 1f;
+            MeetLineup.Set(new[] { "kim", "matt", "zombie", "grandma", "tong", "kim", "matt", "kim" }, 16);
+            MeetLineup.Load("Event_TugOfWar");
+
+            BroadcastHud hud = null;
+            BroadcastDirector dir = null;
+            yield return WaitUntilOrFalse(
+                () =>
+                {
+                    if (SceneManager.GetActiveScene().name != "Event_TugOfWar" || MeetLineup.Loading) return false;
+                    hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                    dir = UnityEngine.Object.FindAnyObjectByType<BroadcastDirector>();
+                    return hud != null && hud.Board != null && dir != null;
+                },
+                LoadSeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar failed to load"));
+
+            static FaceExpressionController FaceOf(PolicyRunner r) =>
+                r == null ? null : (r.GetComponent<FaceExpressionController>() ?? r.GetComponentInChildren<FaceExpressionController>(true));
+            static BoneBinder BinderOf(PolicyRunner r) =>
+                r == null ? null : r.GetComponentInChildren<BoneBinder>(true);
+            static void AssertCenteredHero(string label, PolicyRunner r)
+            {
+                var cam = Camera.main;
+                Assert.NotNull(cam, $"{label}: Camera.main missing");
+                var binder = BinderOf(r);
+                var head = binder != null && binder.HeadTransform != null ? binder.HeadTransform : FaceExpressionController.FindHead(r.transform);
+                Assert.NotNull(head, $"{label}: head transform missing on {r.name}");
+                float dist = Vector3.Distance(cam.transform.position, head.position);
+                Assert.That(dist, Is.InRange(0.55f, 1.65f), $"{label}: camera distance {dist:0.00} m out of range");
+                var vp = cam.WorldToViewportPoint(head.position + Vector3.up * 0.06f);
+                Assert.Greater(vp.z, 0.2f, $"{label}: head behind camera");
+                Assert.That(vp.x, Is.InRange(0.28f, 0.72f), $"{label}: head off-center X ({vp.x:0.00})");
+                Assert.That(vp.y, Is.InRange(0.25f, 0.78f), $"{label}: head off-center Y ({vp.y:0.00})");
+            }
+
+            string JsonEntry(string tag, PolicyRunner r)
+            {
+                var fc = FaceOf(r);
+                string body = Odds.BodyOf(r);
+                string pretty = body.Length > 0 ? char.ToUpperInvariant(body[0]) + body.Substring(1).ToLowerInvariant() : "Athlete";
+                return $"    \"{tag}\": {{\"body\": \"{Esc(body)}\", \"name\": \"{Esc(pretty)}\", \"lane\": \"{Esc(r.name)}\", " +
+                       $"\"mood\": \"{fc.CurrentMood}\", \"smile\": {fc.Smile:0.00}, \"brow\": {fc.Brow:0.00}, \"mouth\": {fc.MouthOpen:0.00}, \"eyeOpen\": {fc.EyeOpen:0.00}}}";
+            }
+
+            var entries = new List<string>();
+
+            IEnumerator CaptureSequence(string tag, BoardPhase wantPhase, PolicyRunner subj, float stepS)
+            {
+                // 1-frame settle so CM_Winner snaps cleanly
+                yield return null;
+                for (int f = 0; f < 10; f++)
+                {
+                    CaptureCam(Path.Combine(outDir, $"live_{tag}_f{f:00}.png"), 560, 315);
+                    if (f == 5)
+                    {
+                        AssertCenteredHero(tag, subj);
+                        CaptureCam(Path.Combine(outDir, $"live_{tag}_hero.png"), 960, 540);
+                    }
+                    if (f < 9)
+                    {
+                        float nextT = Time.time + stepS;
+                        while (Time.time < nextT && hud.Board.BoardState == wantPhase && dir.Subject == subj)
+                            yield return null;
+                    }
+                }
+                entries.Add(JsonEntry(tag, subj));
+                Debug.Log($"[FacialShowcase] {tag}: {subj.name} mood={FaceOf(subj).CurrentMood} smile={FaceOf(subj).Smile:0.00} brow={FaceOf(subj).Brow:0.00} mouth={FaceOf(subj).MouthOpen:0.00}");
+            }
+
+            // 1. Pre-race Happy
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Ready &&
+                      dir.Current == BroadcastDirector.Shot.PreRaceFace &&
+                      dir.Subject != null &&
+                      FaceOf(dir.Subject) is { CurrentMood: FaceMood.Happy, Smile: > 0.5f },
+                ReadySeconds, ok => Assert.IsTrue(ok, "Did not reach PreRaceFace Happy"));
+            var preHappySubj = dir.Subject;
+            yield return CaptureSequence("pre_happy", BoardPhase.Ready, preHappySubj, 0.065f);
+
+            // 2. Pre-race Sad
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Ready &&
+                      dir.Current == BroadcastDirector.Shot.PreRaceFace &&
+                      dir.Subject != null &&
+                      dir.Subject != preHappySubj &&
+                      FaceOf(dir.Subject) is { CurrentMood: FaceMood.Sad, Smile: < -0.5f },
+                ReadySeconds, ok => Assert.IsTrue(ok, "Did not reach PreRaceFace Sad"));
+            var preSadSubj = dir.Subject;
+            yield return CaptureSequence("pre_sad", BoardPhase.Ready, preSadSubj, 0.065f);
+
+            // Wait for Tug-of-War to finish
+            yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Live, ReadySeconds, ok => Assert.IsTrue(ok, "Never went Live"));
+            GameSettings.SimSpeed = 2f;
+            yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Result, 110f, ok => Assert.IsTrue(ok, "Never reached Result"));
+            GameSettings.SimSpeed = 1f;
+
+            string tugMark = "", tugBlue = "", tugRed = "";
+            float tugTime = 0f;
+            var tev = UnityEngine.Object.FindAnyObjectByType<TugOfWarEvent>();
+            if (tev != null)
+            {
+                tugBlue = tev.BlueRosterText;
+                tugRed = tev.RedRosterText;
+                tugTime = tev.LiveTime;
+                hud.Board.TryWinningMark(out _, out _, out tugMark);
+            }
+
+            // 3. Post-race Winner Celebrate
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Result &&
+                      dir.Current == BroadcastDirector.Shot.Winner &&
+                      dir.Subject != null &&
+                      FaceOf(dir.Subject) is { CurrentMood: FaceMood.Celebrate, Smile: > 0.7f },
+                15f, ok => Assert.IsTrue(ok, "Did not reach Post-Race Winner Celebrate"));
+            var postWinSubj = dir.Subject;
+            yield return CaptureSequence("post_happy", BoardPhase.Result, postWinSubj, 0.14f);
+
+            // 4. Post-race Loser Sad
+            yield return WaitUntilOrFalse(
+                () => hud.Board.BoardState == BoardPhase.Result &&
+                      dir.Current == BroadcastDirector.Shot.Loser &&
+                      dir.Subject != null &&
+                      dir.Subject != postWinSubj &&
+                      FaceOf(dir.Subject) is { CurrentMood: FaceMood.Sad, Smile: < -0.5f },
+                15f, ok => Assert.IsTrue(ok, "Did not reach Post-Race Loser Sad"));
+            var postLoseSubj = dir.Subject;
+            yield return CaptureSequence("post_sad", BoardPhase.Result, postLoseSubj, 0.14f);
+
+            string statsJson = "{\n"
+                + $"  \"tugMark\": \"{Esc(tugMark)}\",\n"
+                + $"  \"tugBlue\": \"{Esc(tugBlue)}\",\n"
+                + $"  \"tugRed\": \"{Esc(tugRed)}\",\n"
+                + $"  \"tugTimeS\": {tugTime:0.00},\n"
+                + "  \"shots\": {\n"
+                + string.Join(",\n", entries) + "\n"
+                + "  }\n}\n";
+            File.WriteAllText(Path.Combine(outDir, "face_showcase_stats.json"), statsJson);
+            Debug.Log($"[FacialShowcase] COMPLETE -> {outDir} (errs={_evErrors.Count})");
+            Assert.AreEqual(0, _evErrors.Count, $"CaptureFacialShowcaseGifs errors: {string.Join(" | ", _evErrors.Take(5))}");
+        }
+
+        [UnityTest, Timeout(420000)]
+        public IEnumerator VerifyAllAgentsUseAllExpressionsAcrossEvents()
+        {
+            string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "facial_expressions_showcase", "media"));
+            Directory.CreateDirectory(outDir);
+            _evWarnings.Clear();
+            _evErrors.Clear();
+
+            string[] activeBodies = { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG" };
+            var allMoods = new[] { FaceMood.Neutral, FaceMood.Happy, FaceMood.Celebrate, FaceMood.Sad, FaceMood.Angry, FaceMood.Hurt };
+            var bodyMoodCounts = activeBodies.ToDictionary(b => b, _ => new int[6]);
+            var bodyPeakWeights = activeBodies.ToDictionary(b => b, _ => new float[6]); // smile, frown, jaw, browDown, browUp, blink
+            var bodyHasShapes = activeBodies.ToDictionary(b => b, _ => false);
+            var eventMoodCounts = new Dictionary<string, int[]>();
+
+            bool AllBodiesHaveAllMoods()
+            {
+                foreach (var b in activeBodies)
+                    for (int m = 0; m < 6; m++)
+                        if (bodyMoodCounts[b][m] <= 0) return false;
+                return true;
+            }
+
+            // Sample real heats across 4 distinct events (plus up to 2 extra Tug heats if RNG kept one body off winning team)
+            var schedule = new List<(string scene, int num, string label)>
+            {
+                ("Event_HourglassChokepoint", 5, "Hourglass"),
+                ("Event_SumoRingOut", 12, "Sumo"),
+                ("Event_SeesawBridge", 10, "Seesaw"),
+                ("Event_TugOfWar", 16, "Tug #1"),
+                ("Event_TugOfWar", 16, "Tug #2"),
+            };
+
+            int extraTug = 0;
+            int heatIdx = 0;
+            while (heatIdx < schedule.Count || (extraTug < 2 && !AllBodiesHaveAllMoods()))
+            {
+                (string scene, int num, string label) spec;
+                if (heatIdx < schedule.Count) spec = schedule[heatIdx++];
+                else { extraTug++; spec = ("Event_TugOfWar", 16, $"Tug #{2 + extraTug}"); }
+
+                if (!eventMoodCounts.ContainsKey(spec.label)) eventMoodCounts[spec.label] = new int[6];
+
+                GameSettings.SimSpeed = 2f;
+                // Rotate roster slots slightly so all 5 characters experience different lanes & teams
+                string[] lineup = extraTug switch
+                {
+                    1 => new[] { "tong", "zombie", "grandma", "kim", "matt", "tong", "zombie", "grandma" },
+                    2 => new[] { "zombie", "tong", "matt", "grandma", "kim", "zombie", "tong", "matt" },
+                    _ => new[] { "matt", "zombie", "grandma", "kim", "tong", "kim", "matt", "zombie" },
+                };
+                MeetLineup.Set(lineup, spec.num);
+                MeetLineup.Load(spec.scene);
+
+                BroadcastHud hud = null;
+                yield return WaitUntilOrFalse(
+                    () =>
+                    {
+                        if (SceneManager.GetActiveScene().name != spec.scene || MeetLineup.Loading) return false;
+                        hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                        return hud != null && hud.Board != null;
+                    },
+                    LoadSeconds, ok => Assert.IsTrue(ok, $"{spec.scene} failed to load"));
+
+                var runners = new List<(PolicyRunner r, FaceExpressionController fc, string body, int[] lastCounts)>();
+                float waitRunners = Time.realtimeSinceStartup + 20f;
+                while (Time.realtimeSinceStartup < waitRunners && runners.Count == 0)
+                {
+                    foreach (var r in UnityEngine.Object.FindObjectsByType<PolicyRunner>())
+                    {
+                        if (r == null || !r.isActiveAndEnabled || !r.gameObject.activeInHierarchy) continue;
+                        var fc = r.GetComponent<FaceExpressionController>() ?? r.GetComponentInChildren<FaceExpressionController>(true);
+                        if (fc == null) continue;
+                        string body = Odds.BodyOf(r);
+                        if (!bodyMoodCounts.ContainsKey(body)) continue;
+                        if (fc.HasBlendShapes) bodyHasShapes[body] = true;
+                        fc.ResetMoodCounts();
+                        runners.Add((r, fc, body, new int[6]));
+                    }
+                    if (runners.Count == 0) yield return null;
+                }
+                Assert.Greater(runners.Count, 0, $"{spec.scene}: no FaceExpressionController found");
+
+                void PollFaces()
+                {
+                    for (int i = 0; i < runners.Count; i++)
+                    {
+                        var item = runners[i];
+                        if (item.fc == null) continue;
+                        if (item.fc.HasBlendShapes) bodyHasShapes[item.body] = true;
+                        for (int m = 0; m < 6; m++)
+                        {
+                            int cur = item.fc.GetMoodCount((FaceMood)m);
+                            int delta = cur - item.lastCounts[m];
+                            if (delta > 0)
+                            {
+                                bodyMoodCounts[item.body][m] += delta;
+                                eventMoodCounts[spec.label][m] += delta;
+                                item.lastCounts[m] = cur;
+                            }
+                        }
+                        var aw = item.fc.AppliedWeights;
+                        var pk = bodyPeakWeights[item.body];
+                        if (aw.smile > pk[0]) pk[0] = aw.smile;
+                        if (aw.frown > pk[1]) pk[1] = aw.frown;
+                        if (aw.jaw > pk[2]) pk[2] = aw.jaw;
+                        if (aw.browDown > pk[3]) pk[3] = aw.browDown;
+                        if (aw.browUp > pk[4]) pk[4] = aw.browUp;
+                        if (aw.blink > pk[5]) pk[5] = aw.blink;
+                    }
+                }
+
+                // Poll through Ready -> Live -> Result (~2s into Result for post-race moods)
+                float heatDeadline = Time.realtimeSinceStartup + 95f;
+                float resultSeenAt = -1f;
+                while (Time.realtimeSinceStartup < heatDeadline)
+                {
+                    PollFaces();
+                    if (hud.Board.BoardState == BoardPhase.Result)
+                    {
+                        if (resultSeenAt < 0f) resultSeenAt = Time.realtimeSinceStartup;
+                        else if (Time.realtimeSinceStartup - resultSeenAt >= 1.5f) break;
+                    }
+                    yield return null;
+                }
+                PollFaces();
+                Debug.Log($"[ExprAudit] {spec.label} ({spec.scene}) done: totalMoodEvents={eventMoodCounts[spec.label].Sum()}");
+            }
+
+            // Build & write expression_audit_report.json
+            var sb = new StringBuilder();
+            sb.AppendLine("{");
+            sb.AppendLine($"  \"heatsRun\": {eventMoodCounts.Count},");
+            sb.AppendLine($"  \"errors\": {_evErrors.Count},");
+            sb.AppendLine("  \"moods\": [\"Neutral\", \"Happy\", \"Celebrate\", \"Sad\", \"Angry\", \"Hurt\"],");
+            sb.AppendLine("  \"athletes\": {");
+            for (int i = 0; i < activeBodies.Length; i++)
+            {
+                string b = activeBodies[i];
+                var mc = bodyMoodCounts[b];
+                var pk = bodyPeakWeights[b];
+                sb.Append($"    \"{b}\": {{\"hasBlendShapes\": {Bool(bodyHasShapes[b])}, ");
+                sb.Append($"\"counts\": {{\"Neutral\": {mc[0]}, \"Happy\": {mc[1]}, \"Celebrate\": {mc[2]}, \"Sad\": {mc[3]}, \"Angry\": {mc[4]}, \"Hurt\": {mc[5]}}}, ");
+                sb.Append($"\"peaks\": {{\"smile\": {pk[0]:0.0}, \"frown\": {pk[1]:0.0}, \"jaw\": {pk[2]:0.0}, \"browDown\": {pk[3]:0.0}, \"browUp\": {pk[4]:0.0}, \"blink\": {pk[5]:0.0}}}}}");
+                sb.AppendLine(i + 1 < activeBodies.Length ? "," : "");
+                Debug.Log($"[ExprAudit] {b}: N={mc[0]} H={mc[1]} C={mc[2]} S={mc[3]} A={mc[4]} U={mc[5]} | shapes={bodyHasShapes[b]} | peak(sm={pk[0]:0},fr={pk[1]:0},jw={pk[2]:0},bd={pk[3]:0},bu={pk[4]:0},bl={pk[5]:0})");
+            }
+            sb.AppendLine("  },");
+            sb.AppendLine("  \"events\": {");
+            var evKeys = eventMoodCounts.Keys.ToList();
+            for (int i = 0; i < evKeys.Count; i++)
+            {
+                string k = evKeys[i];
+                var mc = eventMoodCounts[k];
+                sb.Append($"    \"{Esc(k)}\": {{\"Neutral\": {mc[0]}, \"Happy\": {mc[1]}, \"Celebrate\": {mc[2]}, \"Sad\": {mc[3]}, \"Angry\": {mc[4]}, \"Hurt\": {mc[5]}}}");
+                sb.AppendLine(i + 1 < evKeys.Count ? "," : "");
+            }
+            sb.AppendLine("  }");
+            sb.AppendLine("}");
+            string reportPath = Path.Combine(outDir, "expression_audit_report.json");
+            File.WriteAllText(reportPath, sb.ToString());
+            Debug.Log($"[ExprAudit] Wrote {reportPath}");
+
+            Assert.AreEqual(0, _evErrors.Count, $"Console errors: {string.Join(" | ", _evErrors.Take(5))}");
+            var missing = new List<string>();
+            foreach (var b in activeBodies)
+            {
+                Assert.IsTrue(bodyHasShapes[b], $"{b}: missing 3D blendshapes in live event");
+                var pk = bodyPeakWeights[b];
+                Assert.Greater(pk[0], 0f, $"{b}: smile weight stayed 0");
+                Assert.Greater(pk[1], 0f, $"{b}: frown weight stayed 0");
+                Assert.Greater(pk[2], 0f, $"{b}: jaw weight stayed 0");
+                Assert.Greater(pk[3], 0f, $"{b}: browDown weight stayed 0");
+                Assert.Greater(pk[4], 0f, $"{b}: browUp weight stayed 0");
+                for (int m = 0; m < 6; m++)
+                    if (bodyMoodCounts[b][m] <= 0)
+                        missing.Add($"{b}:{allMoods[m]}");
+            }
+            Assert.IsEmpty(missing, $"Missing natural live expression triggers: {string.Join(", ", missing)}");
+        }
+
+        [UnityTest, Timeout(240000)]
         public IEnumerator VerifyPlatformDropAndStairClimbFinishers()
         {
             var scenes = new[] { ("Event_StairClimb", 17) };

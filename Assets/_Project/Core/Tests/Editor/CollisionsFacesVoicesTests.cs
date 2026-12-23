@@ -112,6 +112,68 @@ namespace PoOlympic.Tests
         }
 
         [Test]
+        public void LiveSituationEvaluator_TriggersAllSixMoodsAppropriately()
+        {
+            // Celebrate: finished 1st or clutch save from extreme danger
+            Assert.AreEqual(FaceMood.Celebrate, FaceExpressionController.EvaluateLiveMood(
+                false, false, 5f, 0.1f, false, false, 0.4f, 3.0f, 2.5f, 1, 8, true, false));
+            Assert.AreEqual(FaceMood.Celebrate, FaceExpressionController.EvaluateLiveMood(
+                false, false, 8f, 0.18f, true, true, 0.4f, 1.5f, 2.5f, 3, 8, false, false));
+
+            // Hurt: recovering, heavy tilt, or high danger (crawlers ignore tiltDeg >= 48)
+            Assert.AreEqual(FaceMood.Hurt, FaceExpressionController.EvaluateLiveMood(
+                false, true, 20f, 0.4f, false, false, 0.4f, 0.5f, 2.5f, 4, 8, false, false));
+            Assert.AreEqual(FaceMood.Hurt, FaceExpressionController.EvaluateLiveMood(
+                false, false, 52f, 0.4f, false, false, 0.4f, 1.0f, 2.5f, 4, 8, false, false));
+            Assert.AreEqual(FaceMood.Hurt, FaceExpressionController.EvaluateLiveMood(
+                false, false, 15f, 0.75f, false, false, 0.4f, 1.0f, 2.5f, 4, 8, false, false));
+
+            // Sad: eliminated/bad or trailing near back of pack
+            Assert.AreEqual(FaceMood.Sad, FaceExpressionController.EvaluateLiveMood(
+                true, false, 10f, 0.2f, false, false, 0.1f, 0.0f, 3.0f, 8, 8, false, false));
+            Assert.AreEqual(FaceMood.Sad, FaceExpressionController.EvaluateLiveMood(
+                false, false, 10f, 0.2f, false, false, 0.3f, 1.0f, 3.0f, 7, 8, false, false));
+
+            // Angry: close rival shove or high effort straining
+            Assert.AreEqual(FaceMood.Angry, FaceExpressionController.EvaluateLiveMood(
+                false, false, 10f, 0.2f, false, false, 0.4f, 2.0f, 0.75f, 4, 8, false, false));
+            Assert.AreEqual(FaceMood.Angry, FaceExpressionController.EvaluateLiveMood(
+                false, false, 10f, 0.2f, false, false, 0.72f, 2.0f, 3.0f, 4, 8, false, false));
+
+            // Happy: wobble save, leading, or podium pace
+            Assert.AreEqual(FaceMood.Happy, FaceExpressionController.EvaluateLiveMood(
+                false, false, 5f, 0.22f, true, false, 0.4f, 1.5f, 3.0f, 5, 8, false, false));
+            Assert.AreEqual(FaceMood.Happy, FaceExpressionController.EvaluateLiveMood(
+                false, false, 5f, 0.15f, false, false, 0.4f, 1.8f, 3.0f, 1, 8, false, false));
+            Assert.AreEqual(FaceMood.Happy, FaceExpressionController.EvaluateLiveMood(
+                false, false, 5f, 0.15f, false, false, 0.4f, 2.5f, 3.0f, 2, 8, false, false));
+
+            // Neutral: calm mid-pack
+            Assert.IsNull(FaceExpressionController.EvaluateLiveMood(
+                false, false, 5f, 0.15f, false, false, 0.35f, 1.5f, 2.5f, 4, 8, false, false));
+
+            // Telemetry transition counting
+            var go = new GameObject("TestMoodCounter", typeof(FaceExpressionController));
+            try
+            {
+                var fc = go.GetComponent<FaceExpressionController>();
+                fc.ResetMoodCounts();
+                fc.SetMood(FaceMood.Happy);
+                fc.SetMood(FaceMood.Happy); // same mood doesn't double-count
+                fc.SetMood(FaceMood.Sad);
+                fc.SetMood(FaceMood.Angry);
+                fc.SetMood(FaceMood.Hurt);
+                fc.SetMood(FaceMood.Celebrate);
+                Assert.AreEqual(1, fc.GetMoodCount(FaceMood.Happy));
+                Assert.AreEqual(6, fc.DistinctMoodsUsed);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
         public void CrowdContact_CollisionBoostersAndBrawlSetting_WorkDeterministically()
         {
             float keepAgg = CrowdContact.Aggression;

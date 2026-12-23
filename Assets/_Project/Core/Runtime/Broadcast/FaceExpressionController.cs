@@ -235,10 +235,90 @@ namespace PoOlympic
         Transform _head;
         MeshRenderer _faceRenderer;
         readonly List<BlendBinding> _blendBindings = new();
+        readonly int[] _moodCounts = new int[6];
+        FaceMood _lastCountedMood = (FaceMood)(-1);
+        BoardPhase _lastPhase = BoardPhase.Ready;
+        bool _wasInDanger;
+        bool _wasExtremeDanger;
+        float _liveEvalTimer;
         MaterialPropertyBlock _mpb;
         float _holdRemaining;
         float _speechPulse;
         float _blinkTimer = 2.6f;
+
+        /// <summary>Total times this athlete transitioned into <paramref name="mood"/> since enable or last reset.</summary>
+        public int GetMoodCount(FaceMood mood) => _moodCounts[(int)mood];
+
+        /// <summary>How many of the 6 facial moods this athlete has genuinely entered.</summary>
+        public int DistinctMoodsUsed
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < _moodCounts.Length; i++) if (_moodCounts[i] > 0) count++;
+                return count;
+            }
+        }
+
+        public void ResetMoodCounts()
+        {
+            Array.Clear(_moodCounts, 0, _moodCounts.Length);
+            _lastCountedMood = (FaceMood)(-1);
+            RecordMood(CurrentMood);
+        }
+
+        void RecordMood(FaceMood mood)
+        {
+            int idx = (int)mood;
+            if (idx < 0 || idx >= _moodCounts.Length) return;
+            if (mood != _lastCountedMood)
+            {
+                _lastCountedMood = mood;
+                _moodCounts[idx]++;
+            }
+        }
+
+        /// <summary>Pure situational evaluator mapping one athlete's live race state to a facial mood (null = relax to Neutral).</summary>
+        public static FaceMood? EvaluateLiveMood(
+            bool isBad,
+            bool recovering,
+            float tiltDeg,
+            float danger,
+            bool wasInDanger,
+            bool wasExtremeDanger,
+            float effort,
+            float speedMps,
+            float nearestRivalDistM,
+            int rank1Based,
+            int totalAthletes,
+            bool finishedFirst,
+            bool isCrawler)
+        {
+            if (finishedFirst || (wasExtremeDanger && danger <= 0.25f && !isBad))
+                return FaceMood.Celebrate;
+            if (recovering || (!isCrawler && tiltDeg >= 34f) || danger >= 0.56f)
+                return FaceMood.Hurt;
+            if (isBad || (totalAthletes >= 4 && rank1Based >= totalAthletes - 1 && danger < 0.45f && effort < 0.68f))
+                return FaceMood.Sad;
+            if ((wasInDanger && danger <= 0.30f && !isBad) ||
+                (rank1Based == 1 && totalAthletes >= 2 && !isBad && danger < 0.35f))
+                return FaceMood.Happy;
+            if ((nearestRivalDistM > 0f && nearestRivalDistM <= 1.05f) || effort >= 0.62f)
+                return FaceMood.Angry;
+            if (rank1Based <= 3 && speedMps >= 2.1f && !isBad && danger < 0.35f)
+                return FaceMood.Happy;
+            return null;
+        }
+
+        static int MoodUrgency(FaceMood mood, bool isBad) => mood switch
+        {
+            FaceMood.Celebrate => 5,
+            FaceMood.Hurt => 4,
+            FaceMood.Sad => isBad ? 3 : 1,
+            FaceMood.Angry => 2,
+            FaceMood.Happy => 1,
+            _ => 0,
+        };
 
         void Awake()
         {
@@ -254,6 +334,7 @@ namespace PoOlympic
             ArenaAudio.VoiceSpoken += OnVoiceSpoken;
             AthleteTelemetry.Impact += OnImpact;
             BindBlendShapes();
+            RecordMood(CurrentMood);
             if (Application.isPlaying && (!HasBlendShapes || forceOverlay)) EnsureFaceQuad();
         }
 
@@ -309,6 +390,7 @@ namespace PoOlympic
         public void SetMood(FaceMood mood, float holdSeconds = 2.2f)
         {
             CurrentMood = mood;
+            RecordMood(mood);
             _holdRemaining = Mathf.Max(0.1f, holdSeconds);
             ApplyImmediate(mood);
         }
@@ -319,6 +401,7 @@ namespace PoOlympic
             _mpb ??= new MaterialPropertyBlock();
             if (_blendBindings.Count == 0) BindBlendShapes();
             CurrentMood = mood;
+            RecordMood(mood);
             _speechPulse = Mathf.Clamp01(speechPulse);
             _holdRemaining = float.PositiveInfinity;
             GetTargetsFor(mood, out float ts, out float tb, out float te, out float tm);
@@ -363,7 +446,7 @@ namespace PoOlympic
         void OnImpact(ImpactEvent e)
         {
             if (_runner == null || e.runner != _runner) return;
-            if (e.kind == ImpactEvent.Kind.BodySlam && e.weightRatio >= 1.2f)
+            if (e.kind == ImpactEvent.Kind.BodySlam && e.weightRatio >= 0.85f)
             {
                 SetMood(FaceMood.Hurt, 1.8f);
                 TriggerSpeechPulse(0.75f);
@@ -419,8 +502,13 @@ namespace PoOlympic
             {
                 _holdRemaining -= dt;
                 if (_holdRemaining <= 0f && CurrentMood != FaceMood.Neutral)
+                {
                     CurrentMood = FaceMood.Neutral;
+                    RecordMood(FaceMood.Neutral);
+                }
             }
+
+            EvaluateLiveSituation(dt);
 
             GetTargetsFor(CurrentMood, out float ts, out float tb, out float te, out float tm);
             if (CurrentMood == FaceMood.Celebrate)
@@ -442,6 +530,127 @@ namespace PoOlympic
             EyeOpen = Mathf.Lerp(EyeOpen, te * blink, k * 1.4f);
             MouthOpen = Mathf.Lerp(MouthOpen, Mathf.Max(tm, _speechPulse), k * 1.8f);
             PushWeightsToRenderers();
+        }
+
+        void EvaluateLiveSituation(float dt)
+        {
+            if (!Application.isPlaying || _runner == null) return;
+            var tm = TensionMeter.Instance;
+            if (tm == null || tm.board is not IBroadcastBoard board) return;
+
+            var phase = board.BoardState;
+            if (phase != _lastPhase)
+            {
+                if (phase == BoardPhase.Live)
+                {
+                    _holdRemaining = Mathf.Min(_holdRemaining, 0.45f);
+                    _wasInDanger = false;
+                    _wasExtremeDanger = false;
+                    _liveEvalTimer = 0f;
+                }
+                _lastPhase = phase;
+            }
+
+            if (phase != BoardPhase.Live) return;
+
+            _liveEvalTimer -= dt;
+            if (_liveEvalTimer > 0f) return;
+            _liveEvalTimer = 0.25f;
+
+            int rank1Based = 0;
+            int totalAthletes = 0;
+            bool isBad = false;
+            bool finishedFirst = false;
+            int idx = 0;
+            foreach (var row in board.Rows)
+            {
+                idx++;
+                totalAthletes++;
+                if (row.runner == _runner)
+                {
+                    rank1Based = row.place > 0 ? row.place : idx;
+                    isBad = row.bad;
+                    if (row.place == 1 && !row.bad && row.result != null && row.result.EndsWith(" s", StringComparison.Ordinal))
+                        finishedFirst = true;
+                }
+            }
+            if (rank1Based == 0) return;
+
+            float danger = tm.Danger.TryGetValue(_runner, out var dz) ? dz : 0f;
+            bool recovering = _runner.Recovering;
+            bool isCrawler = _runner.crawlSteering;
+            float tiltDeg = _tel != null && _tel.Ready ? _tel.TiltDeg : 0f;
+            float effort = _tel != null && _tel.Ready ? _tel.Effort : 0f;
+            float speedMps = _tel != null && _tel.Ready ? _tel.SpeedMps : 0f;
+
+            float nearestRivalDistM = -1f;
+            if (_tel != null && _tel.Ready)
+            {
+                var myPos = _tel.PelvisPosition;
+                float bestSq = float.MaxValue;
+                var all = AthleteTelemetry.All;
+                for (int i = 0; i < all.Count; i++)
+                {
+                    var other = all[i];
+                    if (other == null || other == _tel || !other.Ready || !other.isActiveAndEnabled) continue;
+                    var op = other.PelvisPosition;
+                    float dx = op.x - myPos.x;
+                    float dzz = op.z - myPos.z;
+                    float sq = dx * dx + dzz * dzz;
+                    if (sq < bestSq) bestSq = sq;
+                }
+                if (bestSq < float.MaxValue) nearestRivalDistM = Mathf.Sqrt(bestSq);
+            }
+
+            bool prevWasDanger = _wasInDanger;
+            bool prevWasExtreme = _wasExtremeDanger;
+            if (danger >= 0.80f || recovering)
+            {
+                _wasExtremeDanger = true;
+                _wasInDanger = true;
+            }
+            else if (danger >= 0.55f)
+            {
+                _wasInDanger = true;
+            }
+
+            var wantOpt = EvaluateLiveMood(isBad, recovering, tiltDeg, danger, prevWasDanger, prevWasExtreme,
+                                           effort, speedMps, nearestRivalDistM, rank1Based, totalAthletes,
+                                           finishedFirst, isCrawler);
+            if (!wantOpt.HasValue) return;
+
+            var want = wantOpt.Value;
+            int wantUrg = MoodUrgency(want, isBad);
+            int curUrg = MoodUrgency(CurrentMood, isBad);
+            bool saveTransition = CurrentMood == FaceMood.Hurt && want is FaceMood.Happy or FaceMood.Celebrate;
+            if (_holdRemaining > 0f && wantUrg <= curUrg && !saveTransition) return;
+
+            if ((prevWasExtreme || prevWasDanger) && want is FaceMood.Happy or FaceMood.Celebrate)
+            {
+                _wasInDanger = false;
+                _wasExtremeDanger = false;
+            }
+
+            switch (want)
+            {
+                case FaceMood.Celebrate:
+                    SetMood(FaceMood.Celebrate, 3.0f);
+                    TriggerSpeechPulse(0.75f);
+                    break;
+                case FaceMood.Hurt:
+                    SetMood(FaceMood.Hurt, 1.4f);
+                    TriggerSpeechPulse(0.60f);
+                    break;
+                case FaceMood.Sad:
+                    SetMood(FaceMood.Sad, 1.5f);
+                    break;
+                case FaceMood.Angry:
+                    SetMood(FaceMood.Angry, 1.3f);
+                    break;
+                case FaceMood.Happy:
+                    SetMood(FaceMood.Happy, 1.4f);
+                    break;
+            }
         }
 
         void PushWeightsToRenderers()
