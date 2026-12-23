@@ -13,7 +13,7 @@ namespace PoOlympic
     public static class MeetLineup
     {
         public const string MenuScene = "MainMenu";
-        public static readonly string[] Roster = { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG" };
+        public static readonly string[] Roster = { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG", "GRANDPA" };
 
         public static string[] Athletes { get; private set; } = Enumerable.Repeat(Roster[0], 8).ToArray();
         public static int EventNumber { get; private set; } = 1;

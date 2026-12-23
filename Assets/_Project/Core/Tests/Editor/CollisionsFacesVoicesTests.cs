@@ -174,6 +174,36 @@ namespace PoOlympic.Tests
         }
 
         [Test]
+        public void VictoryDanceController_LoadsClipAndAppliesBoundedPoseWithoutPhysX()
+        {
+            Assert.IsFalse(VictoryDanceController.UsesPhysX);
+            VictoryDanceController.ReloadClips();
+            var clip = VictoryDanceController.FindClip("victory_groove");
+            Assert.IsNotNull(clip, "Expected Resources/VictoryDances/victory_groove.json to load");
+            Assert.GreaterOrEqual(clip.frames.Length, 30);
+
+            var rots = new Dictionary<string, Quaternion>();
+            VictoryDanceController.SampleClip(clip, 0.45f, rots, out float hipY);
+            Assert.GreaterOrEqual(rots.Count, 12);
+            Assert.That(hipY, Is.InRange(-0.08f, 0.10f));
+
+            var go = new GameObject("TestDancer", typeof(VictoryDanceController));
+            try
+            {
+                var vd = go.GetComponent<VictoryDanceController>();
+                vd.StartDance("victory_groove");
+                Assert.IsTrue(vd.IsDancing);
+                Assert.AreEqual("victory_groove", vd.ActiveClipName);
+                vd.StopDance();
+                Assert.IsFalse(vd.IsDancing);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
         public void CrowdContact_CollisionBoostersAndBrawlSetting_WorkDeterministically()
         {
             float keepAgg = CrowdContact.Aggression;

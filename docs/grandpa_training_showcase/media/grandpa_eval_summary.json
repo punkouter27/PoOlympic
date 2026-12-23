@@ -1,0 +1,528 @@
+{
+  "seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004
+  ],
+  "rung0": {
+    "label": "Stage 2 \u00b7 Stand & Shove Test",
+    "ckpt": "p0a_v1/model_599.pt",
+    "passed": 5,
+    "total": 5,
+    "fell_count": 0,
+    "avg_hits_recovered": 8.4,
+    "avg_total_hits": 8.4,
+    "max_foot_exc_m": 0.333,
+    "episodes": [
+      {
+        "seed": 1000,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "hits": 8,
+        "recovered_hits": 8,
+        "worst_recovery_s": 0.0,
+        "max_foot_excursion_m": 0.27772049835681156,
+        "joint_vel_over_fraction": 0.0,
+        "max_tilt_after_hit_deg": 4.099314225898053,
+        "notes": []
+      },
+      {
+        "seed": 1001,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "hits": 9,
+        "recovered_hits": 9,
+        "worst_recovery_s": 0.0,
+        "max_foot_excursion_m": 0.33263668733267265,
+        "joint_vel_over_fraction": 0.0,
+        "max_tilt_after_hit_deg": 5.940683941618842,
+        "notes": []
+      },
+      {
+        "seed": 1002,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "hits": 8,
+        "recovered_hits": 8,
+        "worst_recovery_s": 0.7000000000000001,
+        "max_foot_excursion_m": 0.3086878052372748,
+        "joint_vel_over_fraction": 0.0,
+        "max_tilt_after_hit_deg": 11.953849757006026,
+        "notes": []
+      },
+      {
+        "seed": 1003,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "hits": 8,
+        "recovered_hits": 8,
+        "worst_recovery_s": 0.0,
+        "max_foot_excursion_m": 0.3235695729461624,
+        "joint_vel_over_fraction": 0.0,
+        "max_tilt_after_hit_deg": 5.560922158969341,
+        "notes": []
+      },
+      {
+        "seed": 1004,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "hits": 9,
+        "recovered_hits": 9,
+        "worst_recovery_s": 0.8,
+        "max_foot_excursion_m": 0.27935781875353244,
+        "joint_vel_over_fraction": 0.0,
+        "max_tilt_after_hit_deg": 14.60481661852165,
+        "notes": []
+      }
+    ]
+  },
+  "rung1": {
+    "label": "Stage 3 \u00b7 Straight-Line Run Test",
+    "ckpt": "p1_v1/model_2499.pt",
+    "passed": 4,
+    "total": 5,
+    "fell_count": 0,
+    "avg_dist_m": 30.01,
+    "avg_speed_err": 0.063,
+    "episodes": [
+      {
+        "seed": 1000,
+        "speed_cmd": 1.7349119687763968,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "distance_m": 30.001224219682104,
+        "finished": true,
+        "time_s": 18.1,
+        "vel_rms_err": 0.08278590737554496,
+        "lateral_drift_m": 0.33012906954035476,
+        "joint_vel_over_fraction": 0.0
+      },
+      {
+        "seed": 1001,
+        "speed_cmd": 1.9542674510037834,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "distance_m": 30.023509381443098,
+        "finished": true,
+        "time_s": 15.96,
+        "vel_rms_err": 0.07479767800203384,
+        "lateral_drift_m": 0.6764933575405389,
+        "joint_vel_over_fraction": 0.0
+      },
+      {
+        "seed": 1002,
+        "speed_cmd": 1.396858197022847,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "distance_m": 30.018733055310676,
+        "finished": true,
+        "time_s": 22.26,
+        "vel_rms_err": 0.05415195287319775,
+        "lateral_drift_m": 0.3534571677718411,
+        "joint_vel_over_fraction": 0.0
+      },
+      {
+        "seed": 1003,
+        "speed_cmd": 0.9325453273845348,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "distance_m": 30.016658712050955,
+        "finished": true,
+        "time_s": 33.28,
+        "vel_rms_err": 0.05802877313465971,
+        "lateral_drift_m": 0.21708297854691333,
+        "joint_vel_over_fraction": 0.0
+      },
+      {
+        "seed": 1004,
+        "speed_cmd": 0.48311171597508806,
+        "fell": false,
+        "fall_time": null,
+        "fall_reason": null,
+        "distance_m": 30.002156705336795,
+        "finished": true,
+        "time_s": 61.14,
+        "vel_rms_err": 0.04525542982453083,
+        "lateral_drift_m": 0.17443736045409808,
+        "joint_vel_over_fraction": 0.0
+      }
+    ]
+  },
+  "rung2": {
+    "label": "Stage 5 \u00b7 Multi-Direction Test (62% Done)",
+    "ckpt": "p2_v2/model_700.pt",
+    "passed": 4,
+    "total": 5,
+    "fell_count": 0,
+    "avg_back_m": 20.01,
+    "avg_turn_drift_m": 0.07,
+    "episodes": [
+      {
+        "seed": 1000,
+        "fell": null,
+        "segments": [
+          {
+            "kind": "turn",
+            "cmd": [
+              0.68,
+              0.0,
+              -1.234
+            ],
+            "lin_rms": 0.12688284183429868,
+            "lin_rms_stride": 0.096926982817804,
+            "yaw_rms": 0.18387245004277944,
+            "yaw_rms_stride": 0.0347634373889225
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              1.906,
+              0.0,
+              0.054
+            ],
+            "lin_rms": 0.14373235957158093,
+            "lin_rms_stride": 0.06039910124516597,
+            "yaw_rms": 0.19859589259557697,
+            "yaw_rms_stride": 0.06841495589109958
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              -0.599,
+              0.0,
+              0.503
+            ],
+            "lin_rms": 0.13274364537764702,
+            "lin_rms_stride": 0.05055591062845299,
+            "yaw_rms": 0.13354832419053833,
+            "yaw_rms_stride": 0.050199749104164276
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              1.334,
+              0.0,
+              0.159
+            ],
+            "lin_rms": 0.0925138754019391,
+            "lin_rms_stride": 0.03892802846063535,
+            "yaw_rms": 0.17460673185930475,
+            "yaw_rms_stride": 0.038505435041811045
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              1.663,
+              0.0,
+              -0.055
+            ],
+            "lin_rms": 0.12470848208556355,
+            "lin_rms_stride": 0.0506788615991702,
+            "yaw_rms": 0.18231893403539157,
+            "yaw_rms_stride": 0.03741204881839173
+          }
+        ],
+        "turntable_s": 2.5,
+        "turntable_drift_m": 0.07107610002134007,
+        "brake_m": 1.2503590777310358,
+        "backward_m": 20.004408592907197,
+        "joint_vel_over_fraction": 0.0
+      },
+      {
+        "seed": 1001,
+        "fell": null,
+        "segments": [
+          {
+            "kind": "sprint",
+            "cmd": [
+              -0.609,
+              0.0,
+              0.372
+            ],
+            "lin_rms": 0.09889589096422725,
+            "lin_rms_stride": 0.05688071401166928,
+            "yaw_rms": 0.1458148901831094,
+            "yaw_rms_stride": 0.07675456430722874
+          },
+          {
+            "kind": "turn",
+            "cmd": [
+              0.142,
+              0.0,
+              -1.446
+            ],
+            "lin_rms": 0.12911927342762639,
+            "lin_rms_stride": 0.08979544213894934,
+            "yaw_rms": 0.21369103805772055,
+            "yaw_rms_stride": 0.047115100366330744
+          },
+          {
+            "kind": "stop",
+            "cmd": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "lin_rms": 0.03745619634958211,
+            "lin_rms_stride": 0.03745619634958211,
+            "yaw_rms": 0.019950380808938076,
+            "yaw_rms_stride": 0.019950380808938076
+          },
+          {
+            "kind": "crab",
+            "cmd": [
+              0.397,
+              -0.841,
+              0.0
+            ],
+            "lin_rms": 0.19663881443502493,
+            "lin_rms_stride": 0.1650216344091883,
+            "yaw_rms": 0.1668049897256298,
+            "yaw_rms_stride": 0.013953618787969883
+          },
+          {
+            "kind": "stop",
+            "cmd": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "lin_rms": 0.048273837906114725,
+            "lin_rms_stride": 0.048273837906114725,
+            "yaw_rms": 0.04524346932943934,
+            "yaw_rms_stride": 0.04524346932943934
+          }
+        ],
+        "turntable_s": 2.58,
+        "turntable_drift_m": 0.0771370487115528,
+        "brake_m": 1.2503590777310358,
+        "backward_m": 20.026323643103478,
+        "joint_vel_over_fraction": 0.0
+      },
+      {
+        "seed": 1002,
+        "fell": null,
+        "segments": [
+          {
+            "kind": "crab",
+            "cmd": [
+              0.238,
+              -0.213,
+              0.0
+            ],
+            "lin_rms": 0.10632602940660142,
+            "lin_rms_stride": 0.0700248897221214,
+            "yaw_rms": 0.15791628880154132,
+            "yaw_rms_stride": 0.014153448926410829
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              -0.911,
+              0.0,
+              0.354
+            ],
+            "lin_rms": 0.11051695838299361,
+            "lin_rms_stride": 0.0670847143547558,
+            "yaw_rms": 0.1441840195796414,
+            "yaw_rms_stride": 0.049576123429863436
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              0.183,
+              0.0,
+              0.509
+            ],
+            "lin_rms": 0.10050803171481938,
+            "lin_rms_stride": 0.07641916742211301,
+            "yaw_rms": 0.1682592407910245,
+            "yaw_rms_stride": 0.049064542835230415
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              2.187,
+              0.0,
+              -0.37
+            ],
+            "lin_rms": 0.17984826662761544,
+            "lin_rms_stride": 0.1088853907971367,
+            "yaw_rms": 0.20258224108297618,
+            "yaw_rms_stride": 0.07954885874686933
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              -1.11,
+              0.0,
+              0.098
+            ],
+            "lin_rms": 0.11643339550750532,
+            "lin_rms_stride": 0.0681512210305938,
+            "yaw_rms": 0.14869790530706603,
+            "yaw_rms_stride": 0.06984003493193627
+          }
+        ],
+        "turntable_s": 2.5,
+        "turntable_drift_m": 0.07107610002134007,
+        "brake_m": 1.2503590777310358,
+        "backward_m": 20.001751944087637,
+        "joint_vel_over_fraction": 0.0
+      },
+      {
+        "seed": 1003,
+        "fell": null,
+        "segments": [
+          {
+            "kind": "sprint",
+            "cmd": [
+              0.755,
+              0.0,
+              0.167
+            ],
+            "lin_rms": 0.1037031835675105,
+            "lin_rms_stride": 0.08072700038342431,
+            "yaw_rms": 0.15668913777242,
+            "yaw_rms_stride": 0.06852940539615103
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              1.212,
+              0.0,
+              0.489
+            ],
+            "lin_rms": 0.11113262871556262,
+            "lin_rms_stride": 0.07444298075869506,
+            "yaw_rms": 0.16571888800654724,
+            "yaw_rms_stride": 0.04647894020125055
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              1.699,
+              0.0,
+              0.377
+            ],
+            "lin_rms": 0.10758751933350527,
+            "lin_rms_stride": 0.03854753107917751,
+            "yaw_rms": 0.17677381019940266,
+            "yaw_rms_stride": 0.054930599074727714
+          },
+          {
+            "kind": "turn",
+            "cmd": [
+              0.158,
+              0.0,
+              1.955
+            ],
+            "lin_rms": 0.12748441326980184,
+            "lin_rms_stride": 0.09990536355536632,
+            "yaw_rms": 0.160788835606361,
+            "yaw_rms_stride": 0.04093302460444757
+          },
+          {
+            "kind": "turn",
+            "cmd": [
+              0.689,
+              0.0,
+              0.9
+            ],
+            "lin_rms": 0.1258371223601451,
+            "lin_rms_stride": 0.06871981297918349,
+            "yaw_rms": 0.168439854791817,
+            "yaw_rms_stride": 0.06069006143445827
+          }
+        ],
+        "turntable_s": 2.58,
+        "turntable_drift_m": 0.0771370487115528,
+        "brake_m": 1.2503590777310358,
+        "backward_m": 20.00252869990943,
+        "joint_vel_over_fraction": 0.0
+      },
+      {
+        "seed": 1004,
+        "fell": null,
+        "segments": [
+          {
+            "kind": "sprint",
+            "cmd": [
+              -0.828,
+              0.0,
+              -0.124
+            ],
+            "lin_rms": 0.09355264900462969,
+            "lin_rms_stride": 0.06538760281507605,
+            "yaw_rms": 0.13821026686052768,
+            "yaw_rms_stride": 0.06029157264746057
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              1.047,
+              0.0,
+              -0.235
+            ],
+            "lin_rms": 0.11898804885309727,
+            "lin_rms_stride": 0.08357264491734417,
+            "yaw_rms": 0.17458180196731105,
+            "yaw_rms_stride": 0.03441778506433229
+          },
+          {
+            "kind": "sprint",
+            "cmd": [
+              -1.263,
+              0.0,
+              -0.009
+            ],
+            "lin_rms": 0.12110751713053719,
+            "lin_rms_stride": 0.08071860749665546,
+            "yaw_rms": 0.16926589909830791,
+            "yaw_rms_stride": 0.08058069246828309
+          },
+          {
+            "kind": "turn",
+            "cmd": [
+              1.092,
+              0.0,
+              2.066
+            ],
+            "lin_rms": 0.11494711650115828,
+            "lin_rms_stride": 0.043268912677550043,
+            "yaw_rms": 0.2670640870948149,
+            "yaw_rms_stride": 0.1041064559847063
+          },
+          {
+            "kind": "crab",
+            "cmd": [
+              -0.106,
+              -0.794,
+              0.0
+            ],
+            "lin_rms": 0.16227831246309374,
+            "lin_rms_stride": 0.14339864961430332,
+            "yaw_rms": 0.18856593534700922,
+            "yaw_rms_stride": 0.017021366722464203
+          }
+        ],
+        "turntable_s": 2.5,
+        "turntable_drift_m": 0.07107610002134007,
+        "brake_m": 1.2503590777310358,
+        "backward_m": 20.0026020176748,
+        "joint_vel_over_fraction": 0.0
+      }
+    ]
+  }
+}

@@ -7,7 +7,7 @@
 .menu-root {
     flex-grow: 1;
     align-items: center;
-    background-color: var(--po-ink);
+    background-color: var(--po-bg-top);
     -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-Regular.ttf");
     color: var(--po-fg);
 }
@@ -19,28 +19,89 @@
 /* landscape: a wider column (MainMenuController doubles the event grid's columns) */
 .menu-root--wide > .menu-panel {
     max-width: 2560px;
-    padding: var(--po-pad) var(--po-gap) var(--po-pad-s) var(--po-gap);
+    padding: var(--po-pad-s) var(--po-gap) var(--po-s4) var(--po-gap);
 }
-/* landscape: the panel is 1920 units tall on a screen only ~1080 px high, so the portrait sizes came out ~16 px on a
-   desktop while the event tiles stood two-thirds empty. Larger type and targets here (the tokens are inherited, so
-   everything under the root follows); the detail box grows so the top 5 still fits. */
+/* landscape: refined typography & generous targets without starving the 16-event grid */
 .menu-root.menu-root--wide {
-    --po-text: 38px;
-    --po-text-name: 40px;
-    --po-text-m: 42px;
-    --po-text-h: 48px;
-    --po-text-l: 50px;
-    --po-text-xl: 58px;
-    --po-btn: 120px;
+    --po-text: 34px;
+    --po-text-name: 36px;
+    --po-text-m: 38px;
+    --po-text-h: 44px;
+    --po-text-l: 46px;
+    --po-text-xl: 54px;
+    --po-btn: 112px;
 }
-.menu-root--wide .detail { height: 380px; }
-.menu-root--wide .detail-head { height: 60px; }
-.menu-root--wide .record-top-row { height: 50px; }
-.menu-root--wide .record-top-rank { width: 60px; }
+.menu-root--wide .detail { height: 236px; }
+.menu-root--wide .detail--records { height: 320px; }
+.menu-root--wide .detail-head { height: 52px; }
+.menu-root--wide .record-top-row { height: 42px; }
+.menu-root--wide .record-top-rank { width: 56px; }
 .menu-anchor { flex-shrink: 0; }
 .menu-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
-#anchorTop, .roster, .slots, .event-grid, .detail, .action-row { margin-bottom: var(--po-pad); }
-.slots { margin-bottom: var(--po-s4); }
+#anchorTop, .lineup-zone, .cat-bar, .event-grid, .detail, .action-row { margin-bottom: var(--po-pad-s); }
+.lineup-zone {
+    flex-shrink: 0;
+    padding: var(--po-pad-s);
+    background-color: var(--po-glass-card);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
+    border-radius: var(--po-radius-l);
+}
+.roster { margin-bottom: var(--po-pad-s); }
+.slots { margin-bottom: 0; }
+
+/* desktop quick pills inside _anchors.Extra (#4) */
+.menu-quick-btn {
+    height: var(--po-chip);
+    margin: 0 var(--po-pad-s) 0 0;
+    padding: 0 var(--po-gap);
+    -unity-text-align: middle-center;
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    font-size: var(--po-text);
+    color: var(--po-fg);
+    background-color: var(--po-glass-card);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
+    border-radius: var(--po-radius);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
+}
+.menu-quick-btn:hover { background-color: var(--po-card-hover); scale: 1.02 1.02; }
+.menu-quick-btn:active { scale: 0.96 0.96; }
+.menu-quick-btn:disabled { opacity: 0.35; }
+
+/* desktop category highlight bar (#5): non-matching tiles dim via opacity (zero layout shift) */
+.cat-bar {
+    display: none;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+.menu-root--wide .cat-bar { display: flex; }
+.cat-chip {
+    height: var(--po-chip);
+    margin: 0 var(--po-pad-s) 0 0;
+    padding: 0 var(--po-s24);
+    -unity-text-align: middle-center;
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    font-size: var(--po-text);
+    letter-spacing: 1px;
+    color: var(--po-soft);
+    background-color: var(--po-glass-card);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
+    border-radius: var(--po-radius-pill);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
+}
+.cat-chip:hover { background-color: var(--po-card-hover); scale: 1.02 1.02; }
+.cat-chip--on {
+    color: var(--po-ink);
+    background-color: var(--po-cyan);
+    border-color: var(--po-cyan);
+}
 
 /* ---------- roster: tap a card = all 8 lanes ---------- */
 .roster { flex-direction: column; flex-shrink: 0; }   /* rows of roster slots (RosterGridView) */
@@ -105,11 +166,13 @@
 .roster-slot--grandma { border-bottom-color: var(--po-grandma); }
 .roster-slot--kim { border-bottom-color: var(--po-kim); }
 .roster-slot--tong { border-bottom-color: var(--po-tong); }
+.roster-slot--grandpa { border-bottom-color: var(--po-grandpa); }
 /* empty states: named in text, and each looks different (hollow / dim / placeholder) */
 .roster-slot--unassigned { background-color: var(--po-ink); border-color: var(--po-hairline); }
 .roster-slot--unassigned .athlete-name { color: var(--po-muted); }
-.roster-slot--locked { background-color: var(--po-tile); border-color: var(--po-muted); opacity: 0.7; }
-.roster-slot--locked .athlete-name { color: var(--po-soft); }
+.roster-slot--locked { background-color: var(--po-ink); border-color: var(--po-glass-gold); opacity: 0.78; }
+.roster-slot--locked .athlete-name { color: var(--po-gold-soft); }
+.roster-slot--locked .athlete-stats { color: var(--po-muted); }
 .roster-slot--loading { background-color: var(--po-tile); border-color: var(--po-hairline); }
 .roster-slot--loading .athlete-name { color: var(--po-muted); }
 .roster-slot--unassigned:hover, .roster-slot--locked:hover, .roster-slot--loading:hover, .roster-slot--invalid:hover { scale: 1 1; }
@@ -142,6 +205,7 @@
 .entrant--grandma { border-bottom-color: var(--po-grandma); }
 .entrant--kim { border-bottom-color: var(--po-kim); }
 .entrant--tong { border-bottom-color: var(--po-tong); }
+.entrant--grandpa { border-bottom-color: var(--po-grandpa); }
 .entrant--sub { opacity: 0.55; }
 .entrant--bye { opacity: 0.45; }                   /* empty slot: reads BYE */
 .entrant--fixed { opacity: 0.7; }
@@ -149,7 +213,7 @@
 .entrant-name { -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); font-size: var(--po-text); white-space: nowrap; }
 
 /* ---------- events: fixed grid (rows grow to fill the viewport) ---------- */
-.event-grid { flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.event-grid { flex-grow: 1; flex-shrink: 1; min-height: 0; padding-left: var(--po-pad-s); padding-right: var(--po-pad-s); }
 .event-row { flex-direction: row; flex-grow: 1; flex-basis: 0; min-height: 0; }
 .event-row--gap { margin-bottom: var(--po-pad-s); }
 .event-button {
@@ -162,9 +226,9 @@
     align-items: flex-start;
     justify-content: flex-start;
     overflow: hidden;
-    background-color: var(--po-card);
-    border-width: var(--po-line);
-    border-color: var(--po-card);
+    background-color: var(--po-glass-card);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
     border-radius: var(--po-radius-l);
     color: var(--po-fg);
     transition-property: scale, opacity;
@@ -174,8 +238,9 @@
 .event-button--gap { margin-right: var(--po-pad-s); }
 .event-button:hover { background-color: var(--po-card-hover); scale: 1.015 1.015; }
 .event-button:active { scale: 0.98 0.98; }
-.event-button--selected { border-color: var(--po-gold); background-color: var(--po-card-selected); }
-.event-button--in-gauntlet { border-color: var(--po-cyan); }
+.event-button--selected { border-width: var(--po-line); border-color: var(--po-gold); background-color: var(--po-card-selected); }
+.event-button--in-gauntlet { border-width: var(--po-line); border-color: var(--po-cyan); }
+.event-button--dim { opacity: 0.34; }
 .event-button--empty { visibility: hidden; }
 .event-button--coming-soon { opacity: 0.58; }
 .event-number { font-size: var(--po-text-h); color: var(--po-gold); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
@@ -197,13 +262,17 @@
     border-radius: var(--po-radius-pill);
 }
 
-/* ---------- selected event: rules + world record line, or (tap the record line) its all-time top 5 ---------- */
+/* ---------- selected event: sleek fused glass card (#6) ---------- */
 .detail {
     height: 300px;
     flex-shrink: 0;
     overflow: hidden;
     padding: var(--po-s10) var(--po-gap);
-    background-color: var(--po-tile);
+    background-color: var(--po-glass-card);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
+    border-top-width: var(--po-rule);
+    border-top-color: var(--po-gold);
     border-radius: var(--po-radius-l);
 }
 .detail-head { flex-direction: row; align-items: center; height: 44px; }
@@ -264,9 +333,9 @@
 .play-button:active { scale: 0.97 0.97; }
 .play-button:disabled { opacity: 0.4; }
 
-/* bottom bar centre: the last gauntlet / RUN ALL champion (one line; the full standings are the series results card)
-   and the demo season (it wraps, capped at six lines so the event grid keeps its room — nothing scrolls) */
+/* bottom bar centre: sleek one-line summary on wide screens (#8), wraps on narrow portrait */
 .menu-last { flex-grow: 1; flex-shrink: 1; max-height: 216px; font-size: var(--po-text); color: var(--po-cyan); white-space: normal; overflow: hidden; }
+.menu-root--wide .menu-last { white-space: nowrap; text-overflow: ellipsis; max-height: 60px; }
 
 /* the Tab overlay sits in the event detail box (not over the action buttons) */
 .detail { position: relative; }
@@ -323,6 +392,7 @@
 .sr-chip--grandma { background-color: var(--po-grandma); color: var(--po-white); }
 .sr-chip--kim { background-color: var(--po-kim); color: var(--po-on-kim); }
 .sr-chip--tong { background-color: var(--po-tong); color: var(--po-on-tong); }
+.sr-chip--grandpa { background-color: var(--po-grandpa); color: var(--po-on-grandpa); }
 .sr-c-name { flex-grow: 1; flex-shrink: 1; min-width: 0; text-overflow: ellipsis; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .sr-c-pts { width: 64px; flex-shrink: 0; -unity-text-align: middle-right; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .sr-c-wins { width: 80px; flex-shrink: 0; -unity-text-align: middle-right; }

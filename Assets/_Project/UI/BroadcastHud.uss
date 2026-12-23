@@ -14,24 +14,76 @@
     color: var(--po-fg);
 }
 
-/* ---------- docks: the camera renders only into .bh-hole (BroadcastCamera.SetViewport) ---------- */
+/* ---------- docks: translucent glass floating over the fullscreen 3D camera (#11) ---------- */
 .bh-dock-top {
     flex-shrink: 0;
-    padding: var(--po-pad) var(--po-s24) var(--po-s10) var(--po-s24);
-    background-color: var(--po-dock);
-    border-bottom-width: var(--po-rule);
-    border-bottom-color: var(--po-gold);
+    padding: var(--po-s10) var(--po-s24) var(--po-pad-s) var(--po-s24);
+    background-color: var(--po-glass);
+    border-bottom-width: var(--po-hair);
+    border-bottom-color: var(--po-glass-border);
+    transition-property: opacity, translate;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out-cubic;
 }
 .bh-hole { flex-grow: 1; justify-content: center; }
 .bh-dock-bottom {
     flex-shrink: 0;
-    padding: var(--po-s10) var(--po-s24) var(--po-pad) var(--po-s24);
-    background-color: var(--po-dock);
-    border-top-width: var(--po-rule);
-    border-top-color: var(--po-cyan);
+    padding: var(--po-pad-s) var(--po-s24) var(--po-s10) var(--po-s24);
+    background-color: var(--po-glass);
+    border-top-width: var(--po-hair);
+    border-top-color: var(--po-glass-border);
+    transition-property: opacity, translate;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out-cubic;
 }
 
-/* ---------- TR: clock beside the menu button ---------- */
+/* ---------- close-up / podium auto-fade (#12): let faces & victory dances breathe ---------- */
+.bh-frame--closeup .bh-standings,
+.bh-frame--closeup .bh-tugbar,
+.bh-frame--closeup .po-tension-rail,
+.bh-frame--closeup .bh-ticker {
+    opacity: 0;
+}
+.bh-frame--closeup .bh-dock-top {
+    background-color: var(--po-shade-45);
+    border-bottom-color: var(--po-glass-border);
+}
+.bh-frame--closeup .bh-dock-bottom {
+    background-color: var(--po-shade-45);
+    border-top-color: var(--po-glass-border);
+}
+/* keep countdown / winner pill clear of the athlete's face during close-ups */
+.bh-frame--closeup .bh-hole { justify-content: flex-start; padding-top: var(--po-s24); }
+.bh-frame--closeup .bh-banner { font-size: var(--po-text-xxl); }
+
+/* ---------- TR: watch-control micro-cluster (#18) + clock beside the menu button ---------- */
+.bh-watch {
+    flex-direction: row;
+    align-items: center;
+    margin-right: var(--po-pad);
+    flex-shrink: 0;
+}
+.bh-watch-btn {
+    min-width: 78px;
+    height: var(--po-chip);
+    margin: 0 var(--po-s4) 0 0;
+    padding: 0 var(--po-s10);
+    -unity-text-align: middle-center;
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    font-size: var(--po-text);
+    color: var(--po-fg);
+    background-color: var(--po-glass-card);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
+    border-radius: var(--po-radius);
+    transition-property: scale, opacity;
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out-cubic;
+}
+.bh-watch-btn:hover { background-color: var(--po-card-hover); scale: 1.03 1.03; }
+.bh-watch-btn:active { scale: 0.95 0.95; }
+.bh-watch-btn--on { background-color: var(--po-gold); color: var(--po-ink); border-color: var(--po-gold); }
+
 .bh-clockbox {
     flex-shrink: 1;
     min-width: 0;
@@ -53,17 +105,120 @@
     max-width: 330px;
 }
 
-/* ---------- standings (no header row: place · chip · lane · result speak for themselves) ---------- */
-.bh-standings {
-    margin-top: var(--po-pad-s);
-    padding: var(--po-s4) var(--po-pad-s);
-    background-color: var(--po-scrim-soft);
+/* ---------- 4v4 Team Tug-of-War Scorebar (#15) ---------- */
+.bh-tugbar {
+    flex-direction: row;
+    align-items: center;
+    height: 52px;
+    margin-top: var(--po-s6);
+    padding: 0 var(--po-pad);
+    background-color: var(--po-glass-hi);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
     border-radius: var(--po-radius);
+    transition-property: opacity, scale;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
+}
+.bh-tug-side {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+.bh-tug-label {
+    font-size: var(--po-text);
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    letter-spacing: 1px;
+    margin-right: var(--po-pad-s);
+}
+.bh-tug-label--blue { color: var(--po-team-blue); }
+.bh-tug-label--red { color: var(--po-team-red); margin-right: 0; margin-left: var(--po-pad-s); }
+.bh-tug-chips { flex-direction: row; align-items: center; }
+.bh-tug-chip {
+    width: 32px;
+    height: 32px;
+    margin: 0 var(--po-s2);
+    -unity-text-align: middle-center;
+    font-size: var(--po-text);
+    -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
+    border-radius: var(--po-radius-s);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
+}
+.bh-tug-track {
+    flex-grow: 1;
+    height: 16px;
+    margin: 0 var(--po-gap);
+    background-color: var(--po-ink);
+    border-radius: var(--po-radius-pill);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
+    justify-content: center;
+    overflow: hidden;
+}
+.bh-tug-mid {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--po-white);
+    opacity: 0.5;
+}
+.bh-tug-fill-blue {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    background-color: var(--po-team-blue-tint);
+}
+.bh-tug-fill-red {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    background-color: var(--po-team-red-tint);
+}
+.bh-tug-flag {
+    position: absolute;
+    left: 50%;
+    top: -4px;
+    width: 16px;
+    height: 24px;
+    translate: -8px 0;
+    border-radius: var(--po-radius-s);
+    background-color: var(--po-gold);
+    border-width: var(--po-hair);
+    border-color: var(--po-white);
+    transition-property: translate;
+    transition-duration: 0.14s;
+    transition-timing-function: ease-out-cubic;
+}
+.bh-tug-hint {
+    margin-left: var(--po-pad-s);
+    font-size: var(--po-text);
+    color: var(--po-cyan);
+    flex-shrink: 0;
+}
+
+/* ---------- standings: sleek slim top-3 (#13-#14) ---------- */
+.bh-standings {
+    margin-top: var(--po-s6);
+    padding: var(--po-s2) var(--po-pad-s);
+    background-color: var(--po-glass-hi);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
+    border-radius: var(--po-radius);
+    transition-property: opacity;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
 }
 .bh-row {
     flex-direction: row;
     align-items: center;
-    height: 48px;
+    height: 44px;
     padding: 0 var(--po-s6);
     border-radius: var(--po-radius-s);
     transition-property: opacity, scale;
@@ -87,6 +242,7 @@
 .bh-chip--grandma { background-color: var(--po-grandma); color: var(--po-white); }
 .bh-chip--kim { background-color: var(--po-kim); color: var(--po-on-kim); }
 .bh-chip--tong { background-color: var(--po-tong); color: var(--po-on-tong); }
+.bh-chip--grandpa { background-color: var(--po-grandpa); color: var(--po-on-grandpa); }
 .bh-c-name { width: 92px; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .bh-c-result { flex-grow: 1; flex-shrink: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .bh-row > .bh-c-badge {
@@ -147,14 +303,16 @@
     border-radius: var(--po-radius-l);
 }
 
-/* ---------- story strip: the athlete on camera — chip, name, tag, speed, tired % (one row) ---------- */
+/* ---------- story strip: sleek single-line lower-third + status ring (#16-#17) ---------- */
 .bh-story {
     flex-direction: row;
     align-items: center;
-    height: 64px;
-    margin-bottom: var(--po-pad-s);
+    height: 54px;
+    margin-bottom: var(--po-s6);
     padding: 0 var(--po-s14);
-    background-color: var(--po-panel);
+    background-color: var(--po-glass-hi);
+    border-width: var(--po-hair);
+    border-color: var(--po-glass-border);
     border-left-width: var(--po-bar);
     border-left-color: var(--po-cyan);
     border-radius: var(--po-radius);
@@ -162,7 +320,17 @@
     transition-duration: 0.16s;
     transition-timing-function: ease-out-cubic;
 }
-.bh-story > .bh-c-chip { margin-right: var(--po-s10); }
+.bh-story > .bh-c-chip {
+    margin-right: var(--po-s10);
+    border-width: var(--po-line);
+    border-color: var(--po-status-ok);
+}
+.bh-story--ok > .bh-c-chip { border-color: var(--po-status-ok); }
+.bh-story--warn > .bh-c-chip { border-color: var(--po-status-warn); }
+.bh-story--hot > .bh-c-chip { border-color: var(--po-status-hot); }
+.bh-story--ok { border-left-color: var(--po-status-ok); }
+.bh-story--warn { border-left-color: var(--po-status-warn); }
+.bh-story--hot { border-left-color: var(--po-status-hot); }
 .bh-story-name { font-size: var(--po-text-m); margin-right: var(--po-pad); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); white-space: nowrap; }
 .bh-story-tag {
     font-size: var(--po-text);
@@ -173,11 +341,11 @@
     background-color: var(--po-cyan);
     -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
 }
-.bh-story-tag--hot { background-color: var(--po-red); }
+.bh-story-tag--hot { background-color: var(--po-status-hot); color: var(--po-white); }
 .bh-story-gap { flex-grow: 1; }
 .bh-story-val { font-size: var(--po-text-m); margin-left: var(--po-s24); white-space: nowrap; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 
-/* ---------- bottom bar centre: ticker, or the primary action at the result ---------- */
+/* ---------- bottom bar centre: single-line ticker (#16), or the primary action at the result ---------- */
 .bh-ticker {
     flex-grow: 1;
     flex-shrink: 1;
@@ -186,7 +354,10 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--po-fg);
+    color: var(--po-soft);
+    transition-property: opacity;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
 }
 .bh-btn-small {
     -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf");
@@ -205,18 +376,16 @@
 .bh-btn-small:active { scale: 0.96 0.96; }
 .bh-btn--primary:hover { background-color: var(--po-green-soft); scale: 1.02 1.02; }
 
-/* ---------- overlay: the match card (single event, after the medal ceremony) ---------- */
+/* ---------- overlay: translucent match card (#19) so the dancing winner shines behind it ---------- */
 .bh-overlay {
     position: absolute;
     left: 50px;
     right: 50px;
-    top: 22%;
-    padding: var(--po-s32) var(--po-s32);
-    /* opaque: in the linear colour space a 93 % scrim blended like ~60 %, and the podium and crowd showed through
-       the rows */
-    background-color: var(--po-panel);
-    border-width: var(--po-rule);
-    border-color: var(--po-gold);
+    top: 18%;
+    padding: var(--po-s24) var(--po-s32);
+    background-color: var(--po-glass-hi);
+    border-width: var(--po-line);
+    border-color: var(--po-glass-gold);
     border-radius: var(--po-radius-l);
     transition-property: opacity, scale;
     transition-duration: 0.16s;
@@ -265,7 +434,7 @@
 
 /* ---------- Top 20 GPU-composited utilities (opacity, scale, translate only) ---------- */
 .po-alert-pill {
-    padding: 4px 14px;
+    padding: var(--po-s4) var(--po-s14);
     border-radius: var(--po-radius-pill);
     background-color: var(--po-card);
     color: var(--po-fg);
@@ -277,7 +446,16 @@
 }
 .po-alert-pill--warn { border-color: var(--po-gold); }
 .po-alert-pill--fault { border-color: var(--po-red); }
-.po-tension-rail { height: 8px; border-radius: var(--po-radius-pill); background-color: var(--po-scrim-soft); overflow: hidden; }
+.po-tension-rail {
+    height: 6px;
+    margin-top: var(--po-s4);
+    border-radius: var(--po-radius-pill);
+    background-color: var(--po-scrim-soft);
+    overflow: hidden;
+    transition-property: opacity;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out-cubic;
+}
 .po-tension-fill {
     flex-grow: 1;
     background-color: var(--po-gold);

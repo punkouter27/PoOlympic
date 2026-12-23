@@ -76,8 +76,18 @@ namespace PoOlympic
                 var t = b.body.transform;
                 b.bone.SetPositionAndRotation(t.position + t.rotation * b.offsetPos, t.rotation * b.offsetRot);
             }
+            if (!_danceTried)
+            {
+                _danceTried = true;
+                _dance = GetComponentInParent<VictoryDanceController>();
+            }
+            if (_dance != null && _dance.IsActiveForDance)
+                _dance.ApplyDancePose(bindings, Time.unscaledDeltaTime);
             Gaze();
         }
+
+        VictoryDanceController _dance;
+        bool _danceTried;
 
         // ---------------------------------------------------------------- gaze (render only)
         // The physics has no neck joint (the head is welded to the "head" body that drives the Neck bone), so gaze is a

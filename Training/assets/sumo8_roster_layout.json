@@ -79,6 +79,21 @@
    "yaw_deg": 180.0
   },
   {
+   "lane": 0,
+   "prefix": "P0_",
+   "body": "grandpa",
+   "origin": [
+    2.15,
+    0.0,
+    0.0
+   ],
+   "cubes": [
+    0,
+    1
+   ],
+   "yaw_deg": 180.0
+  },
+  {
    "lane": 1,
    "prefix": "L1_",
    "body": "matt",
@@ -142,6 +157,21 @@
    "lane": 1,
    "prefix": "T1_",
    "body": "tong",
+   "origin": [
+    1.5203,
+    1.5203,
+    0.0
+   ],
+   "cubes": [
+    2,
+    3
+   ],
+   "yaw_deg": 225.0
+  },
+  {
+   "lane": 1,
+   "prefix": "P1_",
+   "body": "grandpa",
    "origin": [
     1.5203,
     1.5203,
@@ -229,6 +259,21 @@
    "yaw_deg": 270.0
   },
   {
+   "lane": 2,
+   "prefix": "P2_",
+   "body": "grandpa",
+   "origin": [
+    0.0,
+    2.15,
+    0.0
+   ],
+   "cubes": [
+    4,
+    5
+   ],
+   "yaw_deg": 270.0
+  },
+  {
    "lane": 3,
    "prefix": "L3_",
    "body": "matt",
@@ -292,6 +337,21 @@
    "lane": 3,
    "prefix": "T3_",
    "body": "tong",
+   "origin": [
+    -1.5203,
+    1.5203,
+    0.0
+   ],
+   "cubes": [
+    6,
+    7
+   ],
+   "yaw_deg": 315.0
+  },
+  {
+   "lane": 3,
+   "prefix": "P3_",
+   "body": "grandpa",
    "origin": [
     -1.5203,
     1.5203,
@@ -374,6 +434,20 @@
    ]
   },
   {
+   "lane": 4,
+   "prefix": "P4_",
+   "body": "grandpa",
+   "origin": [
+    -2.15,
+    0.0,
+    0.0
+   ],
+   "cubes": [
+    8,
+    9
+   ]
+  },
+  {
    "lane": 5,
    "prefix": "L5_",
    "body": "matt",
@@ -437,6 +511,21 @@
    "lane": 5,
    "prefix": "T5_",
    "body": "tong",
+   "origin": [
+    -1.5203,
+    -1.5203,
+    0.0
+   ],
+   "cubes": [
+    10,
+    11
+   ],
+   "yaw_deg": 45.0
+  },
+  {
+   "lane": 5,
+   "prefix": "P5_",
+   "body": "grandpa",
    "origin": [
     -1.5203,
     -1.5203,
@@ -524,6 +613,21 @@
    "yaw_deg": 90.0
   },
   {
+   "lane": 6,
+   "prefix": "P6_",
+   "body": "grandpa",
+   "origin": [
+    -0.0,
+    -2.15,
+    0.0
+   ],
+   "cubes": [
+    12,
+    13
+   ],
+   "yaw_deg": 90.0
+  },
+  {
    "lane": 7,
    "prefix": "L7_",
    "body": "matt",
@@ -597,6 +701,21 @@
     15
    ],
    "yaw_deg": 135.0
+  },
+  {
+   "lane": 7,
+   "prefix": "P7_",
+   "body": "grandpa",
+   "origin": [
+    1.5203,
+    -1.5203,
+    0.0
+   ],
+   "cubes": [
+    14,
+    15
+   ],
+   "yaw_deg": 135.0
   }
  ],
  "pedestal_h": 0.0,
@@ -607,56 +726,64 @@
    "zombie",
    "grandma",
    "kim",
-   "tong"
+   "tong",
+   "grandpa"
   ],
   [
    "matt",
    "zombie",
    "grandma",
    "kim",
-   "tong"
+   "tong",
+   "grandpa"
   ],
   [
    "matt",
    "zombie",
    "grandma",
    "kim",
-   "tong"
+   "tong",
+   "grandpa"
   ],
   [
    "matt",
    "zombie",
    "grandma",
    "kim",
-   "tong"
+   "tong",
+   "grandpa"
   ],
   [
    "matt",
    "zombie",
    "grandma",
    "kim",
-   "tong"
+   "tong",
+   "grandpa"
   ],
   [
    "matt",
    "zombie",
    "grandma",
    "kim",
-   "tong"
+   "tong",
+   "grandpa"
   ],
   [
    "matt",
    "zombie",
    "grandma",
    "kim",
-   "tong"
+   "tong",
+   "grandpa"
   ],
   [
    "matt",
    "zombie",
    "grandma",
    "kim",
-   "tong"
+   "tong",
+   "grandpa"
   ]
  ],
  "note": "lane k: names prefixed L<k>_, athlete body per lane (assets/<body>.xml), pelvis shifted by origin",

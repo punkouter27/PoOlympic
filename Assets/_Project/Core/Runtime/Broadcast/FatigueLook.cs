@@ -54,6 +54,8 @@ namespace PoOlympic
             if (Application.isPlaying && enableContactShadow) EnsureContactShadow();
             if (Application.isPlaying && GetComponent<FaceExpressionController>() == null)
                 gameObject.AddComponent<FaceExpressionController>();
+            if (Application.isPlaying && GetComponent<VictoryDanceController>() == null)
+                gameObject.AddComponent<VictoryDanceController>();
         }
 
         void OnDisable() => AthleteTelemetry.Impact -= OnImpact;

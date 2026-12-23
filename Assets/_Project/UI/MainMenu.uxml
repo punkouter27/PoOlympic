@@ -4,8 +4,11 @@
     <ui:VisualElement name="root" class="menu-root po-tokens">
         <ui:VisualElement name="panel" class="menu-panel">
             <ui:VisualElement name="anchorTop" class="menu-anchor" />
-            <ui:VisualElement name="roster" class="roster" />
-            <ui:VisualElement name="slots" class="slots" />
+            <ui:VisualElement name="lineupZone" class="lineup-zone">
+                <ui:VisualElement name="roster" class="roster" />
+                <ui:VisualElement name="slots" class="slots" />
+            </ui:VisualElement>
+            <ui:VisualElement name="catBar" class="cat-bar" />
             <ui:VisualElement name="eventList" class="event-grid" />
             <ui:VisualElement name="detail" class="detail">
                 <ui:VisualElement class="detail-head">

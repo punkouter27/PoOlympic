@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_mjcf as B  # noqa: E402  (MATT profile: only the scene helpers / constants are used here)
 
 ASSETS = ROOT / "assets"
-ROSTER = ["matt", "zombie", "grandma", "kim", "tong"]  # = Unity MeetLineup.Roster (lower case)
+ROSTER = ["matt", "zombie", "grandma", "kim", "tong", "grandpa"]  # = Unity MeetLineup.Roster (lower case)
 # TONG unlocked Event 8 (2026-12-16, crawl_tong.onnx: tcrawl_sq2_v1 it 1199, 10/10 32.1-32.4 s, 100 % all fours)
 PREFIX_LETTER = {"matt": "L", "zombie": "Z", "grandma": "G", "kim": "K", "tong": "T", "grandpa": "P"}
 

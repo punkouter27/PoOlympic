@@ -150,7 +150,7 @@ namespace PoOlympic.Editor
             }
 
             var brains = new System.Collections.Generic.Dictionary<string, string> { { "matt", brainFile }, { "zombie", zombieBrain }, { "grandma", grandmaBrain },
-                                                                                     { "kim", DefaultKimRung0Brain }, { "tong", DefaultTongRung0Brain } };
+                                                                                     { "kim", DefaultKimRung0Brain }, { "tong", DefaultTongRung0Brain }, { "grandpa", DefaultGrandpaRung0Brain } };
             var pool = new GameObject("CubePool").AddComponent<MjCubePool>();
             pool.poolSize = (int)layout["n_cubes"];
             var heat = new GameObject("IronPedestalHeat").AddComponent<IronPedestalHeat>();
@@ -284,26 +284,26 @@ namespace PoOlympic.Editor
             bool terrainEvent = eventNum is 15 or 16 or 17;
             var brains = crawl ? new System.Collections.Generic.Dictionary<string, string> { { "matt", CrawlMattBrain }, { "zombie", CrawlZombieBrain },
                                                                                              { "grandma", CrawlGrandmaBrain }, { "kim", CrawlKimBrain },
-                                                                                             { "tong", CrawlTongBrain } }
+                                                                                             { "tong", CrawlTongBrain }, { "grandpa", RampOr("crawl_grandpa.onnx", DefaultGrandpaRung2Brain) } }
                        : eventNum == 21 ? new System.Collections.Generic.Dictionary<string, string> { { "matt", TerrainOr("matt", FlightMattBrain) }, { "zombie", TerrainOr("zombie", RampOr(FlightZombieBrain, DefaultZombieRung2Brain)) },
                                                                                                { "grandma", TerrainOr("grandma", RampOr(FlightGrandmaBrain, DefaultGrandmaRung2Brain)) }, { "kim", TerrainOr("kim", FlightKimBrain) },
-                                                                                               { "tong", TerrainOr("tong", RampOr(FlightTongBrain, DefaultTongRung2Brain)) } }
+                                                                                               { "tong", TerrainOr("tong", RampOr(FlightTongBrain, DefaultTongRung2Brain)) }, { "grandpa", TerrainOr("grandpa", RampOr("grandpa_flight.onnx", DefaultGrandpaRung2Brain)) } }
                        : steeple ? new System.Collections.Generic.Dictionary<string, string> { { "matt", FlightMattBrain }, { "zombie", RampOr(FlightZombieBrain, DefaultZombieRung2Brain) },
                                                                                                { "grandma", RampOr(FlightGrandmaBrain, DefaultGrandmaRung2Brain) }, { "kim", FlightKimBrain },
-                                                                                               { "tong", RampOr(FlightTongBrain, DefaultTongRung2Brain) } }
+                                                                                               { "tong", RampOr(FlightTongBrain, DefaultTongRung2Brain) }, { "grandpa", RampOr("grandpa_flight.onnx", DefaultGrandpaRung2Brain) } }
                        : terrainEvent ? new System.Collections.Generic.Dictionary<string, string> { { "matt", TerrainOr("matt", DefaultRung2Brain) },
                                                                                                { "zombie", TerrainOr("zombie", DefaultZombieRung2Brain) },
                                                                                                { "grandma", TerrainOr("grandma", DefaultGrandmaRung2Brain) }, { "kim", TerrainOr("kim", DefaultKimRung2Brain) },
-                                                                                               { "tong", TerrainOr("tong", DefaultTongRung2Brain) } }
+                                                                                               { "tong", TerrainOr("tong", DefaultTongRung2Brain) }, { "grandpa", TerrainOr("grandpa", DefaultGrandpaRung2Brain) } }
                        : mode == TrackRaceEvent.Mode.Ramp ? new System.Collections.Generic.Dictionary<string, string> { { "matt", RampOr(RampMattBrain, DefaultRung2Brain) },
                                                                                                { "zombie", RampOr(RampZombieBrain, DefaultZombieRung2Brain) },
                                                                                                { "grandma", RampOr(RampGrandmaBrain, DefaultGrandmaRung2Brain) }, { "kim", RampOr(RampKimBrain, DefaultKimRung2Brain) },
-                                                                                               { "tong", RampOr(RampTongBrain, DefaultTongRung2Brain) } }
+                                                                                               { "tong", RampOr(RampTongBrain, DefaultTongRung2Brain) }, { "grandpa", RampOr("slope_grandpa.onnx", DefaultGrandpaRung2Brain) } }
                        : eventNum == 20 ? new System.Collections.Generic.Dictionary<string, string> { { "matt", HurdleOr("matt", DefaultRung2Brain) },
                                                                                                { "zombie", HurdleOr("zombie", DefaultZombieRung2Brain) },
                                                                                                { "grandma", HurdleOr("grandma", DefaultGrandmaRung2Brain) },
                                                                                                { "kim", HurdleOr("kim", DefaultKimRung2Brain) },
-                                                                                               { "tong", HurdleOr("tong", DefaultTongRung2Brain) } }
+                                                                                               { "tong", HurdleOr("tong", DefaultTongRung2Brain) }, { "grandpa", HurdleOr("grandpa", DefaultGrandpaRung2Brain) } }
                        : null;
             if (crawl) brainFile = CrawlMattBrain;
             if (eventNum == 20) brainFile = HurdleOr("matt", brainFile);
@@ -692,7 +692,7 @@ namespace PoOlympic.Editor
             // per-lane body (layout "body", tools/compose_mixed.py; default matt): its contract, brain and visual
             bodyBrains ??= new System.Collections.Generic.Dictionary<string, string> { { "matt", brainFile }, { "zombie", DefaultZombieRung2Brain },
                                                                                        { "grandma", DefaultGrandmaRung2Brain }, { "kim", DefaultKimRung2Brain },
-                                                                                       { "tong", DefaultTongRung2Brain } };
+                                                                                       { "tong", DefaultTongRung2Brain }, { "grandpa", DefaultGrandpaRung2Brain } };
             string BrainOf(string body) => bodyBrains.TryGetValue(body, out var b) ? b : brainFile;
             meet.Pool = new GameObject("CubePool").AddComponent<MjCubePool>();
             meet.Pool.poolSize = (int)layout["n_cubes"];
@@ -1111,6 +1111,12 @@ namespace PoOlympic.Editor
         /// UI Toolkit (MainMenu.uxml),
         /// portrait reference 1080 × 1920. Becomes the first scene in Build Settings.
         /// </summary>
+        public static void PlayMainMenuCli()
+        {
+            EditorSceneManager.OpenScene("Assets/_Project/Scenes/MainMenu.unity", OpenSceneMode.Single);
+            EditorApplication.delayCall += () => { EditorApplication.isPlaying = true; };
+        }
+
         [MenuItem("PoOlympic/Events/Build Main Menu")]
         public static string BuildMainMenu()
         {
