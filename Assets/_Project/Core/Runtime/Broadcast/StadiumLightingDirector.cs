@@ -29,11 +29,11 @@ namespace PoOlympic
         public Light heroSpot;
         [Tooltip("Pooled Forward+ point lights flashed across the stands on records and results.")]
         public Light[] flashStrobes;
-        public float flashPeakIntensity = 18f;
+        public float flashPeakIntensity = 5.0f;
         public float flashRange = 28f;
         public float spotHeight = 14f;
-        public float spotIntensityLive = 12f;
-        public float spotIntensityCeremony = 26f;
+        public float spotIntensityLive = 2.0f;
+        public float spotIntensityCeremony = 5.5f;
 
         [Header("Scenario Blending (APV / Atmosphere)")]
         public float moodBlendSpeed = 1.6f;
@@ -133,9 +133,9 @@ namespace PoOlympic
 
         public static (Color sky, Color eq, Color ground, float ambient) MoodPalette(LightingMood mood) => mood switch
         {
-            LightingMood.NightFloodlight => (new Color(0.22f, 0.25f, 0.34f), new Color(0.26f, 0.26f, 0.30f), new Color(0.18f, 0.17f, 0.16f), 0.92f),
-            LightingMood.CeremonyDim => (new Color(0.12f, 0.14f, 0.20f), new Color(0.14f, 0.14f, 0.18f), new Color(0.10f, 0.10f, 0.12f), 0.60f),
-            _ => (new Color(0.34f, 0.34f, 0.36f), new Color(0.30f, 0.29f, 0.28f), new Color(0.20f, 0.19f, 0.17f), 1.0f),
+            LightingMood.NightFloodlight => (new Color(0.22f, 0.25f, 0.34f), new Color(0.26f, 0.26f, 0.30f), new Color(0.18f, 0.17f, 0.16f), 0.72f),
+            LightingMood.CeremonyDim => (new Color(0.12f, 0.14f, 0.20f), new Color(0.14f, 0.14f, 0.18f), new Color(0.10f, 0.10f, 0.12f), 0.52f),
+            _ => (new Color(0.34f, 0.34f, 0.36f), new Color(0.30f, 0.29f, 0.28f), new Color(0.20f, 0.19f, 0.17f), 0.78f),
         };
 
         void Update()

@@ -578,10 +578,10 @@ namespace PoOlympic
             int crowd = eventKey != null && eventKey.Contains("Terminal") ? 640 : 480;
             return weather switch
             {
-                WeatherPreset.Rain => new StadiumWeatherLut(crowd, 28, hurdle ? 16 : 0, 0.24f, 1.05f, 0.58f),
-                WeatherPreset.Overcast => new StadiumWeatherLut(crowd, 24, hurdle ? 16 : 0, 0.54f, 1.45f, 0.36f),
-                WeatherPreset.GoldenHour => new StadiumWeatherLut(crowd, 26, hurdle ? 16 : 0, 0.58f, 2.65f, 0.24f),
-                _ => new StadiumWeatherLut(crowd, 24, hurdle ? 16 : 0, 0.62f, 2.20f, 0.12f),
+                WeatherPreset.Rain => new StadiumWeatherLut(crowd, 28, hurdle ? 16 : 0, 0.24f, 0.80f, 0.58f),
+                WeatherPreset.Overcast => new StadiumWeatherLut(crowd, 24, hurdle ? 16 : 0, 0.54f, 1.10f, 0.36f),
+                WeatherPreset.GoldenHour => new StadiumWeatherLut(crowd, 26, hurdle ? 16 : 0, 0.58f, 1.70f, 0.24f),
+                _ => new StadiumWeatherLut(crowd, 24, hurdle ? 16 : 0, 0.62f, 1.50f, 0.12f),
             };
         }
     }

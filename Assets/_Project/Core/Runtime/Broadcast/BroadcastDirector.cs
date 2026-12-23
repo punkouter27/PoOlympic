@@ -87,7 +87,7 @@ namespace PoOlympic
         [Header("Leader close-up")]
         public CinemachineCamera leaderClose;
         public Transform leaderProxy;
-        public float closeupSeconds = 8f, contextSeconds = 5f, leaderSwitchSeconds = 5f;
+        public float closeupSeconds = 14f, contextSeconds = 2.5f, leaderSwitchSeconds = 1.5f;
 
         [Header("Calm camera (user, 2026-09-30: \"fast movements hurt my eyes\")")]
         [Tooltip("Ease-in/out blend between shots inside a heat (s): no hard cuts. Only a new heat cuts to the start line.")]
@@ -98,12 +98,12 @@ namespace PoOlympic
                  "blend is a fast fly-through).")]
         public float blendMaxDistance = 15f, blendMaxAngle = 45f;
         [Tooltip("Scales every shot length (min shot, close-up, context, leader switch, hot cooldown): fewer shot changes.")]
-        public float pacingScale = 1.5f;
+        public float pacingScale = 1.0f;
         [Tooltip("Framing targets move with the athlete's average velocity (no lag); the stride sway (horizontal) and " +
                  "bob (vertical) are filtered with these time constants (s).")]
-        public float targetSmoothH = 0.5f, targetSmoothV = 1.2f;
+        public float targetSmoothH = 0.25f, targetSmoothV = 1.2f;
         [Tooltip("Fastest the framing slides over to a different athlete (m/s, on top of the running speed).")]
-        public float switchSpeed = 2.5f;
+        public float switchSpeed = 6.0f;
         [Tooltip("Fastest the close-up cameras swing round to follow where an athlete faces (deg/s): a spinning athlete " +
                  "no longer whips the camera around.")]
         public float maxOrbitDegPerSec = 20f;
@@ -132,7 +132,7 @@ namespace PoOlympic
         [Tooltip("Follow spot on the athlete the shot is about (scene object, BroadcastFX/FocusSpot): intensity at full " +
                  "tension, and its height / offset behind the athlete (m).")]
         public Light focusSpot;
-        public float spotIntensity = 40f, spotHeight = 9f, spotBack = 3f;
+        public float spotIntensity = 4.5f, spotHeight = 9f, spotBack = 3f;
         [Tooltip("The spot flares on a body slam of this many body weights (for spotFlareSeconds, on the impact point), " +
                  "and opens up by spotSweepDeg while a record glows.")]
         public float spotFlareWeights = 3f;
@@ -518,7 +518,7 @@ namespace PoOlympic
             {
                 if (_spotAngle <= 0f) _spotAngle = focusSpot.spotAngle;
                 focusSpot.enabled = true;
-                focusSpot.intensity = 2.2f;
+                focusSpot.intensity = 0.65f;
                 focusSpot.spotAngle = 50f;
                 var camPos = transform.position;
                 var toFace = target.position - camPos;
@@ -592,10 +592,21 @@ namespace PoOlympic
             minShotSeconds *= p; closeupSeconds *= p; contextSeconds *= p; leaderSwitchSeconds *= p; hotCooldown *= p;
         }
 
+        PolicyRunner ResolveLiveLeader(List<((int place, string name, string result, bool bad, PolicyRunner runner) r, Transform t)> bodies)
+        {
+            if (bodies.Count == 0) return null;
+            var active = bodies.Where(x => !x.r.bad && x.r.runner != null).ToList();
+            if (active.Count == 0) return bodies[0].r.runner;
+            bool tiedStanding = kind == Kind.Arena && B is IronPedestalHeat && active.Count >= 2 && active[0].r.place == active[1].r.place;
+            if (tiedStanding && tension != null && tension.Leader != null && active.Any(x => x.r.runner == tension.Leader))
+                return tension.Leader;
+            return active[0].r.runner;
+        }
+
         Vector3 LeaderPosition(List<((int place, string name, string result, bool bad, PolicyRunner runner) r, Transform t)> bodies)
         {
-            var leader = tension != null ? tension.Leader : null;
-            var lead = bodies.FirstOrDefault(x => x.r.runner == leader && !x.r.bad);
+            var leader = ResolveLiveLeader(bodies);
+            var lead = bodies.FirstOrDefault(x => x.r.runner == leader);
             if (lead.t == null) lead = bodies.FirstOrDefault(x => !x.r.bad);
             return (lead.t != null ? lead.t : bodies[0].t).position;
         }
@@ -787,8 +798,12 @@ namespace PoOlympic
 
             // who is the story right now
             var hotRunner = tension != null && tension.HotDanger >= hotCutDanger ? tension.Hot : null;
-            // never cut to an athlete already out (fallen off a platform, DQ): the shot showed the platform's edge, not them
-            if (hotRunner != null && !bodies.Any(x => x.r.runner == hotRunner && !x.r.bad)) hotRunner = null;
+            // never cut to an athlete already out (fallen off a platform, DQ) or trailing outside the top 2
+            if (hotRunner != null)
+            {
+                int hotRankIdx = bodies.Where(x => !x.r.bad && x.r.runner != null).ToList().FindIndex(x => x.r.runner == hotRunner);
+                if (hotRankIdx < 0 || hotRankIdx >= 2) hotRunner = null;
+            }
             var w = bodies.FirstOrDefault(x => x.r.place == 1);
             Shot want;
             PolicyRunner faceRunner = null;
@@ -814,12 +829,10 @@ namespace PoOlympic
                 case BoardPhase.Live:
                 {
                     float now = Time.unscaledTime;
-                    // the close-up's athlete: the current winner when the close-up starts, kept for the whole shot (a
-                    // lead change mid-shot would swing the camera across lanes); between close-ups it follows the
-                    // leader at most every leaderSwitchSeconds
-                    var lead = tension != null && tension.Leader != null ? tension.Leader : bodies.FirstOrDefault(x => !x.r.bad).r.runner;
+                    // Follow the current live #1 leader smoothly even while on Shot.Leader once leaderSwitchSeconds has elapsed.
+                    var lead = ResolveLiveLeader(bodies);
                     bool closeOk = _closeRunner != null && bodies.Any(x => x.r.runner == _closeRunner && !x.r.bad);
-                    if (!closeOk || (_shotNow != Shot.Leader && lead != null && lead != _closeRunner && now - _closeSince >= leaderSwitchSeconds)) { _closeRunner = lead; _closeSince = now; }
+                    if (!closeOk || (lead != null && lead != _closeRunner && now - _closeSince >= leaderSwitchSeconds)) { _closeRunner = lead; _closeSince = now; }
                     bool hotOk = _hotRunner != null && bodies.Any(x => x.r.runner == _hotRunner && !x.r.bad);
                     // no shot shorter than minShotSeconds; the winner close-up is only interrupted after 3/4 of its time
                     bool canCut = _shotHeld >= (_shotNow == Shot.Leader ? Mathf.Max(minShotSeconds, closeupSeconds * 0.75f) : minShotSeconds);
@@ -832,12 +845,12 @@ namespace PoOlympic
                     else if (preferOverhead)
                     {
                         if (_shotNow is not (Shot.Trackside or Shot.HighWide)) want = Shot.Trackside;
-                        else if (_shotHeld > Mathf.Max(contextSeconds, minShotSeconds)) { _shot++; want = (_shot % 2 == 0) ? Shot.Trackside : Shot.HighWide; }
+                        else if (_shotHeld > Mathf.Max(closeupSeconds, minShotSeconds)) { _shot++; want = (_shot % 2 == 0) ? Shot.Trackside : Shot.HighWide; }
                         else want = _shotNow;
                     }
                     else if (_shotNow == Shot.Hot && hotOk && (_hotClock < minShotSeconds ||
-                        (tension != null && tension.Danger.TryGetValue(_hotRunner, out var dz) && dz > 0.35f && _hotClock < 7f)))
-                        want = Shot.Hot;                                     // stay with the athlete in trouble
+                        (tension != null && tension.Danger.TryGetValue(_hotRunner, out var dz) && dz > 0.35f && _hotClock < 5f)))
+                        want = Shot.Hot;                                     // stay with the top-2 athlete in trouble
                     else if (hotRunner != null && _shotNow != Shot.Hot && canCut &&
                              (now - _hotLeft >= hotCooldown || tension.HotDanger >= 0.95f))
                     {
@@ -847,13 +860,13 @@ namespace PoOlympic
                     }
                     else
                     {
-                        // pacing: the start from the side, then close-up of the winner / one context shot, repeat
+                        // Lead-focused pacing: enter leader close-up right at Live, hold closeupSeconds, brief context cut, repeat.
                         Shot context = kind == Kind.Race ? (_shot % 3) switch { 1 => Shot.HeadOn, 2 => Shot.HighWide, _ => Shot.Trackside } : Shot.Trackside;
-                        if (_shotNow == Shot.Establishing) want = Shot.Trackside;
+                        if (_shotNow is Shot.Establishing or Shot.PreRaceFace) want = leaderClose != null ? Shot.Leader : Shot.Trackside;
                         else if (_shotNow == Shot.Hot) want = leaderClose != null ? Shot.Leader : context;
                         else if (_shotNow == Shot.Leader) { want = _shotHeld > closeupSeconds ? context : Shot.Leader; if (want != Shot.Leader) _shot++; }
                         else want = _shotHeld > Mathf.Max(contextSeconds, minShotSeconds) && leaderClose != null ? Shot.Leader : _shotNow;
-                        if (want == Shot.Leader && _shotNow != Shot.Leader && lead != null) { _closeRunner = lead; _closeSince = now; }   // who is winning now
+                        if (want == Shot.Leader && _shotNow != Shot.Leader && lead != null) { _closeRunner = lead; _closeSince = now; }
                     }
                     break;
                 }

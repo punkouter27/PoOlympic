@@ -12,12 +12,12 @@
     <geom name="tug_line_blue" type="box" pos="-2.6 0 0.006" size="0.06 1.65 0.005" contype="0" conaffinity="0" condim="3" friction="1 0.005 0.0001" />
     <geom name="tug_line_red" type="box" pos="2.6 0 0.006" size="0.06 1.65 0.005" contype="0" conaffinity="0" condim="3" friction="1 0.005 0.0001" />
     <geom name="tug_center_line" type="box" pos="0 0 0.007" size="0.08 1.75 0.006" contype="0" conaffinity="0" condim="3" friction="1 0.005 0.0001" />
-    <geom name="tug_post_n" type="cylinder" pos="0 1.75 0.7" size="0.1 0.7" contype="0" conaffinity="0" condim="3" friction="1 0.005 0.0001" />
-    <geom name="tug_post_s" type="cylinder" pos="0 -1.75 0.7" size="0.1 0.7" contype="0" conaffinity="0" condim="3" friction="1 0.005 0.0001" />
+    <geom name="tug_post_n" type="cylinder" pos="0 1.75 0.7" size="0.1 0.7" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
+    <geom name="tug_post_s" type="cylinder" pos="0 -1.75 0.7" size="0.1 0.7" contype="65535" conaffinity="65535" condim="3" friction="1 0.005 0.0001" />
     <body name="tug_knot" pos="0 0 0">
       <inertial pos="0 0 0" mass="14" diaginertia="2 2 2" />
       <joint name="tug_slide" type="slide" pos="0 0 0" axis="1 0 0" limited="true" range="-4.8 4.8" damping="24" />
-      <geom name="tug_drum" type="cylinder" pos="0 0 0.85" size="0.16 0.48" contype="0" conaffinity="0" />
+      <geom name="tug_drum" type="cylinder" pos="0 0 0.85" size="0.16 0.48" contype="65535" conaffinity="65535" />
       <geom name="tug_capstan_w" type="cylinder" pos="-0.85 0 0.85" size="0.1 0.45" contype="0" conaffinity="0" />
       <geom name="tug_capstan_e" type="cylinder" pos="0.85 0 0.85" size="0.1 0.45" contype="0" conaffinity="0" />
       <geom name="tug_flag_pole" type="cylinder" pos="0 0 1.55" size="0.03 0.7" contype="0" conaffinity="0" />

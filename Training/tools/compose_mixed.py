@@ -316,8 +316,8 @@ def _tug_props() -> list[dict]:
         {"name": "tug_line_blue", "pos": [-2.6, 0.0, 0.006], "size": [0.06, 1.65, 0.005], "contype": "0", "conaffinity": "0"},
         {"name": "tug_line_red", "pos": [2.6, 0.0, 0.006], "size": [0.06, 1.65, 0.005], "contype": "0", "conaffinity": "0"},
         {"name": "tug_center_line", "pos": [0.0, 0.0, 0.007], "size": [0.08, 1.75, 0.006], "contype": "0", "conaffinity": "0"},
-        {"name": "tug_post_n", "type": "cylinder", "pos": [0.0, 1.75, 0.70], "size": [0.10, 0.70], "contype": "0", "conaffinity": "0"},
-        {"name": "tug_post_s", "type": "cylinder", "pos": [0.0, -1.75, 0.70], "size": [0.10, 0.70], "contype": "0", "conaffinity": "0"},
+        {"name": "tug_post_n", "type": "cylinder", "pos": [0.0, 1.75, 0.70], "size": [0.10, 0.70], "contype": str(B.ALL_BITS), "conaffinity": str(B.ALL_BITS)},
+        {"name": "tug_post_s", "type": "cylinder", "pos": [0.0, -1.75, 0.70], "size": [0.10, 0.70], "contype": str(B.ALL_BITS), "conaffinity": str(B.ALL_BITS)},
     ]
 
 
@@ -631,8 +631,8 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
                 "type": "cylinder",
                 "pos": B.vec([0.0, 0.0, cz]),
                 "size": B.vec([0.16, 0.48]),
-                "contype": "0",
-                "conaffinity": "0",
+                "contype": str(B.ALL_BITS),
+                "conaffinity": str(B.ALL_BITS),
             },
         )
         ET.SubElement(

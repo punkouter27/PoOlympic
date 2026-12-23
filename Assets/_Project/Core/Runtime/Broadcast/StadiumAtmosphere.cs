@@ -16,7 +16,7 @@ namespace PoOlympic
         static readonly int GlassIorId = Shader.PropertyToID("_PoGlassIor");
 
         public Material skybox;
-        [Range(0f, 2f)] public float ambientIntensity = 1.0f;
+        [Range(0f, 2f)] public float ambientIntensity = 0.78f;
         public bool fog = true;
         public Color fogColor = new Color(0.72f, 0.78f, 0.86f);
         [Tooltip("Linear fog start/end (m): soft aerial haze across the stadium bowl and far skyline.")]
@@ -60,16 +60,16 @@ namespace PoOlympic
                                                             : weather == WeatherPreset.Overcast ? new Color(0.44f, 0.47f, 0.52f, 1f)
                                                             : weather == WeatherPreset.Rain ? new Color(0.32f, 0.38f, 0.46f, 1f)
                                                             : new Color(0.52f, 0.54f, 0.58f, 1f));
-                    RenderSettings.skybox.SetFloat("_Exposure", weather == WeatherPreset.Rain ? 0.72f
-                                                              : weather == WeatherPreset.Overcast ? 0.88f
-                                                              : weather == WeatherPreset.GoldenHour ? 1.05f
-                                                              : 1.12f);
+                    RenderSettings.skybox.SetFloat("_Exposure", weather == WeatherPreset.Rain ? 0.65f
+                                                              : weather == WeatherPreset.Overcast ? 0.78f
+                                                              : weather == WeatherPreset.GoldenHour ? 0.85f
+                                                              : 0.88f);
                 }
                 else if (RenderSettings.skybox.HasProperty("_AtmosphereThickness"))
                 {
                     RenderSettings.skybox.SetFloat("_AtmosphereThickness", weather == WeatherPreset.GoldenHour ? 1.55f : weather == WeatherPreset.Rain ? 1.25f : 0.85f);
                     RenderSettings.skybox.SetColor("_SkyTint", weather == WeatherPreset.GoldenHour ? new Color(0.85f, 0.56f, 0.42f) : weather == WeatherPreset.Rain ? new Color(0.36f, 0.42f, 0.52f) : new Color(0.52f, 0.60f, 0.72f));
-                    RenderSettings.skybox.SetFloat("_Exposure", weather == WeatherPreset.Rain ? 0.78f : weather == WeatherPreset.Overcast ? 0.92f : weather == WeatherPreset.GoldenHour ? 1.08f : 1.15f);
+                    RenderSettings.skybox.SetFloat("_Exposure", weather == WeatherPreset.Rain ? 0.65f : weather == WeatherPreset.Overcast ? 0.78f : weather == WeatherPreset.GoldenHour ? 0.85f : 0.90f);
                 }
             }
 
@@ -81,22 +81,22 @@ namespace PoOlympic
                     case WeatherPreset.GoldenHour:
                         sun.transform.rotation = Quaternion.Euler(21f, 48f, 0f);
                         sun.color = new Color(1f, 0.76f, 0.48f);
-                        sun.intensity = 2.85f;
+                        sun.intensity = 1.70f;
                         break;
                     case WeatherPreset.Overcast:
                         sun.transform.rotation = Quaternion.Euler(50f, 35f, 0f);
                         sun.color = new Color(0.90f, 0.93f, 0.98f);
-                        sun.intensity = 1.45f;
+                        sun.intensity = 1.10f;
                         break;
                     case WeatherPreset.Rain:
                         sun.transform.rotation = Quaternion.Euler(48f, 35f, 0f);
                         sun.color = new Color(0.74f, 0.80f, 0.90f);
-                        sun.intensity = 1.05f;
+                        sun.intensity = 0.80f;
                         break;
                     default:
                         sun.transform.rotation = Quaternion.Euler(30f, 42f, 0f);
                         sun.color = new Color(1f, 0.92f, 0.82f);
-                        sun.intensity = 2.45f;
+                        sun.intensity = 1.50f;
                         break;
                 }
             }

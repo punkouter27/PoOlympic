@@ -1,0 +1,17 @@
+{
+  "name": "poolympic-elo-api",
+  "version": "1.0.0",
+  "description": "Azure Functions v4 Node 20 API backing PoOlympic shared ELO ratings in Azure Table Storage",
+  "main": "src/functions/*.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "func start",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@azure/data-tables": "^13.2.2",
+    "@azure/functions": "^4.5.0"
+  }
+}

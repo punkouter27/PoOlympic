@@ -111,6 +111,8 @@ namespace PoOlympic
             double err = target - yaw + Math.PI;
             err = err - 2 * Math.PI * Math.Floor(err / (2 * Math.PI)) - Math.PI;
             double lim = maxLateralAccel / speed;
+            if (Math.Abs(err) > Math.PI / 3.0)
+                vx *= Math.Clamp(Math.Cos(err) * 2.0, 0.0, 1.0);
             return new Vector3((float)vx, 0f, (float)Math.Clamp(headingGain * err, -lim, lim));
         }
 

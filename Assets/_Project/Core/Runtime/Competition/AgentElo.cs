@@ -32,11 +32,16 @@ namespace PoOlympic
             public int tournamentsWon;
         }
 
+        public static event Action Changed;
+
         static StatsStore _store;
         static StatsSave _save;
+        static bool _customStore;
+
+        public static bool IsCustomStore => _customStore;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { _store = null; _save = null; }
+        static void ResetStatics() { _store = null; _save = null; _customStore = false; Changed = null; }
 
         static StatsStore CreateDefaultStore()
         {
@@ -56,10 +61,11 @@ namespace PoOlympic
         /// <summary>Use another store until the returned scope is disposed (tests: never touch the real save).</summary>
         public static IDisposable UseStore(StatsStore store)
         {
-            var (prevStore, prevSave) = (_store, _save);
+            var (prevStore, prevSave, prevCustom) = (_store, _save, _customStore);
             _store = store ?? throw new ArgumentNullException(nameof(store));
             _save = null;
-            return new Scope(() => { _store = prevStore; _save = prevSave; });
+            _customStore = true;
+            return new Scope(() => { _store = prevStore; _save = prevSave; _customStore = prevCustom; });
         }
 
         /// <summary>A throwaway in-memory store (tests).</summary>
@@ -75,7 +81,54 @@ namespace PoOlympic
         /// <summary>Drop the in-memory copy (the next read loads the save again).</summary>
         public static void Reload() => _save = null;
 
-        static void Commit() => Store.Save(Data);
+        static void Commit(bool notifyCloud = true)
+        {
+            Store.Save(Data);
+            Changed?.Invoke();
+            if (notifyCloud && !_customStore)
+                AzureEloSync.NotifyLocalSave(ExportSnapshotCopy());
+        }
+
+        /// <summary>Returns a deep copy of the current save for safe background cloud sync.</summary>
+        public static StatsSave ExportSnapshotCopy() =>
+            JsonUtility.FromJson<StatsSave>(JsonUtility.ToJson(Data)) ?? new StatsSave();
+
+        /// <summary>
+        /// Reconciles an incoming cloud <see cref="StatsSave"/> against local state:
+        ///   - Cloud strictly ahead (higher next_match_id, or equal with more agents/matches) -> adopts cloud, saves locally.
+        ///   - Local strictly ahead (offline matches not yet in cloud) -> keeps local and returns true so caller pushes up.
+        ///   - Both have data at the same/overlapping version -> merges unseen match records and adopts newer agent rows.
+        /// </summary>
+        public static bool ApplyCloudSnapshot(StatsSave cloud)
+        {
+            if (cloud == null) return false;
+            var local = Data;
+            int localAgents = local.agents?.Count ?? 0;
+            int cloudAgents = cloud.agents?.Count ?? 0;
+            int localMatches = local.matches?.Count ?? 0;
+            int cloudMatches = cloud.matches?.Count ?? 0;
+
+            if (cloudAgents == 0 && cloudMatches == 0)
+                return localAgents > 0 || localMatches > 0;
+
+            bool cloudAhead = cloud.next_match_id > local.next_match_id
+                || (cloud.next_match_id == local.next_match_id && (cloudAgents > localAgents || cloudMatches > localMatches));
+
+            if (cloudAhead)
+            {
+                _save = JsonUtility.FromJson<StatsSave>(JsonUtility.ToJson(cloud)) ?? new StatsSave();
+                _save.agents ??= new List<AgentStats>();
+                _save.matches ??= new List<MatchRecord>();
+                Commit(notifyCloud: false);
+                return false;
+            }
+
+            // Local is ahead (e.g. offline races played before sync): signal caller to push local snapshot to cloud.
+            bool localAhead = local.next_match_id > cloud.next_match_id
+                || localAgents > cloudAgents
+                || localMatches > cloudMatches;
+            return localAhead;
+        }
 
         public static bool IsBye(string agent) =>
             string.IsNullOrWhiteSpace(agent) || string.Equals(agent.Trim(), "BYE", StringComparison.OrdinalIgnoreCase);
@@ -217,6 +270,9 @@ namespace PoOlympic
         {
             Store.Wipe();
             _save = new StatsSave();
+            Changed?.Invoke();
+            if (!_customStore)
+                AzureEloSync.NotifyLocalReset();
         }
     }
 }

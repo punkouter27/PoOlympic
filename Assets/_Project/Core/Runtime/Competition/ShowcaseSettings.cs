@@ -21,10 +21,10 @@ namespace PoOlympic
         public float shotSeconds = 5f;
         public float followSharpness = 3f;
         [Tooltip("rad/s")] public float orbitSpeed = 0.12f;
-        public float closeupSeconds = 8f;
-        public float contextSeconds = 5f;
+        public float closeupSeconds = 14f;
+        public float contextSeconds = 2.5f;
         public float shotBlendSeconds = 2.5f;
-        public float pacingScale = 1.5f;
+        public float pacingScale = 1.0f;
         public float handheldAmplitude = 0.15f;
 
         [Header("Gaze (render-only head look, BoneBinder)")]

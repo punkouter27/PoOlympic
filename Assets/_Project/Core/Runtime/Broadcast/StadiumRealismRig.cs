@@ -242,7 +242,7 @@ namespace PoOlympic
                 else if (n.IndexOf("Screen_Live", StringComparison.OrdinalIgnoreCase) >= 0 || n.IndexOf("VideoCube", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     if (r.sharedMaterial != null && r.sharedMaterial.HasProperty("_EmissionColor"))
-                        r.sharedMaterial.SetColor("_EmissionColor", Color.white * 1.45f);
+                        r.sharedMaterial.SetColor("_EmissionColor", Color.white * 1.15f);
                 }
             }
 
@@ -292,7 +292,7 @@ namespace PoOlympic
             _rimLight = go.AddComponent<Light>();
             _rimLight.type = LightType.Directional;
             _rimLight.color = new Color(0.68f, 0.84f, 1.0f);
-            _rimLight.intensity = 0.72f;
+            _rimLight.intensity = 0.22f;
             _rimLight.shadows = LightShadows.None;
             _rimLight.renderingLayerMask = (int)AthleteRenderingLayer;
         }
@@ -412,14 +412,14 @@ namespace PoOlympic
                     var mr = board.AddComponent<MeshRenderer>();
                     mr.sharedMaterial = _ledMat;
                     mr.shadowCastingMode = ShadowCastingMode.Off;
-                    board.transform.position = center + new Vector3(i == 0 ? -12f : 12f, 0.36f, 9.6f);
+                    board.transform.position = center + new Vector3(i == 0 ? -12f : 12f, 0.36f, 13.5f);
                     board.transform.localScale = new Vector3(16f, 0.58f, 0.14f);
                 }
             }
 
             // 2 Timing Totems + 2 Camera Cranes + 2 Glass VIP Booths along far perimeter
             var goldUnlit = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard")) { name = "PoGoldGlow" };
-            if (goldUnlit.HasProperty(BaseColorId)) goldUnlit.SetColor(BaseColorId, new Color(1.6f, 1.25f, 0.35f, 1f));
+            if (goldUnlit.HasProperty(BaseColorId)) goldUnlit.SetColor(BaseColorId, new Color(1.15f, 0.90f, 0.25f, 1f));
             var redTally = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Standard")) { name = "PoTallyRed" };
             if (redTally.HasProperty(BaseColorId)) redTally.SetColor(BaseColorId, new Color(2.4f, 0.25f, 0.2f, 1f));
 
@@ -430,7 +430,7 @@ namespace PoOlympic
                 totem.transform.SetParent(transform, false);
                 totem.AddComponent<MeshFilter>().sharedMesh = cube;
                 totem.AddComponent<MeshRenderer>().sharedMaterial = steelMat;
-                totem.transform.position = center + new Vector3(sx, 1.25f, 8.2f);
+                totem.transform.position = center + new Vector3(sx, 1.25f, 12.5f);
                 totem.transform.localScale = new Vector3(0.55f, 2.5f, 0.32f);
 
                 var strip = new GameObject("TotemLed");
@@ -455,7 +455,7 @@ namespace PoOlympic
                     var bmr = booth.AddComponent<MeshRenderer>();
                     bmr.sharedMaterial = _glassMat;
                     bmr.shadowCastingMode = ShadowCastingMode.Off;
-                    booth.transform.position = center + new Vector3(sx * 1.9f, 1.3f, 15.5f);
+                    booth.transform.position = center + new Vector3(sx * 1.9f, 1.3f, 18.5f);
                     booth.transform.localScale = new Vector3(4.2f, 2.2f, 2.0f);
                 }
 
@@ -464,7 +464,7 @@ namespace PoOlympic
                 crane.transform.SetParent(transform, false);
                 crane.AddComponent<MeshFilter>().sharedMesh = cyl;
                 crane.AddComponent<MeshRenderer>().sharedMaterial = steelMat;
-                crane.transform.position = center + new Vector3(sx * 0.6f, 1.6f, 10.6f);
+                crane.transform.position = center + new Vector3(sx * 0.6f, 1.6f, 14.5f);
                 crane.transform.localScale = new Vector3(0.18f, 1.6f, 0.18f);
 
                 var tally = new GameObject("TallyLed");
@@ -475,12 +475,12 @@ namespace PoOlympic
                 tally.transform.localScale = new Vector3(1.1f, 0.18f, 1.1f);
             }
 
-            // 4 Fluttering Corner Flags
+            // 4 Fluttering Corner Flags (kept well outside all event corridors)
             Color[] flagCols = { new(0.96f, 0.78f, 0.20f), new(0.18f, 0.62f, 1.0f), new(0.96f, 0.26f, 0.22f), new(0.22f, 0.85f, 0.56f) };
             Vector3[] fpos =
             {
-                center + new Vector3(-8.5f, 0f, 7.6f), center + new Vector3(8.5f, 0f, 7.6f),
-                center + new Vector3(-8.5f, 0f, -7.6f), center + new Vector3(8.5f, 0f, -7.6f),
+                center + new Vector3(-14.0f, 0f, 12.0f), center + new Vector3(14.0f, 0f, 12.0f),
+                center + new Vector3(-14.0f, 0f, -12.0f), center + new Vector3(14.0f, 0f, -12.0f),
             };
             for (int i = 0; i < 4; i++)
             {

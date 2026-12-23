@@ -100,10 +100,22 @@ namespace PoOlympic
             _idle.Reset();
             GameSettings.Changed -= OnSettingsChanged;
             GameSettings.Changed += OnSettingsChanged;
+            AgentElo.Changed -= OnEloChanged;
+            AgentElo.Changed += OnEloChanged;
             Populate();
         }
 
-        void OnDisable() => GameSettings.Changed -= OnSettingsChanged;
+        void OnDisable()
+        {
+            GameSettings.Changed -= OnSettingsChanged;
+            AgentElo.Changed -= OnEloChanged;
+        }
+
+        void OnEloChanged()
+        {
+            if (_roster != null && _grid != null) ShowRoster();
+            if (_detail != null) UpdateStatus();
+        }
 
         /// <summary>Settings › Erase wipes the records and the demo season: the tiles, the record line and the
         /// bottom line follow.</summary>

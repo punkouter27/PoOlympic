@@ -391,11 +391,11 @@ namespace PoOlympic
             // the race speed, not from its own last output: the brawl surge (×brawlSurge) otherwise compounds tick after
             // tick up to the 4 m/s cap. That sent the Alpine Ramp field (0.6 m/s event) up a 15° slope at 4 m/s, where every
             // slope brain slid backwards and DNF'd (2026-12-07). Lane keeping's yaw (c.z) is kept.
-            // #1 Enable break-to-inside pack merge on forward flat races (keep Inverted, Ramp, Stairs, Rubble, and Hurdles aligned)
-            bool useBreak = mode != Mode.Inverted && mode != Mode.Ramp && !IsStairClimb && !IsRubbleOrHurdles && (laneBreak || CrowdContact.Aggression > 1.2f);
+            // #1 Enable break-to-inside pack merge on forward upright flat races (exclude AllFours so crawlers keep CrawlSteerYawRate)
+            bool useBreak = mode != Mode.Inverted && mode != Mode.Ramp && mode != Mode.AllFours && !IsStairClimb && !IsRubbleOrHurdles && (laneBreak || CrowdContact.Aggression > 1.2f);
             if (useBreak)
                 r.runner.steer = (x, y, yaw, c) => BreakSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
-            else if (aggressivePack && !IsStairClimb)
+            else if (aggressivePack && !IsStairClimb && mode != Mode.AllFours)
                 r.runner.steer = (x, y, yaw, c) => BrawlSteer(r, x, yaw, new Vector3(vx0, c.y, c.z));
         }
         void Stand(Runner r) { r.runner.command = Vector3.zero; r.runner.laneKeeping = false; r.runner.steer = null; }
@@ -448,11 +448,17 @@ namespace PoOlympic
                 if (o == me) break;
             }
             // #2 Funnel + #5/#6 Draft/Cut-off + #18 Center gate + #16 Slick patch + #19 Outer bumper
-            target = CrowdContact.FunnelTargetY(target, x)
+            // Anchor funnel & center pulls to actual track center Y so lanes centered off y=0 aren't pulled sideways.
+            double firstLaneY = runners[0].runner.laneOriginY;
+            double lastLaneY = runners[runners.Count - 1].runner.laneOriginY;
+            double trackCenterY = 0.5 * (firstLaneY + lastLaneY);
+            double minLaneY = Math.Min(firstLaneY, lastLaneY);
+            double maxLaneY = Math.Max(firstLaneY, lastLaneY);
+            target = CrowdContact.FunnelTargetY(target - trackCenterY, x) + trackCenterY
                    + Math.Clamp(draftOff, -0.5, 0.5)
-                   + CrowdContact.CenterBonusGatePull(x, myY)
-                   + CrowdContact.SlickPatchSkid(x, myY, cmd.x, GameSettings.Weather == WeatherPreset.Rain)
-                   + CrowdContact.OuterBumperNudge(myY, -5.0, 5.0);
+                   + CrowdContact.CenterBonusGatePull(x, myY - trackCenterY)
+                   + 0.35 * CrowdContact.SlickPatchSkid(x, myY, cmd.x, GameSettings.Weather == WeatherPreset.Rain)
+                   + CrowdContact.OuterBumperNudge(myY, minLaneY - 0.8, maxLaneY + 0.8);
             float speedCap = mode == Mode.AllFours ? Mathf.Max(commandSpeed * 1.25f, 1.5f)
                            : mode == Mode.Ramp ? Mathf.Max(commandSpeed * 1.12f, 0.72f)
                            : IsRubbleOrHurdles ? Mathf.Min(commandSpeed * 1.05f, 3.6f)
@@ -462,6 +468,14 @@ namespace PoOlympic
             if (aggressivePack && contactNear) cmd.x = Mathf.Min(speedCap, cmd.x * brawlSurge);
             double cap = Math.Tan(mergeDeg * Math.PI / 180.0) / me.runner.Contract.steering.lane_gain;
             double off = Math.Clamp(myY - target, -cap, cap);
+            if (mode != Mode.Inverted && cmd.x > 0f)
+            {
+                double desiredYaw = Math.Atan(-me.runner.Contract.steering.lane_gain * off);
+                double err = desiredYaw - yaw + Math.PI;
+                err = err - 2.0 * Math.PI * Math.Floor(err / (2.0 * Math.PI)) - Math.PI;
+                if (Math.Abs(err) > Math.PI / 3.0)
+                    cmd.x *= (float)Math.Clamp(Math.Cos(err) * 2.0, 0.0, 1.0);
+            }
             cmd.z = (float)me.runner.Contract.SteerYawRateFromYaw(yaw, off, cmd.x);
             return cmd;
         }
@@ -540,7 +554,10 @@ namespace PoOlympic
                 vx = Mathf.Min(3.8f, CrowdContact.RubberBandSpeed(vx, (float)x, leaderX, CrowdContact.Aggression));
             if (x >= hourglassThroatStartX - 1.5 && x <= hourglassThroatEndX)
                 vx = Mathf.Min(vx, 3.0f);
-            vx *= (float)Math.Clamp(1.0 - 0.25 * Math.Abs(err), 0.72, 1.0);
+            double align = Math.Abs(err) <= Math.PI / 3.0
+                ? Math.Clamp(1.0 - 0.25 * Math.Abs(err), 0.72, 1.0)
+                : Math.Clamp(Math.Cos(err) * 1.44, 0.0, 0.72);
+            vx *= (float)align;
             return new Vector3(vx, 0f, (float)wz);
         }
 
@@ -607,6 +624,16 @@ namespace PoOlympic
                 outCmd.x = Mathf.Min(outCmd.x, Mathf.Max(commandSpeed * 1.12f, 0.72f));
             else if (IsStairClimb)
                 outCmd.x = Mathf.Min(outCmd.x, EffectiveCommandSpeed * 1.04f);
+            if (mode != Mode.Inverted && outCmd.x > 0f)
+            {
+                double pull = Math.Sign(rivalY - myY) * lean;
+                double off = myY - (me.runner.laneOriginY + pull);
+                double desiredYaw = Math.Atan(-me.runner.Contract.steering.lane_gain * off);
+                double err = desiredYaw - yaw + Math.PI;
+                err = err - 2.0 * Math.PI * Math.Floor(err / (2.0 * Math.PI)) - Math.PI;
+                if (Math.Abs(err) > Math.PI / 3.0)
+                    outCmd.x *= (float)Math.Clamp(Math.Cos(err) * 2.0, 0.0, 1.0);
+            }
             return outCmd;
         }
 

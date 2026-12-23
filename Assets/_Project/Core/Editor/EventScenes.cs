@@ -208,6 +208,9 @@ namespace PoOlympic.Editor
             bc.focusOffset = new Vector3(0f, 0f, 0.35f);     // centre of the row (lanes 1..8 at Unity z = -2.1 .. +2.8)
             bc.offset = new Vector3(4.6f, 2.4f, -6.4f);      // front-left end of the beam: the row recedes in a 9:16 frame
             AddBroadcast(heat, "IRON PEDESTAL", "Event 1 · last one standing", 1, version, cam, BroadcastDirector.Kind.Arena, Vector3.right);
+            var pedBounds = new Bounds();
+            pedBounds.SetMinMax(new Vector3(-10f, -0.5f, -10f), new Vector3(10f, 6f, 10f));
+            HidePhantomObstacles(scene, pedBounds);
             HandTunedSave.SaveBuilt(scene, IronPedestalScene);
             return $"{IronPedestalScene}: {heat.runners.Count} athletes ({string.Join(",", lineup.Distinct())} in every lane), brains {string.Join(" / ", brains.Values)}";
         }
@@ -440,6 +443,9 @@ namespace PoOlympic.Editor
                 sDir.orbitSpeed = 0.08f;
                 EditorUtility.SetDirty(sDir);
             }
+            var sumoBounds = new Bounds();
+            sumoBounds.SetMinMax(new Vector3(-12f, -0.5f, -12f), new Vector3(12f, 6f, 12f));
+            HidePhantomObstacles(meet.Scene, sumoBounds);
             HandTunedSave.SaveBuilt(meet.Scene, SumoScene);
             return $"{SumoScene}: {ev.wrestlers.Count} athletes, dohyo r={ev.startRadius}->{ev.minRadius} m, brain {brainFile}";
         }
@@ -497,6 +503,9 @@ namespace PoOlympic.Editor
                 sDir.orbitSpeed = 0.04f;
                 EditorUtility.SetDirty(sDir);
             }
+            var tugBounds = new Bounds();
+            tugBounds.SetMinMax(new Vector3(-16f, -0.5f, -10f), new Vector3(16f, 6f, 10f));
+            HidePhantomObstacles(meet.Scene, tugBounds);
             HandTunedSave.SaveBuilt(meet.Scene, TugScene);
             return $"{TugScene}: {ev.pullers.Count} athletes (random 4v4), capstan tendons + PrimalNoSlip, brain {brainFile}";
         }
@@ -576,6 +585,9 @@ namespace PoOlympic.Editor
                 sDir.orbitSpeed = 0.05f;
                 EditorUtility.SetDirty(sDir);
             }
+            var seesawBounds = new Bounds();
+            seesawBounds.SetMinMax(new Vector3(-8f, -0.5f, -10f), new Vector3(22f, 6f, 10f));
+            HidePhantomObstacles(meet.Scene, seesawBounds);
             HandTunedSave.SaveBuilt(meet.Scene, SeesawScene);
             return $"{SeesawScene}: {ev.racers.Count} athletes, 12 m hinged plank, brain {brainFile}";
         }
@@ -601,6 +613,17 @@ namespace PoOlympic.Editor
             bc.focusOffset = new Vector3(1.5f, 0f, -0.7f);   // centre of the 8 lanes (Unity z = +4.2 .. -5.6), ahead of the pack
             bc.offset = new Vector3(-4f, 3.4f, -12f);        // trackside, outside lane 8, slightly behind the pack
             AddBroadcast(ev, "SLALOM SPRINT", "Event 11", 11, BrainsLabel(brainFile), meet.Camera, BroadcastDirector.Kind.Race, Vector3.right);
+            var slalomRunners = ev.racers.Select(x => x.runner).Where(x => x != null).ToArray();
+            if (slalomRunners.Length > 0)
+            {
+                float sx0 = (float)slalomRunners.Min(x => x.laneOriginX);
+                float sx1 = (float)slalomRunners.Max(x => x.laneOriginX);
+                float sz0 = (float)slalomRunners.Min(x => x.laneOriginY);
+                float sz1 = (float)slalomRunners.Max(x => x.laneOriginY);
+                var slalomBounds = new Bounds();
+                slalomBounds.SetMinMax(new Vector3(sx0 - 4f, -0.5f, sz0 - 3.5f), new Vector3(sx1 + 32f, 6f, sz1 + 3.5f));
+                HidePhantomObstacles(meet.Scene, slalomBounds, keepPolesAndRails: true);
+            }
             HandTunedSave.SaveBuilt(meet.Scene, SlalomScene);
             return $"{SlalomScene}: {ev.racers.Count} runners, {ev.nPoles} poles, {ev.speed} m/s, brain {brainFile}";
         }
@@ -1051,11 +1074,19 @@ namespace PoOlympic.Editor
             float z0 = (float)runners.Min(r => r.laneOriginY), z1 = (float)runners.Max(r => r.laneOriginY);
             bool back = race.mode == TrackRaceEvent.Mode.Inverted;
             var corridor = new Bounds();
-            corridor.SetMinMax(new Vector3(back ? x0 - race.distance - 2f : x0 - 1.5f, -0.5f, z0 - 0.7f),
-                               new Vector3(back ? x1 + 1.5f : x1 + race.distance + 2f, 5f, z1 + 0.7f));
-            var stadium = race.gameObject.scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Stadium");
+            corridor.SetMinMax(new Vector3(back ? x0 - race.distance - 4f : x0 - 4f, -0.5f, z0 - 3.5f),
+                               new Vector3(back ? x1 + 4f : x1 + race.distance + 4f, 6f, z1 + 3.5f));
+            return HidePhantomObstacles(race.gameObject.scene, corridor, keepPolesAndRails: true);
+        }
+
+        public static int HidePhantomObstacles(Scene scene, Bounds corridor, bool keepPolesAndRails = false)
+        {
+            var stadium = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Stadium");
             if (stadium == null) return 0;
-            var phantom = new System.Text.RegularExpressions.Regex(@"^E\d+_(Hurdle|HurdleLeg|Rubble|Step|Platform|Landing|DropDeck|DropRamp)(_|$)");
+            var pattern = keepPolesAndRails
+                ? @"^E\d+_(Hurdle|HurdleLeg|Rubble|Step|Platform|Landing|DropDeck|DropRamp|Gate|Wall|Barrier|Post|Arch|Crate|Cone|Block)(_|$)"
+                : @"^E\d+_(Hurdle|HurdleLeg|Rubble|Step|Platform|Landing|DropDeck|DropRamp|Gate|Wall|Barrier|Post|Arch|Rail|Pole|Crate|Cone|Block)(_|$)";
+            var phantom = new System.Text.RegularExpressions.Regex(pattern);
             int hidden = 0;
             foreach (var rend in stadium.GetComponentsInChildren<Renderer>(true))
             {

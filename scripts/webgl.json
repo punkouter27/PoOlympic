@@ -20,6 +20,13 @@
       "kind": "commit"
     },
     {
+      "group": "data",
+      "label": "ELO Table Storage API",
+      "purpose": "Azure Table Storage backend storing shared athlete ELO ratings and match history",
+      "url": "/api/elo/health",
+      "method": "GET"
+    },
+    {
       "group": "service",
       "label": "3D renderer (WebGL2)",
       "purpose": "The Unity player needs WebGL2 in this browser",

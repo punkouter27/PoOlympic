@@ -56,6 +56,7 @@ namespace PoOlympic.Tests
             var go = new GameObject("cloth_test");
             try
             {
+                go.transform.position = new Vector3(0f, 1.05f, 0f);
                 var cloth = go.AddComponent<VerletClothRibbon>();
                 cloth.mode = VerletClothRibbon.RibbonMode.FinishTape;
                 cloth.segmentsX = 12;
@@ -80,6 +81,50 @@ namespace PoOlympic.Tests
                 Assert.IsNull(go.GetComponent<Collider>());
                 Assert.IsNull(go.GetComponent<Rigidbody>());
                 Assert.IsNull(go.GetComponent<Cloth>());
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void VerletClothRibbonSoftBodyHasSeparateNormalsAndCleanSnapGap()
+        {
+            var go = new GameObject("cloth_softbody_test");
+            try
+            {
+                go.transform.position = new Vector3(0f, 1.05f, 0f);
+                var cloth = go.AddComponent<VerletClothRibbon>();
+                cloth.mode = VerletClothRibbon.RibbonMode.FinishTape;
+                cloth.segmentsX = 20;
+                cloth.segmentsY = 3;
+                cloth.length = 8f;
+                cloth.height = 0.22f;
+                cloth.InitializeGrid();
+
+                var mesh = cloth.RibbonMesh;
+                Assert.IsNotNull(mesh);
+                Assert.AreEqual(cloth.ParticleCount * 2, mesh.vertexCount, "Separate front/back vertices eliminate Z-fighting flicker");
+                Assert.AreEqual(mesh.vertexCount, mesh.normals.Length);
+                foreach (var n in mesh.normals)
+                    Assert.Greater(n.magnitude, 0.99f, "Every vertex normal must be unit length (no degenerate normal flicker)");
+
+                int trisBefore = mesh.triangles.Length;
+                int midIdx = cloth.segmentsX / 2;
+                var midPos = cloth.GetParticleWorldPosition(cloth.segmentsX + midIdx);
+                cloth.PushAndMaybeSnap(midPos, 0.45f, 0.2025f);
+                Assert.IsTrue(cloth.Snapped);
+                cloth.StepSimulation(1f / 120f, Vector3.right * 1.5f);
+
+                // Rebuild mesh via a clean re-step check: snapped column triangles removed & floor clamp respected
+                Assert.IsNull(go.GetComponent<Collider>());
+                Assert.IsNull(go.GetComponent<Rigidbody>());
+                Assert.IsNull(go.GetComponent<Cloth>());
+                // Force mesh update via private reflection is unnecessary if we check snapped triangles count after LateUpdate
+                var updateMi = typeof(VerletClothRibbon).GetMethod("UpdateMesh",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                updateMi.Invoke(cloth, null);
+                Assert.Less(mesh.triangles.Length, trisBefore, "Snapped column must drop triangles so halves separate cleanly");
+                for (int i = 0; i < cloth.ParticleCount; i++)
+                    Assert.GreaterOrEqual(cloth.GetParticleWorldPosition(i).y, cloth.floorY - 1e-4f);
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
