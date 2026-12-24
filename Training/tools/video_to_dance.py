@@ -35,9 +35,20 @@ BLENDER_EXE = Path(r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe
 BLENDER_SCRIPT = Path(__file__).resolve().parent / "retarget_dance_blender.py"
 
 MIXAMO_BONES = [
-    "Hips", "Spine", "Spine2", "Neck",
-    "LeftArm", "LeftForeArm", "RightArm", "RightForeArm",
-    "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot",
+    "Hips",
+    "Spine",
+    "Spine2",
+    "Neck",
+    "LeftArm",
+    "LeftForeArm",
+    "RightArm",
+    "RightForeArm",
+    "LeftUpLeg",
+    "LeftLeg",
+    "LeftFoot",
+    "RightUpLeg",
+    "RightLeg",
+    "RightFoot",
 ]
 
 
@@ -85,12 +96,15 @@ def quat_from_euler_unity(rx_deg: float, ry_deg: float, rz_deg: float) -> np.nda
     def mul(a, b):
         ax, ay, az, aw = a
         bx, by, bz, bw = b
-        return np.array([
-            aw * bx + ax * bw + ay * bz - az * by,
-            aw * by - ax * bz + ay * bw + az * bx,
-            aw * bz + ax * by - ay * bx + az * bw,
-            aw * bw - ax * bx - ay * by - az * bz,
-        ], dtype=np.float64)
+        return np.array(
+            [
+                aw * bx + ax * bw + ay * bz - az * by,
+                aw * by - ax * bz + ay * bw + az * bx,
+                aw * bz + ax * by - ay * bx + az * bw,
+                aw * bw - ax * bx - ay * by - az * bz,
+            ],
+            dtype=np.float64,
+        )
 
     qx = np.array([sx, 0.0, 0.0, cx])
     qy = np.array([0.0, sy, 0.0, cy])
@@ -193,7 +207,9 @@ def solve_landmarks_to_clip(landmarks_seq: np.ndarray, name: str, fps: float = 3
     return {"name": name, "fps": round(float(fps), 2), "loop": True, "frames": frames}
 
 
-def generate_synthetic_victory_groove(name: str = "victory_groove", fps: float = 30.0, duration_s: float = 3.0) -> dict[str, Any]:
+def generate_synthetic_victory_groove(
+    name: str = "victory_groove", fps: float = 30.0, duration_s: float = 3.0
+) -> dict[str, Any]:
     """Generate a lively looping 3-second victory dance (overhead fist pumps, shoulder sway, knee groove)."""
     n_frames = max(12, int(round(fps * duration_s)))
     up_rest = np.array([0.0, 1.0, 0.0])
@@ -236,10 +252,14 @@ def generate_synthetic_victory_groove(name: str = "victory_groove", fps: float =
             _bone_entry("RightForeArm", quat_from_two_vectors(right_rest, r_fore_dir)),
             _bone_entry("LeftUpLeg", quat_from_two_vectors(down_rest, l_thigh_dir)),
             _bone_entry("LeftLeg", quat_from_two_vectors(down_rest, l_shin_dir)),
-            _bone_entry("LeftFoot", quat_from_two_vectors(np.array([1.0, 0.0, 0.0]), np.array([1.0, 0.08 * abs(s), 0.0]))),
+            _bone_entry(
+                "LeftFoot", quat_from_two_vectors(np.array([1.0, 0.0, 0.0]), np.array([1.0, 0.08 * abs(s), 0.0]))
+            ),
             _bone_entry("RightUpLeg", quat_from_two_vectors(down_rest, r_thigh_dir)),
             _bone_entry("RightLeg", quat_from_two_vectors(down_rest, r_shin_dir)),
-            _bone_entry("RightFoot", quat_from_two_vectors(np.array([1.0, 0.0, 0.0]), np.array([1.0, 0.08 * abs(c), 0.0]))),
+            _bone_entry(
+                "RightFoot", quat_from_two_vectors(np.array([1.0, 0.0, 0.0]), np.array([1.0, 0.08 * abs(c), 0.0]))
+            ),
         ]
         frames.append({"hipY": round(hip_y, 5), "bones": bones})
 
@@ -251,10 +271,19 @@ def smpl_body_pose_to_clip(body_pose: np.ndarray, name: str, fps: float = 30.0) 
     pose = smooth_trajectories(np.asarray(body_pose, dtype=np.float64).reshape(-1, 21, 3))
     # SMPL body_pose indices (offset by -1 from full SMPL 24-joint table where 0 = pelvis):
     smpl_to_mixamo = {
-        0: "LeftUpLeg", 1: "RightUpLeg", 2: "Spine",
-        3: "LeftLeg", 4: "RightLeg", 5: "Spine2",
-        6: "LeftFoot", 7: "RightFoot", 11: "Neck",
-        15: "LeftArm", 16: "RightArm", 17: "LeftForeArm", 18: "RightForeArm",
+        0: "LeftUpLeg",
+        1: "RightUpLeg",
+        2: "Spine",
+        3: "LeftLeg",
+        4: "RightLeg",
+        5: "Spine2",
+        6: "LeftFoot",
+        7: "RightFoot",
+        11: "Neck",
+        15: "LeftArm",
+        16: "RightArm",
+        17: "LeftForeArm",
+        18: "RightForeArm",
     }
     frames = []
     for t in range(pose.shape[0]):
@@ -302,7 +331,7 @@ def extract_mediapipe_landmarks(video_path: Path, pose_model: Path | None = None
             cap.release()
             raise FileNotFoundError(
                 f"MediaPipe Tasks model not found at {model_path}. Download it once:\n"
-                f"  mkdir \"{model_path.parent}\"; curl.exe -L \"{POSE_MODEL_URL}\" -o \"{model_path}\""
+                f'  mkdir "{model_path.parent}"; curl.exe -L "{POSE_MODEL_URL}" -o "{model_path}"'
             )
         from mediapipe.tasks import python as mp_py
         from mediapipe.tasks.python import vision as mp_vis
@@ -344,6 +373,7 @@ def load_gvhmr_file(path: Path) -> tuple[np.ndarray, float]:
         return np.asarray(data[key]), float(data["fps"]) if "fps" in data else 30.0
     if path.suffix.lower() in (".pt", ".pth"):
         import torch
+
         obj = torch.load(str(path), map_location="cpu", weights_only=False)
         if isinstance(obj, dict):
             if "smpl_params_global" in obj and "body_pose" in obj["smpl_params_global"]:
@@ -363,11 +393,15 @@ def export_fbx_via_blender(json_path: Path, fbx_path: Path) -> None:
     cmd = [
         str(BLENDER_EXE),
         "--background",
-        "--python-exit-code", "1",
-        "--python", str(BLENDER_SCRIPT),
+        "--python-exit-code",
+        "1",
+        "--python",
+        str(BLENDER_SCRIPT),
         "--",
-        "--json", str(json_path),
-        "--fbx", str(fbx_path),
+        "--json",
+        str(json_path),
+        "--fbx",
+        str(fbx_path),
     ]
     print("[video_to_dance] Running Blender:", " ".join(cmd))
     subprocess.run(cmd, check=True)

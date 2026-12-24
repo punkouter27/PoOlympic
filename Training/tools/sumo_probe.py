@@ -143,9 +143,21 @@ def main() -> int:
     surv = sum(1 for r in rows if r["survived"])
     falls = sum(1 for r in rows if r["fell"])
     outs = sum(1 for r in rows if r["ring_out"])
-    crouch = float(np.mean([r["crouch_m"] for r in rows if r["crouch_m"] is not None])) if any(r["crouch_m"] is not None for r in rows) else float("nan")
-    stance = float(np.mean([r["stance_m"] for r in rows if r["stance_m"] is not None])) if any(r["stance_m"] is not None for r in rows) else float("nan")
-    reach = float(np.mean([r["reach_m"] for r in rows if r["reach_m"] is not None])) if any(r["reach_m"] is not None for r in rows) else float("nan")
+    crouch = (
+        float(np.mean([r["crouch_m"] for r in rows if r["crouch_m"] is not None]))
+        if any(r["crouch_m"] is not None for r in rows)
+        else float("nan")
+    )
+    stance = (
+        float(np.mean([r["stance_m"] for r in rows if r["stance_m"] is not None]))
+        if any(r["stance_m"] is not None for r in rows)
+        else float("nan")
+    )
+    reach = (
+        float(np.mean([r["reach_m"] for r in rows if r["reach_m"] is not None]))
+        if any(r["reach_m"] is not None for r in rows)
+        else float("nan")
+    )
     max_r = float(np.mean([r["max_radius_m"] for r in rows]))
 
     name = Path(a.onnx).name

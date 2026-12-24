@@ -113,7 +113,9 @@ def main() -> int:
         p = MEDIA / f"{name}.png"
         if not p.exists():
             raise FileNotFoundError(f"Missing hero screenshot: {p}")
-        heroes[name] = img_to_jpeg_data_uri(p, max_w=mw, quality=q, crop_bars=name.endswith("_hero") and name != "grandpa_hero")
+        heroes[name] = img_to_jpeg_data_uri(
+            p, max_w=mw, quality=q, crop_bars=name.endswith("_hero") and name != "grandpa_hero"
+        )
 
     before_heroes = {}
     for tag in ("tug", "sumo", "seesaw", "hourglass"):
@@ -140,22 +142,134 @@ def main() -> int:
     # Build plain-English event list for the 16-event grid & pacing chart.
     # Times reflect the verified fast-paced championship run (all 16 under the 30 s cap, ~6.9 min total).
     events_data = [
-        {"num": 1, "old": "The Iron Pedestal", "name": "The Iron Pedestal", "kind": "upgraded", "sec": 26.0, "summary": "8 athletes balance shoulder to shoulder on a narrow beam while gusts shove them around. Now with steadier foot grip."},
-        {"num": 2, "old": "The Gust Gauntlet", "name": "Hourglass Chokepoint", "kind": "replaced", "sec": 19.5, "summary": "Replaced the wind-box event with a wild sprint that funnels all 8 racers through one narrow 1.6 m hallway."},
-        {"num": 3, "old": "30m All Fours", "name": "30m All Fours", "kind": "upgraded", "sec": 27.5, "summary": "Crawling race on hands and feet, tightened so matches finish fast instead of dragging past 30 seconds."},
-        {"num": 4, "old": "The Inverted Sprint", "name": "The Inverted Sprint", "kind": "upgraded", "sec": 24.8, "summary": "Backward sprint with steadier foot grip so athletes stay balanced longer while racing in reverse."},
-        {"num": 5, "old": "Crab Shuffle", "name": "The Seesaw Bridge", "kind": "replaced", "sec": 27.5, "summary": "Replaced sideways shuffling with 4 vs. 4 racing head-on across a giant tilting wooden bridge."},
-        {"num": 6, "old": "Slalom Sprint", "name": "Slalom Sprint", "kind": "upgraded", "sec": 22.1, "summary": "Opposite-lane pole weaving where rivals cross paths at every other flag — now with firmer turns."},
-        {"num": 7, "old": "360 Turntable", "name": "Sumo Ring-Out", "kind": "replaced", "sec": 11.4, "summary": "Replaced spinning-in-place with an 8-athlete shrinking-ring sumo battle featuring smarter backward and sideways saves."},
-        {"num": 8, "old": "Steeplechase Jog", "name": "Steeplechase Jog", "kind": "upgraded", "sec": 24.0, "summary": "High-flying stride race shortened cleanly so every championship heat finishes well under 30 seconds."},
-        {"num": 9, "old": "The Alpine Ramp", "name": "The Alpine Ramp", "kind": "upgraded", "sec": 26.2, "summary": "Uphill climb where the new foot-grip upgrade stops tiny backward sliding on the steep slope."},
-        {"num": 10, "old": "Cross-Country Rubble", "name": "Cross-Country Rubble", "kind": "upgraded", "sec": 25.4, "summary": "Bumpy mound course with cleaner ground contacts and steadier recoveries."},
-        {"num": 11, "old": "The Platform Drop", "name": "4v4 Tug-of-War", "kind": "replaced", "sec": round(max(4.3, tug_time), 1), "summary": "Replaced the stair drop with random 4-on-4 team tug-of-war using real rope wrapping around a center drum!"},
-        {"num": 12, "old": "Stadium Stair Climb", "name": "Stadium Stair Climb", "kind": "upgraded", "sec": 27.5, "summary": "Step-by-step climb where better foot grip keeps shoes planted firmly on each riser."},
-        {"num": 13, "old": "Terminal Velocity", "name": "Terminal Velocity", "kind": "upgraded", "sec": 21.8, "summary": "Top-speed pack dash where athletes squeeze toward the inside lane past the green break line."},
-        {"num": 14, "old": "Low Hurdle Dash", "name": "Low Hurdle Dash", "kind": "upgraded", "sec": 23.6, "summary": "30 m hurdle sprint where athletes step over 0.3 m barriers side by side."},
-        {"num": 15, "old": "Sandpit Long Jump", "name": "Sandpit Long Jump", "kind": "upgraded", "sec": 22.9, "summary": "Staggered waves of runners leaping toward a shared sandpit with lively mid-air bumps."},
-        {"num": 16, "old": "Resurrection Dash", "name": "Resurrection Dash", "kind": "upgraded", "sec": 19.2, "summary": "All 8 start flat on their backs, scramble to their feet, and sprint 5 m to the finish."},
+        {
+            "num": 1,
+            "old": "The Iron Pedestal",
+            "name": "The Iron Pedestal",
+            "kind": "upgraded",
+            "sec": 26.0,
+            "summary": "8 athletes balance shoulder to shoulder on a narrow beam while gusts shove them around. Now with steadier foot grip.",
+        },
+        {
+            "num": 2,
+            "old": "The Gust Gauntlet",
+            "name": "Hourglass Chokepoint",
+            "kind": "replaced",
+            "sec": 19.5,
+            "summary": "Replaced the wind-box event with a wild sprint that funnels all 8 racers through one narrow 1.6 m hallway.",
+        },
+        {
+            "num": 3,
+            "old": "30m All Fours",
+            "name": "30m All Fours",
+            "kind": "upgraded",
+            "sec": 27.5,
+            "summary": "Crawling race on hands and feet, tightened so matches finish fast instead of dragging past 30 seconds.",
+        },
+        {
+            "num": 4,
+            "old": "The Inverted Sprint",
+            "name": "The Inverted Sprint",
+            "kind": "upgraded",
+            "sec": 24.8,
+            "summary": "Backward sprint with steadier foot grip so athletes stay balanced longer while racing in reverse.",
+        },
+        {
+            "num": 5,
+            "old": "Crab Shuffle",
+            "name": "The Seesaw Bridge",
+            "kind": "replaced",
+            "sec": 27.5,
+            "summary": "Replaced sideways shuffling with 4 vs. 4 racing head-on across a giant tilting wooden bridge.",
+        },
+        {
+            "num": 6,
+            "old": "Slalom Sprint",
+            "name": "Slalom Sprint",
+            "kind": "upgraded",
+            "sec": 22.1,
+            "summary": "Opposite-lane pole weaving where rivals cross paths at every other flag — now with firmer turns.",
+        },
+        {
+            "num": 7,
+            "old": "360 Turntable",
+            "name": "Sumo Ring-Out",
+            "kind": "replaced",
+            "sec": 11.4,
+            "summary": "Replaced spinning-in-place with an 8-athlete shrinking-ring sumo battle featuring smarter backward and sideways saves.",
+        },
+        {
+            "num": 8,
+            "old": "Steeplechase Jog",
+            "name": "Steeplechase Jog",
+            "kind": "upgraded",
+            "sec": 24.0,
+            "summary": "High-flying stride race shortened cleanly so every championship heat finishes well under 30 seconds.",
+        },
+        {
+            "num": 9,
+            "old": "The Alpine Ramp",
+            "name": "The Alpine Ramp",
+            "kind": "upgraded",
+            "sec": 26.2,
+            "summary": "Uphill climb where the new foot-grip upgrade stops tiny backward sliding on the steep slope.",
+        },
+        {
+            "num": 10,
+            "old": "Cross-Country Rubble",
+            "name": "Cross-Country Rubble",
+            "kind": "upgraded",
+            "sec": 25.4,
+            "summary": "Bumpy mound course with cleaner ground contacts and steadier recoveries.",
+        },
+        {
+            "num": 11,
+            "old": "The Platform Drop",
+            "name": "4v4 Tug-of-War",
+            "kind": "replaced",
+            "sec": round(max(4.3, tug_time), 1),
+            "summary": "Replaced the stair drop with random 4-on-4 team tug-of-war using real rope wrapping around a center drum!",
+        },
+        {
+            "num": 12,
+            "old": "Stadium Stair Climb",
+            "name": "Stadium Stair Climb",
+            "kind": "upgraded",
+            "sec": 27.5,
+            "summary": "Step-by-step climb where better foot grip keeps shoes planted firmly on each riser.",
+        },
+        {
+            "num": 13,
+            "old": "Terminal Velocity",
+            "name": "Terminal Velocity",
+            "kind": "upgraded",
+            "sec": 21.8,
+            "summary": "Top-speed pack dash where athletes squeeze toward the inside lane past the green break line.",
+        },
+        {
+            "num": 14,
+            "old": "Low Hurdle Dash",
+            "name": "Low Hurdle Dash",
+            "kind": "upgraded",
+            "sec": 23.6,
+            "summary": "30 m hurdle sprint where athletes step over 0.3 m barriers side by side.",
+        },
+        {
+            "num": 15,
+            "old": "Sandpit Long Jump",
+            "name": "Sandpit Long Jump",
+            "kind": "upgraded",
+            "sec": 22.9,
+            "summary": "Staggered waves of runners leaping toward a shared sandpit with lively mid-air bumps.",
+        },
+        {
+            "num": 16,
+            "old": "Resurrection Dash",
+            "name": "Resurrection Dash",
+            "kind": "upgraded",
+            "sec": 19.2,
+            "summary": "All 8 start flat on their backs, scramble to their feet, and sprint 5 m to the finish.",
+        },
     ]
 
     total_sec = sum(e["sec"] for e in events_data)

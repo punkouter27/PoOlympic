@@ -112,8 +112,7 @@ def test_hourglass_default_keyframe_has_no_wall_contacts():
     hits = [
         (m.geom(c.geom1).name, m.geom(c.geom2).name)
         for c in d.contact[: d.ncon]
-        if (c.geom1 in wall_ids and c.geom2 in athlete_geoms)
-        or (c.geom2 in wall_ids and c.geom1 in athlete_geoms)
+        if (c.geom1 in wall_ids and c.geom2 in athlete_geoms) or (c.geom2 in wall_ids and c.geom1 in athlete_geoms)
     ]
     assert hits == [], f"unexpected default-pose wall contacts: {hits[:10]}"
 
@@ -129,9 +128,7 @@ def test_hourglass_wall_and_crowd_collision_filters():
     for lane, geoms in by_lane.items():
         for a in geoms:
             for w in wall_ids:
-                assert _passes_filter(m, a, w, excl), (
-                    f"lane {lane} geom {m.geom(a).name} misses wall {m.geom(w).name}"
-                )
+                assert _passes_filter(m, a, w, excl), f"lane {lane} geom {m.geom(a).name} misses wall {m.geom(w).name}"
 
     # Every athlete geom collides with every geom of every other lane's athletes (crowd contact enabled)
     for l1, l2 in permutations(sorted(by_lane.keys()), 2):

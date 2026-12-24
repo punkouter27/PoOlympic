@@ -43,7 +43,9 @@ MEDIA = HERE / "media"
 MEDIA.mkdir(parents=True, exist_ok=True)
 SESSION_MEDIA = ROOT / "docs" / "session_showcase" / "media"
 OUT_HTML = HERE / "PoOlympic_Grandpa_Training_Showcase.html"
-SCRATCH_EVAL = Path(r"C:\Users\punko\.gemini\antigravity\brain\41d6a59f-43f5-4ff3-a93d-ede77fcc5d7b\scratch\grandpa_eval")
+SCRATCH_EVAL = Path(
+    r"C:\Users\punko\.gemini\antigravity\brain\41d6a59f-43f5-4ff3-a93d-ede77fcc5d7b\scratch\grandpa_eval"
+)
 SCRATCH_EVAL.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(TRAINING))
@@ -87,7 +89,9 @@ def load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
-def draw_pill(im: Image.Image, text: str, bg: tuple[int, int, int] = (14, 22, 40), accent: tuple[int, int, int] = (255, 216, 74)) -> Image.Image:
+def draw_pill(
+    im: Image.Image, text: str, bg: tuple[int, int, int] = (14, 22, 40), accent: tuple[int, int, int] = (255, 216, 74)
+) -> Image.Image:
     out = im.copy()
     d = ImageDraw.Draw(out, "RGBA")
     font = load_font(15)
@@ -171,7 +175,9 @@ def render_rollout(
         disposal=2,
     )
     hero_im.save(png_path, format="PNG")
-    print(f"[render] {gif_path.name}: {len(frames_gif)} frames, {gif_path.stat().st_size / 1024:.0f} KB | hero={png_path.name}")
+    print(
+        f"[render] {gif_path.name}: {len(frames_gif)} frames, {gif_path.stat().st_size / 1024:.0f} KB | hero={png_path.name}"
+    )
     return gif_path, png_path
 
 
@@ -227,10 +233,15 @@ def run_evals(onnx_map: dict[str, Path]) -> dict:
         },
     }
     out = MEDIA / "grandpa_eval_summary.json"
-    out.write_text(json.dumps(summary, indent=2, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)), encoding="utf-8")
-    print(f"[eval] R0={v0['passed_seeds']}/{v0['seeds']} (fell={summary['rung0']['fell_count']}) | "
-          f"R1={v1['passed_seeds']}/{v1['seeds']} (dist={summary['rung1']['avg_dist_m']}m, fell={summary['rung1']['fell_count']}) | "
-          f"R2={v2['passed_seeds']}/{v2['seeds']} (fell={summary['rung2']['fell_count']}, back={summary['rung2']['avg_back_m']}m)")
+    out.write_text(
+        json.dumps(summary, indent=2, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)),
+        encoding="utf-8",
+    )
+    print(
+        f"[eval] R0={v0['passed_seeds']}/{v0['seeds']} (fell={summary['rung0']['fell_count']}) | "
+        f"R1={v1['passed_seeds']}/{v1['seeds']} (dist={summary['rung1']['avg_dist_m']}m, fell={summary['rung1']['fell_count']}) | "
+        f"R2={v2['passed_seeds']}/{v2['seeds']} (fell={summary['rung2']['fell_count']}, back={summary['rung2']['avg_back_m']}m)"
+    )
     return summary
 
 
@@ -246,13 +257,15 @@ def parse_training_log(log_path: Path, max_points: int = 40) -> dict:
         m_ep = re.search(r"Mean episode length:\s*(-?\d+(?:\.\d+)?)", blk)
         m_sp = re.search(r"Steps per second:\s*(\d+)", blk)
         if m_rw and m_ep:
-            raw.append({
-                "it": int(m_it.group(1)),
-                "total": int(m_it.group(2)),
-                "rw": float(m_rw.group(1)),
-                "ep": float(m_ep.group(1)),
-                "sps": int(m_sp.group(1)) if m_sp else 0,
-            })
+            raw.append(
+                {
+                    "it": int(m_it.group(1)),
+                    "total": int(m_it.group(2)),
+                    "rw": float(m_rw.group(1)),
+                    "ep": float(m_ep.group(1)),
+                    "sps": int(m_sp.group(1)) if m_sp else 0,
+                }
+            )
     by_it = {p["it"]: p for p in sorted(raw, key=lambda x: x["it"])}
     pts = [by_it[k] for k in sorted(by_it)]
     if len(pts) > max_points:
@@ -329,6 +342,7 @@ def main() -> None:
         hero_frame_idx=22,
         accent=(120, 220, 255),
     )
+
     def omni_cmd(t: float):
         if t < 1.5:
             return (1.6, 0.0, 0.0)
@@ -358,27 +372,69 @@ def main() -> None:
 
     # 4. Parse all 5 real overnight training logs
     stage_specs = [
-        ("p0_v1", "Stage 1 · Stand", "Learned to stand upright from scratch without tipping over.", 1500, "done", "model_1499.pt", "22:39 → 00:53"),
-        ("p0a_v1", "Stage 2 · Anchor", "Learned to keep his feet planted even when shoved sideways.", 600, "done", "model_599.pt", "00:53 → 01:45"),
-        ("p1_v1", "Stage 3 · Run", "Learned a smooth, balanced elder running stride.", 2500, "done", "model_2499.pt", "01:45 → 05:04"),
-        ("p2_v1", "Stage 4 · Omni-Base", "Learned to jog forward, step sideways, back up, and turn.", 1800, "done", "model_1799.pt", "05:04 → 07:26"),
-        ("p2_v2", "Stage 5 · Omni-Bands", "Sharpening speed control and turns (paused at exact 10 h cap).", 1200, "paused", "model_700.pt", "07:26 → 08:39"),
+        (
+            "p0_v1",
+            "Stage 1 · Stand",
+            "Learned to stand upright from scratch without tipping over.",
+            1500,
+            "done",
+            "model_1499.pt",
+            "22:39 → 00:53",
+        ),
+        (
+            "p0a_v1",
+            "Stage 2 · Anchor",
+            "Learned to keep his feet planted even when shoved sideways.",
+            600,
+            "done",
+            "model_599.pt",
+            "00:53 → 01:45",
+        ),
+        (
+            "p1_v1",
+            "Stage 3 · Run",
+            "Learned a smooth, balanced elder running stride.",
+            2500,
+            "done",
+            "model_2499.pt",
+            "01:45 → 05:04",
+        ),
+        (
+            "p2_v1",
+            "Stage 4 · Omni-Base",
+            "Learned to jog forward, step sideways, back up, and turn.",
+            1800,
+            "done",
+            "model_1799.pt",
+            "05:04 → 07:26",
+        ),
+        (
+            "p2_v2",
+            "Stage 5 · Omni-Bands",
+            "Sharpening speed control and turns (paused at exact 10 h cap).",
+            1200,
+            "paused",
+            "model_700.pt",
+            "07:26 → 08:39",
+        ),
     ]
     stages = []
     combined_pts = []
     cum = 0
     for key, label, desc, target_its, status, ckpt, time_win in stage_specs:
         parsed = parse_training_log(RUNS_DIR / f"{key}.log", max_points=40)
-        stages.append({
-            "key": key,
-            "label": label,
-            "desc": desc,
-            "target": target_its,
-            "status": status,
-            "ckpt": ckpt,
-            "timeWin": time_win,
-            **parsed,
-        })
+        stages.append(
+            {
+                "key": key,
+                "label": label,
+                "desc": desc,
+                "target": target_its,
+                "status": status,
+                "ckpt": ckpt,
+                "timeWin": time_win,
+                **parsed,
+            }
+        )
         # Thin combined timeline points (~18 per stage)
         step = max(1, len(parsed["points"]) // 18)
         for p in parsed["points"][::step]:
@@ -657,7 +713,7 @@ def main() -> None:
     </p>
     <div class="explorer">
       <div class="stage">
-        <img id="meetImg" src="{uris['studio_hero']}" alt="Grandpa 3D portrait" />
+        <img id="meetImg" src="{uris["studio_hero"]}" alt="Grandpa 3D portrait" />
         <button class="pin show selected" id="mp1" style="left:50%;top:18%">1</button>
         <button class="pin show" id="mp2" style="left:52%;top:48%">2</button>
         <button class="pin show" id="mp3" style="left:50%;top:83%">3</button>
@@ -694,19 +750,19 @@ def main() -> None:
     </p>
     <div class="pair">
       <div class="gif-tile">
-        <img src="{uris['gif_before']}" alt="Untrained Grandpa collapsing" />
+        <img src="{uris["gif_before"]}" alt="Untrained Grandpa collapsing" />
         <div><strong style="color:var(--red)">Before Training (Iteration 0)</strong>With random starting instincts, Grandpa tips over and hits the floor in under two seconds.</div>
       </div>
       <div class="gif-tile">
-        <img src="{uris['gif_after']}" alt="Trained Grandpa holding balance through shove" />
+        <img src="{uris["gif_after"]}" alt="Trained Grandpa holding balance through shove" />
         <div><strong style="color:var(--green)">After Stage 2 (Anchor · 2,100 Its)</strong>Even when pushed sideways mid-clip, Grandpa shifts his weight, plants his feet, and stays upright.</div>
       </div>
     </div>
     <h3>Drag to Compare Freeze-Frames</h3>
     <div class="compare-box" id="cmpBox" tabindex="0">
-      <img src="{uris['png_before']}" alt="Untrained frame" />
+      <img src="{uris["png_before"]}" alt="Untrained frame" />
       <div class="compare-after-wrap" id="cmpAfterWrap">
-        <img src="{uris['png_after']}" alt="Trained frame" />
+        <img src="{uris["png_after"]}" alt="Trained frame" />
       </div>
       <div class="compare-handle" id="cmpHandle"><div class="compare-knob">↔</div></div>
       <div class="badge-corner b-left">ITER 0 · COLLAPSE</div>
@@ -730,7 +786,7 @@ def main() -> None:
     </div>
     <div class="explorer">
       <div class="stage">
-        <img id="skImg" src="{uris['gif_run']}" alt="Grandpa skill rollout" />
+        <img id="skImg" src="{uris["gif_run"]}" alt="Grandpa skill rollout" />
         <button class="pin" id="sp1">1</button>
         <button class="pin" id="sp2">2</button>
         <button class="pin" id="sp3">3</button>
@@ -774,34 +830,34 @@ def main() -> None:
       to see how reliably he stands, runs, turns, and brakes right now.
     </p>
     <div class="score-grid">
-      <div class="score-card {'good' if r0['fell_count'] == 0 else 'warn'}">
+      <div class="score-card {"good" if r0["fell_count"] == 0 else "warn"}">
         <span class="chap-tag" style="color:var(--green)">Rung 0 · Stand &amp; Shove</span>
-        <div class="score-big">{r0['passed']} / {r0['total']} Passed</div>
-        <div class="score-row"><span>Checkpoint</span><strong>{r0['ckpt']}</strong></div>
-        <div class="score-row"><span>Falls across 5 tests</span><strong>{r0['fell_count']}</strong></div>
-        <div class="score-row"><span>Avg shove hits recovered</span><strong>{r0['avg_hits_recovered']} / {r0['avg_total_hits']}</strong></div>
-        <div class="score-row"><span>Max foot slip</span><strong>{r0['max_foot_exc_m']} m</strong></div>
+        <div class="score-big">{r0["passed"]} / {r0["total"]} Passed</div>
+        <div class="score-row"><span>Checkpoint</span><strong>{r0["ckpt"]}</strong></div>
+        <div class="score-row"><span>Falls across 5 tests</span><strong>{r0["fell_count"]}</strong></div>
+        <div class="score-row"><span>Avg shove hits recovered</span><strong>{r0["avg_hits_recovered"]} / {r0["avg_total_hits"]}</strong></div>
+        <div class="score-row"><span>Max foot slip</span><strong>{r0["max_foot_exc_m"]} m</strong></div>
       </div>
-      <div class="score-card {'good' if r1['fell_count'] == 0 else 'warn'}">
+      <div class="score-card {"good" if r1["fell_count"] == 0 else "warn"}">
         <span class="chap-tag" style="color:var(--cyan)">Rung 1 · Straight Run</span>
-        <div class="score-big">{r1['passed']} / {r1['total']} Passed</div>
-        <div class="score-row"><span>Checkpoint</span><strong>{r1['ckpt']}</strong></div>
-        <div class="score-row"><span>Falls across 5 tests</span><strong>{r1['fell_count']}</strong></div>
-        <div class="score-row"><span>Avg distance covered</span><strong>{r1['avg_dist_m']} m</strong></div>
-        <div class="score-row"><span>Avg speed error</span><strong>{r1['avg_speed_err']} m/s</strong></div>
+        <div class="score-big">{r1["passed"]} / {r1["total"]} Passed</div>
+        <div class="score-row"><span>Checkpoint</span><strong>{r1["ckpt"]}</strong></div>
+        <div class="score-row"><span>Falls across 5 tests</span><strong>{r1["fell_count"]}</strong></div>
+        <div class="score-row"><span>Avg distance covered</span><strong>{r1["avg_dist_m"]} m</strong></div>
+        <div class="score-row"><span>Avg speed error</span><strong>{r1["avg_speed_err"]} m/s</strong></div>
       </div>
-      <div class="score-card {'good' if r2['passed'] == r2['total'] else 'warn'}">
+      <div class="score-card {"good" if r2["passed"] == r2["total"] else "warn"}">
         <span class="chap-tag" style="color:var(--gold)">Rung 2 · Omni-Direction (62%)</span>
-        <div class="score-big">{r2['passed']} / {r2['total']} Passed</div>
-        <div class="score-row"><span>Checkpoint</span><strong>{r2['ckpt']}</strong></div>
-        <div class="score-row"><span>Falls across 5 tests</span><strong>{r2['fell_count']}</strong></div>
-        <div class="score-row"><span>Avg backward walk</span><strong>{r2['avg_back_m']} m</strong></div>
-        <div class="score-row"><span>Avg turn drift</span><strong>{r2['avg_turn_drift_m']} m</strong></div>
+        <div class="score-big">{r2["passed"]} / {r2["total"]} Passed</div>
+        <div class="score-row"><span>Checkpoint</span><strong>{r2["ckpt"]}</strong></div>
+        <div class="score-row"><span>Falls across 5 tests</span><strong>{r2["fell_count"]}</strong></div>
+        <div class="score-row"><span>Avg backward walk</span><strong>{r2["avg_back_m"]} m</strong></div>
+        <div class="score-row"><span>Avg turn drift</span><strong>{r2["avg_turn_drift_m"]} m</strong></div>
       </div>
     </div>
     <div class="detail-box" style="margin-top:14px;border-left-color:var(--cyan)">
       <strong>Plain-English Takeaway:</strong> Grandpa stayed completely upright in his Stand &amp; Shove tests
-      (<strong>{r0['fell_count']} falls</strong>) and Sprint tests (<strong>{r1['fell_count']} falls, {r1['avg_dist_m']} m average distance</strong>).
+      (<strong>{r0["fell_count"]} falls</strong>) and Sprint tests (<strong>{r1["fell_count"]} falls, {r1["avg_dist_m"]} m average distance</strong>).
       His Omni-Direction brain is already halfway through Stage 5 (<code>model_700.pt</code>), which is why finishing the remaining ~4.5 hours of
       Rung 2 will sharpen his tight turns, side-stepping, and braking before unlocking him for all 16 events.
     </div>
@@ -862,13 +918,13 @@ function renderMeetNotes() {{
 }}
 renderMeetNotes();
 document.getElementById('meetModeStill').onclick = e => {{
-  document.getElementById('meetImg').src = "{uris['studio_hero']}";
+  document.getElementById('meetImg').src = "{uris["studio_hero"]}";
   document.getElementById('meetModeStill').classList.add('active');
   document.getElementById('meetModeGif').classList.remove('active');
   [1,2,3].forEach(i => document.getElementById('mp'+i).classList.add('show'));
 }};
 document.getElementById('meetModeGif').onclick = e => {{
-  document.getElementById('meetImg').src = "{uris['studio_gif']}";
+  document.getElementById('meetImg').src = "{uris["studio_gif"]}";
   document.getElementById('meetModeGif').classList.add('active');
   document.getElementById('meetModeStill').classList.remove('active');
   [1,2,3].forEach(i => document.getElementById('mp'+i).classList.remove('show'));
@@ -911,7 +967,7 @@ const SKILLS = {{
   run: {{
     title: "Stage 3 · Steady Elder Run (2.0 m/s)",
     desc: "After 2,500 iterations of practice, Grandpa runs cleanly forward in a balanced, rhythmic stride.",
-    gif: "{uris['gif_run']}", still: "{uris['png_run']}",
+    gif: "{uris["gif_run"]}", still: "{uris["png_run"]}",
     pins: [
       {{ x: 50, y: 36, title: "Balanced Torso Lean", text: "Leans smoothly forward with his 8° elder stoop while keeping eyes level." }},
       {{ x: 46, y: 66, title: "Consistent Stride", text: "Shorter, steadier steps prevent tripping over long runs." }},
@@ -921,7 +977,7 @@ const SKILLS = {{
   omni: {{
     title: "Stage 5 · Multi-Direction Omni (Paused @ 62%)",
     desc: "Runs forward, brakes to a halt, side-steps laterally, and smoothly rotates — already showing strong versatility.",
-    gif: "{uris['gif_omni']}", still: "{uris['png_omni']}",
+    gif: "{uris["gif_omni"]}", still: "{uris["png_omni"]}",
     pins: [
       {{ x: 50, y: 36, title: "Headings & Turns", text: "Steers smoothly around curves without spinning out of control." }},
       {{ x: 48, y: 64, title: "Quick Deceleration", text: "Shifts weight backward when commanded to stop or side-step." }},
@@ -931,7 +987,7 @@ const SKILLS = {{
   stand: {{
     title: "Stage 2 · Stand & Shove Anchor",
     desc: "Gets pushed sideways mid-clip and immediately catches his balance while staying anchored near his starting spot.",
-    gif: "{uris['gif_after']}", still: "{uris['png_after']}",
+    gif: "{uris["gif_after"]}", still: "{uris["png_after"]}",
     pins: [
       {{ x: 50, y: 38, title: "Shove Absorption", text: "Uses torso sway and arm counter-balance to cancel sideways bumps." }},
       {{ x: 50, y: 78, title: "Planted Stance", text: "Stays inside the starting zone instead of scrambling off the edge." }},
@@ -941,7 +997,7 @@ const SKILLS = {{
   before: {{
     title: "Iteration 0 · Before Training",
     desc: "Pure random starting weights before Grandpa learned how gravity, ankles, or balance work.",
-    gif: "{uris['gif_before']}", still: "{uris['png_before']}",
+    gif: "{uris["gif_before"]}", still: "{uris["png_before"]}",
     pins: [
       {{ x: 50, y: 58, title: "Immediate Collapse", text: "Knees buckle and torso tips over within the first 1–2 seconds." }},
       {{ x: 22, y: 14, title: "Baseline Snapshot", text: "Saved straight from model_0.pt to prove real overnight learning." }},

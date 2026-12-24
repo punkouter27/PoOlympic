@@ -115,7 +115,9 @@ def test_sumo_collision_filters():
             assert _passes_filter(m, a, dohyo_id, excl), f"lane {lane} geom {m.geom(a).name} misses sumo_dohyo"
             assert _passes_filter(m, a, ground_id, excl), f"lane {lane} geom {m.geom(a).name} misses ground"
             for v in vis_ids:
-                assert not _passes_filter(m, a, v, excl), f"lane {lane} geom {m.geom(a).name} hits visual {m.geom(v).name}"
+                assert not _passes_filter(m, a, v, excl), (
+                    f"lane {lane} geom {m.geom(a).name} hits visual {m.geom(v).name}"
+                )
 
     for l1, l2 in permutations(sorted(by_lane.keys()), 2):
         for a in by_lane[l1]:

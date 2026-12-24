@@ -113,20 +113,20 @@ def main():
     scene.render.resolution_x = 540
     scene.render.resolution_y = 540
     expr_cycle = [
-        {"mouthSmile": 0.0},                                         # Neutral
-        {"mouthSmile": 0.65, "browUp": 0.25},                        # Happy build
-        {"mouthSmile": 1.0, "jawOpen": 0.55, "browUp": 0.6},         # Celebrate!
-        {"mouthSmile": 0.9, "jawOpen": 0.25, "browUp": 0.4},         # Warm grin
-        {"eyeBlink": 1.0, "mouthSmile": 0.3},                        # Blink
-        {"mouthFrown": 0.85, "browUp": 0.80},                        # Sad
-        {"mouthFrown": 0.95, "browUp": 0.95, "jawOpen": 0.2},        # Deep Sad
-        {"browDown": 0.85, "mouthFrown": 0.45},                      # Determined / Angry
-        {"browDown": 1.0, "jawOpen": 0.45, "mouthFrown": 0.55},      # Fierce!
+        {"mouthSmile": 0.0},  # Neutral
+        {"mouthSmile": 0.65, "browUp": 0.25},  # Happy build
+        {"mouthSmile": 1.0, "jawOpen": 0.55, "browUp": 0.6},  # Celebrate!
+        {"mouthSmile": 0.9, "jawOpen": 0.25, "browUp": 0.4},  # Warm grin
+        {"eyeBlink": 1.0, "mouthSmile": 0.3},  # Blink
+        {"mouthFrown": 0.85, "browUp": 0.80},  # Sad
+        {"mouthFrown": 0.95, "browUp": 0.95, "jawOpen": 0.2},  # Deep Sad
+        {"browDown": 0.85, "mouthFrown": 0.45},  # Determined / Angry
+        {"browDown": 1.0, "jawOpen": 0.45, "mouthFrown": 0.55},  # Fierce!
         {"mouthFrown": 0.75, "browUp": 0.65, "jawOpen": 0.85, "eyeBlink": 0.7},  # Hurt / Oof!
-        {"browUp": 0.9, "jawOpen": 0.35},                            # Surprised
-        {"mouthSmile": 0.8, "browUp": 0.2},                          # Cheerful
-        {"mouthSmile": 1.0, "jawOpen": 0.65, "browUp": 0.55},        # Victory
-        {"mouthSmile": 0.45},                                        # Ready
+        {"browUp": 0.9, "jawOpen": 0.35},  # Surprised
+        {"mouthSmile": 0.8, "browUp": 0.2},  # Cheerful
+        {"mouthSmile": 1.0, "jawOpen": 0.65, "browUp": 0.55},  # Victory
+        {"mouthSmile": 0.45},  # Ready
     ]
     target = Vector((0.0, 0.0, 1.46))
     dist = 1.45

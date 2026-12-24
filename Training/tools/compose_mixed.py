@@ -313,13 +313,57 @@ def _tug_origins() -> list[tuple[float, float, float, float]]:
 def _tug_props() -> list[dict]:
     """Visual court markers for Event 16 4v4 Tug-of-War (all non-colliding so PrimalNoSlip feet grip clean ground)."""
     return [
-        {"name": "tug_zone_blue", "pos": [-4.8, 0.0, 0.003], "size": [2.20, 1.55, 0.003], "contype": "0", "conaffinity": "0"},
-        {"name": "tug_zone_red", "pos": [4.8, 0.0, 0.003], "size": [2.20, 1.55, 0.003], "contype": "0", "conaffinity": "0"},
-        {"name": "tug_line_blue", "pos": [-2.6, 0.0, 0.006], "size": [0.06, 1.65, 0.005], "contype": "0", "conaffinity": "0"},
-        {"name": "tug_line_red", "pos": [2.6, 0.0, 0.006], "size": [0.06, 1.65, 0.005], "contype": "0", "conaffinity": "0"},
-        {"name": "tug_center_line", "pos": [0.0, 0.0, 0.007], "size": [0.08, 1.75, 0.006], "contype": "0", "conaffinity": "0"},
-        {"name": "tug_post_n", "type": "cylinder", "pos": [0.0, 1.75, 0.70], "size": [0.10, 0.70], "contype": str(B.ALL_BITS), "conaffinity": str(B.ALL_BITS)},
-        {"name": "tug_post_s", "type": "cylinder", "pos": [0.0, -1.75, 0.70], "size": [0.10, 0.70], "contype": str(B.ALL_BITS), "conaffinity": str(B.ALL_BITS)},
+        {
+            "name": "tug_zone_blue",
+            "pos": [-4.8, 0.0, 0.003],
+            "size": [2.20, 1.55, 0.003],
+            "contype": "0",
+            "conaffinity": "0",
+        },
+        {
+            "name": "tug_zone_red",
+            "pos": [4.8, 0.0, 0.003],
+            "size": [2.20, 1.55, 0.003],
+            "contype": "0",
+            "conaffinity": "0",
+        },
+        {
+            "name": "tug_line_blue",
+            "pos": [-2.6, 0.0, 0.006],
+            "size": [0.06, 1.65, 0.005],
+            "contype": "0",
+            "conaffinity": "0",
+        },
+        {
+            "name": "tug_line_red",
+            "pos": [2.6, 0.0, 0.006],
+            "size": [0.06, 1.65, 0.005],
+            "contype": "0",
+            "conaffinity": "0",
+        },
+        {
+            "name": "tug_center_line",
+            "pos": [0.0, 0.0, 0.007],
+            "size": [0.08, 1.75, 0.006],
+            "contype": "0",
+            "conaffinity": "0",
+        },
+        {
+            "name": "tug_post_n",
+            "type": "cylinder",
+            "pos": [0.0, 1.75, 0.70],
+            "size": [0.10, 0.70],
+            "contype": str(B.ALL_BITS),
+            "conaffinity": str(B.ALL_BITS),
+        },
+        {
+            "name": "tug_post_s",
+            "type": "cylinder",
+            "pos": [0.0, -1.75, 0.70],
+            "size": [0.10, 0.70],
+            "contype": str(B.ALL_BITS),
+            "conaffinity": str(B.ALL_BITS),
+        },
     ]
 
 
@@ -725,7 +769,11 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
                 ET.SubElement(anchor_body, "site", {"name": f"{p}tug_anchor", "pos": "0 0 0.05", "size": "0.03"})
                 side_ew = "w" if float(o[0]) < 0.0 else "e"
                 side_ns = "n" if float(o[1]) >= 0.0 else "s"
-                rest_len = math.hypot(abs(float(o[0])) - float(tug["capstan_x"]), abs(float(o[1]))) + float(tug["capstan_x"]) + 0.30
+                rest_len = (
+                    math.hypot(abs(float(o[0])) - float(tug["capstan_x"]), abs(float(o[1])))
+                    + float(tug["capstan_x"])
+                    + 0.30
+                )
                 sp = ET.SubElement(
                     tendon,
                     "spatial",

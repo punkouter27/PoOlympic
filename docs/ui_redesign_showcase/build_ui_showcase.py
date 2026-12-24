@@ -41,7 +41,7 @@ def build_gif(prefix: str, out_name: str, count: int = 12, duration_ms: int = 15
             im = im.resize((max_w, nh), Image.Resampling.LANCZOS)
         frames.append(im.quantize(colors=128, method=Image.Quantize.MEDIANCUT))
     if not frames:
-        raise FileNotFoundError(f"No frames found for {prefix}_f00..{count-1:02d}.png in {MEDIA}")
+        raise FileNotFoundError(f"No frames found for {prefix}_f00..{count - 1:02d}.png in {MEDIA}")
     out = MEDIA / out_name
     frames[0].save(
         out,
@@ -62,27 +62,167 @@ def gif_to_uri(path: Path) -> str:
 
 UPGRADES = [
     # Main Menu (10)
-    (1, "menu", "Grouped Lineup Zone", "Athletes and all 8 starting lanes now live together inside one clean frosted-glass box.", "Two disconnected rows with gaps between them", "One crisp Lineup Zone panel"),
-    (2, "menu", "Tighter Lane Strip Spacing", "Trimmed extra vertical padding so your eyes jump straight from athletes to the event cards.", "Loose spacing that pushed event tiles down", "Compact, balanced rhythm across all screen sizes"),
-    (3, "menu", "Polished Locked Athlete Card", "Grandpa's preview card has a subtle gold-dim outline and clearer 'Locked' styling.", "Plain flat gray box that blended into the background", "Distinct gold-rimmed preview slot"),
-    (4, "menu", "Quick Shuffle & Undo Buttons", "Desktop players get one-click Shuffle and Undo pills right beside the menu icon.", "Had to open the settings sheet just to shuffle lanes", "Instant top-right pills (also kept in the sheet)"),
-    (5, "menu", "Category Highlight Bar", "Filter chips (All, New & Brawl, Races, Balance) spotlight matching events without moving the grid.", "All 16 tiles looked identical when scanning for brawls", "Matching events pop; others gently dim"),
-    (6, "menu", "Sleek Glass Event Details", "Removed the giant empty void inside the event rules box and added a crisp gold accent stripe.", "Tall mostly-empty dark rectangle on widescreen", "Tight, balanced card that gives events more room"),
-    (7, "menu", "Smart Action Button Label", "The big gold button now reads PLAY for a single event or START SERIES (N) for a Gauntlet.", "Short unclear 'PLAY 3' label in Gauntlet mode", "Clear context-aware call to action"),
-    (8, "menu", "Single-Line Bottom Summary", "Desktop bottom status now fits cleanly on one tidy line instead of wrapping into three lines.", "Busy 3-line paragraph cramped beside the corner icon", "Calm, scannable single-line status bar"),
-    (9, "menu", "Balanced Widescreen Sizing", "Tuned font sizes and button heights so widescreen PCs feel crisp, roomy, and easy to read.", "Oversized headers squeezing the middle event grid", "Harmonious scale across 16:9, ultrawide, and phones"),
-    (10, "menu", "Unified Glass Card Finish", "Matched hairline borders and translucent surfaces across roster cards, lanes, and event tiles.", "Flat mismatched solid colors on separate widgets", "One cohesive modern sports-broadcast theme"),
+    (
+        1,
+        "menu",
+        "Grouped Lineup Zone",
+        "Athletes and all 8 starting lanes now live together inside one clean frosted-glass box.",
+        "Two disconnected rows with gaps between them",
+        "One crisp Lineup Zone panel",
+    ),
+    (
+        2,
+        "menu",
+        "Tighter Lane Strip Spacing",
+        "Trimmed extra vertical padding so your eyes jump straight from athletes to the event cards.",
+        "Loose spacing that pushed event tiles down",
+        "Compact, balanced rhythm across all screen sizes",
+    ),
+    (
+        3,
+        "menu",
+        "Polished Locked Athlete Card",
+        "Grandpa's preview card has a subtle gold-dim outline and clearer 'Locked' styling.",
+        "Plain flat gray box that blended into the background",
+        "Distinct gold-rimmed preview slot",
+    ),
+    (
+        4,
+        "menu",
+        "Quick Shuffle & Undo Buttons",
+        "Desktop players get one-click Shuffle and Undo pills right beside the menu icon.",
+        "Had to open the settings sheet just to shuffle lanes",
+        "Instant top-right pills (also kept in the sheet)",
+    ),
+    (
+        5,
+        "menu",
+        "Category Highlight Bar",
+        "Filter chips (All, New & Brawl, Races, Balance) spotlight matching events without moving the grid.",
+        "All 16 tiles looked identical when scanning for brawls",
+        "Matching events pop; others gently dim",
+    ),
+    (
+        6,
+        "menu",
+        "Sleek Glass Event Details",
+        "Removed the giant empty void inside the event rules box and added a crisp gold accent stripe.",
+        "Tall mostly-empty dark rectangle on widescreen",
+        "Tight, balanced card that gives events more room",
+    ),
+    (
+        7,
+        "menu",
+        "Smart Action Button Label",
+        "The big gold button now reads PLAY for a single event or START SERIES (N) for a Gauntlet.",
+        "Short unclear 'PLAY 3' label in Gauntlet mode",
+        "Clear context-aware call to action",
+    ),
+    (
+        8,
+        "menu",
+        "Single-Line Bottom Summary",
+        "Desktop bottom status now fits cleanly on one tidy line instead of wrapping into three lines.",
+        "Busy 3-line paragraph cramped beside the corner icon",
+        "Calm, scannable single-line status bar",
+    ),
+    (
+        9,
+        "menu",
+        "Balanced Widescreen Sizing",
+        "Tuned font sizes and button heights so widescreen PCs feel crisp, roomy, and easy to read.",
+        "Oversized headers squeezing the middle event grid",
+        "Harmonious scale across 16:9, ultrawide, and phones",
+    ),
+    (
+        10,
+        "menu",
+        "Unified Glass Card Finish",
+        "Matched hairline borders and translucent surfaces across roster cards, lanes, and event tiles.",
+        "Flat mismatched solid colors on separate widgets",
+        "One cohesive modern sports-broadcast theme",
+    ),
     # In-Game HUD (10)
-    (11, "hud", "Fullscreen 3D Stadium View", "The stadium camera now stretches edge-to-edge behind see-through frosted glass HUD bars.", "Heavy solid black bars sliced off the top and bottom", "Full cinematic view with floating glass strips"),
-    (12, "hud", "Close-Up Auto-Fade", "Standings, tug bar, tension strip, and ticker fade away during face close-ups and podium shots.", "Bulky HUD bars and countdown number covered faces", "Unobstructed faces and victory dances"),
-    (13, "hud", "Slim Top-3 Standings", "Collapsed standings now show the top 3 racers at a sleeker 44px row height (tap for all 8).", "4 taller rows occupied too much screen space", "Leaner top-3 strip; tap anytime for all 8"),
-    (14, "hud", "Cleaner Clock & Scorebug", "Tighter top-right clock, subtitle, and thin tension rail keep race info glanceable at a glance.", "Thick top dock with heavy border lines", "Crisp hairline scorebug with tabular clock"),
-    (15, "hud", "Live 4v4 Tug-of-War Scorebar", "Replaces raw standings text with a live Blue vs. Red bar, all 8 team chips, and a sliding gold flag.", "Truncated 'flag +0.48 m (win ±2.6...' text line", "Instant visual rope-pull meter (tap for full list)"),
-    (16, "hud", "Single-Line Lower-Third", "Slimmed the featured-athlete strip to 54px and locked the commentary ticker to one clean line.", "Taller bar with stacked 2-line ticker text", "Broadcast-TV single-line strip and ticker"),
-    (17, "hud", "Color-Coded Status Ring", "The featured athlete's badge and left edge shift green (steady), gold (tired/sad), or red (wobbling).", "Always cyan regardless of danger or fatigue", "Instant color glance for who is in trouble"),
-    (18, "hud", "Desktop Watch Controls", "Compact Pause, 1×/2× Speed, and Camera Mode pills sit right beside the clock on widescreen.", "Keyboard hotkeys or opening the menu for simple controls", "One-click live viewing controls"),
-    (19, "hud", "See-Through Match Card", "Post-race results now float on frosted glass so the winner's victory dance shines right behind it.", "Solid opaque panel hid the entire celebration", "Clear podium finishes with dancing winner visible"),
-    (20, "hud", "Shared Design Tokens & Quiet Icon", "All glass, team, and status colors come from one central token file, and the debug icon dims at rest.", "Scattered colors and a bright distracting corner icon", "Consistent styling and softened resting corner icon"),
+    (
+        11,
+        "hud",
+        "Fullscreen 3D Stadium View",
+        "The stadium camera now stretches edge-to-edge behind see-through frosted glass HUD bars.",
+        "Heavy solid black bars sliced off the top and bottom",
+        "Full cinematic view with floating glass strips",
+    ),
+    (
+        12,
+        "hud",
+        "Close-Up Auto-Fade",
+        "Standings, tug bar, tension strip, and ticker fade away during face close-ups and podium shots.",
+        "Bulky HUD bars and countdown number covered faces",
+        "Unobstructed faces and victory dances",
+    ),
+    (
+        13,
+        "hud",
+        "Slim Top-3 Standings",
+        "Collapsed standings now show the top 3 racers at a sleeker 44px row height (tap for all 8).",
+        "4 taller rows occupied too much screen space",
+        "Leaner top-3 strip; tap anytime for all 8",
+    ),
+    (
+        14,
+        "hud",
+        "Cleaner Clock & Scorebug",
+        "Tighter top-right clock, subtitle, and thin tension rail keep race info glanceable at a glance.",
+        "Thick top dock with heavy border lines",
+        "Crisp hairline scorebug with tabular clock",
+    ),
+    (
+        15,
+        "hud",
+        "Live 4v4 Tug-of-War Scorebar",
+        "Replaces raw standings text with a live Blue vs. Red bar, all 8 team chips, and a sliding gold flag.",
+        "Truncated 'flag +0.48 m (win ±2.6...' text line",
+        "Instant visual rope-pull meter (tap for full list)",
+    ),
+    (
+        16,
+        "hud",
+        "Single-Line Lower-Third",
+        "Slimmed the featured-athlete strip to 54px and locked the commentary ticker to one clean line.",
+        "Taller bar with stacked 2-line ticker text",
+        "Broadcast-TV single-line strip and ticker",
+    ),
+    (
+        17,
+        "hud",
+        "Color-Coded Status Ring",
+        "The featured athlete's badge and left edge shift green (steady), gold (tired/sad), or red (wobbling).",
+        "Always cyan regardless of danger or fatigue",
+        "Instant color glance for who is in trouble",
+    ),
+    (
+        18,
+        "hud",
+        "Desktop Watch Controls",
+        "Compact Pause, 1×/2× Speed, and Camera Mode pills sit right beside the clock on widescreen.",
+        "Keyboard hotkeys or opening the menu for simple controls",
+        "One-click live viewing controls",
+    ),
+    (
+        19,
+        "hud",
+        "See-Through Match Card",
+        "Post-race results now float on frosted glass so the winner's victory dance shines right behind it.",
+        "Solid opaque panel hid the entire celebration",
+        "Clear podium finishes with dancing winner visible",
+    ),
+    (
+        20,
+        "hud",
+        "Shared Design Tokens & Quiet Icon",
+        "All glass, team, and status colors come from one central token file, and the debug icon dims at rest.",
+        "Scattered colors and a bright distracting corner icon",
+        "Consistent styling and softened resting corner icon",
+    ),
 ]
 
 
@@ -117,17 +257,19 @@ def main() -> None:
         "gif_dance": gif_to_uri(gif_dance),
     }
 
-    upgrades_json = json.dumps([
-        {
-            "num": n,
-            "scope": scope,
-            "title": title,
-            "summary": summary,
-            "before": before,
-            "after": after,
-        }
-        for n, scope, title, summary, before, after in UPGRADES
-    ])
+    upgrades_json = json.dumps(
+        [
+            {
+                "num": n,
+                "scope": scope,
+                "title": title,
+                "summary": summary,
+                "before": before,
+                "after": after,
+            }
+            for n, scope, title, summary, before, after in UPGRADES
+        ]
+    )
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -593,9 +735,9 @@ def main() -> None:
       <button class="tab gold" data-key="close">Face Close-Up Auto-Fade</button>
     </div>
     <div class="compare-box" id="compareBox" tabindex="0" aria-label="Before and after comparison slider">
-      <img id="cmpBefore" src="{uris['before_menu']}" alt="Before redesign screenshot" />
+      <img id="cmpBefore" src="{uris["before_menu"]}" alt="Before redesign screenshot" />
       <div class="compare-after-wrap" id="cmpAfterWrap">
-        <img id="cmpAfter" src="{uris['after_menu']}" alt="After redesign screenshot" />
+        <img id="cmpAfter" src="{uris["after_menu"]}" alt="After redesign screenshot" />
       </div>
       <div class="compare-handle" id="cmpHandle"><div class="compare-knob">↔</div></div>
       <div class="badge-corner badge-before">BEFORE</div>
@@ -621,7 +763,7 @@ def main() -> None:
     </div>
     <div class="explorer-grid">
       <div class="stage" id="expStage">
-        <img id="expImg" src="{uris['gif_tug']}" alt="Feature preview" />
+        <img id="expImg" src="{uris["gif_tug"]}" alt="Feature preview" />
         <button class="pin" id="pin1" data-i="0">1</button>
         <button class="pin" id="pin2" data-i="1">2</button>
         <button class="pin" id="pin3" data-i="2">3</button>
@@ -736,18 +878,18 @@ def main() -> None:
 <script>
 const COMPARE = {{
   menu: {{
-    before: "{uris['before_menu']}",
-    after: "{uris['after_menu']}",
+    before: "{uris["before_menu"]}",
+    after: "{uris["after_menu"]}",
     caption: "Grouped Lineup Zone, Category Highlight chips, Shuffle/Undo pills, sleek Event Details card, and a clean 1-line bottom bar."
   }},
   tug: {{
-    before: "{uris['before_tug']}",
-    after: "{uris['after_tug']}",
+    before: "{uris["before_tug"]}",
+    after: "{uris["after_tug"]}",
     caption: "Fullscreen stadium behind frosted glass docks, live 4v4 Blue vs. Red flag bar replacing truncated text, and desktop watch controls."
   }},
   close: {{
-    before: "{uris['before_close']}",
-    after: "{uris['after_close']}",
+    before: "{uris["before_close"]}",
+    after: "{uris["after_close"]}",
     caption: "Heavy bars and standings fade smoothly away during face close-ups so the athlete's expression and countdown pill stay completely clear."
   }}
 }};
@@ -756,8 +898,8 @@ const EXPLORER = {{
   tug: {{
     title: "Live 4v4 Tug-of-War Scorebar",
     desc: "All 8 randomly teamed athletes sit on each side of a sliding gold flag — no more truncated text.",
-    gif: "{uris['gif_tug']}",
-    still: "{uris['after_tug']}",
+    gif: "{uris["gif_tug"]}",
+    still: "{uris["after_tug"]}",
     pins: [
       {{ x: 50, y: 12, label: "Sliding Gold Flag", text: "Tracks the real MuJoCo 4.2 center knot moving toward Blue or Red win lines." }},
       {{ x: 86, y: 5, label: "Watch Micro-Cluster", text: "One-click Pause, 1×/2× speed, and Camera Mode pills right beside the race clock." }},
@@ -767,8 +909,8 @@ const EXPLORER = {{
   close: {{
     title: "Close-Up Auto-Fade",
     desc: "Whenever the camera cuts in close on a face before or after a heat, non-essential HUD clutter steps aside.",
-    gif: "{uris['gif_close']}",
-    still: "{uris['after_close']}",
+    gif: "{uris["gif_close"]}",
+    still: "{uris["after_close"]}",
     pins: [
       {{ x: 50, y: 12, label: "Countdown Clear of Face", text: "The countdown pill shifts cleanly to the upper edge instead of covering the athlete's nose." }},
       {{ x: 25, y: 12, label: "Standings Fade Out", text: "Top rows and tension rail fade to zero opacity smoothly during PreRaceFace, Winner, Loser, and Podium shots." }},
@@ -778,8 +920,8 @@ const EXPLORER = {{
   dance: {{
     title: "Victory Dance & Glass Overlay",
     desc: "After the finish line, the winner celebrates with the new cross-rig dance while the frosted HUD keeps everything readable.",
-    gif: "{uris['gif_dance']}",
-    still: "{uris['after_dance_still']}",
+    gif: "{uris["gif_dance"]}",
+    still: "{uris["after_dance_still"]}",
     pins: [
       {{ x: 50, y: 48, label: "Winner Celebrating", text: "The winning athlete plays the imported victory_groove dance with full arm swing and Celebrate expression." }},
       {{ x: 50, y: 10, label: "Frosted Top Strip", text: "Translucent glass keeps the timer and controls readable without blocking the sky or stadium lights." }},

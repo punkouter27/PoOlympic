@@ -76,13 +76,15 @@ def parse_training_log(log_path: Path, max_points: int = 38) -> dict:
         m_ep = re.search(r"Mean episode length:\s*(-?\d+(?:\.\d+)?)", blk)
         m_sp = re.search(r"Steps per second:\s*(\d+)", blk)
         if m_rw and m_ep:
-            raw.append({
-                "it": it,
-                "total": total,
-                "rw": float(m_rw.group(1)),
-                "ep": float(m_ep.group(1)),
-                "sps": int(m_sp.group(1)) if m_sp else 0,
-            })
+            raw.append(
+                {
+                    "it": it,
+                    "total": total,
+                    "rw": float(m_rw.group(1)),
+                    "ep": float(m_ep.group(1)),
+                    "sps": int(m_sp.group(1)) if m_sp else 0,
+                }
+            )
     if not raw:
         raise ValueError(f"No training iterations parsed from {log_path}")
     raw.sort(key=lambda x: x["it"])
@@ -111,24 +113,54 @@ def main() -> None:
 
     # 2. Parse real Grandpa overnight training logs
     stage_specs = [
-        ("p0_v1", "Stage 1 · Stand", "Learn to stand upright calmly without falling over.", 1500, "done", "model_1499.pt"),
-        ("p0a_v1", "Stage 2 · Anchor", "Hold steady inside the starting box even when shoved.", 600, "done", "model_599.pt"),
+        (
+            "p0_v1",
+            "Stage 1 · Stand",
+            "Learn to stand upright calmly without falling over.",
+            1500,
+            "done",
+            "model_1499.pt",
+        ),
+        (
+            "p0a_v1",
+            "Stage 2 · Anchor",
+            "Hold steady inside the starting box even when shoved.",
+            600,
+            "done",
+            "model_599.pt",
+        ),
         ("p1_v1", "Stage 3 · Run", "Build a smooth, steady elder running stride.", 2500, "done", "model_2499.pt"),
-        ("p2_v1", "Stage 4 · Omni-Base", "Move forward, sideways, backward, and turn cleanly.", 1800, "done", "model_1799.pt"),
-        ("p2_v2", "Stage 5 · Omni-Bands", "Handle wide speed ranges and sharper turns (paused at 10 h).", 1200, "paused", "model_700.pt"),
+        (
+            "p2_v1",
+            "Stage 4 · Omni-Base",
+            "Move forward, sideways, backward, and turn cleanly.",
+            1800,
+            "done",
+            "model_1799.pt",
+        ),
+        (
+            "p2_v2",
+            "Stage 5 · Omni-Bands",
+            "Handle wide speed ranges and sharper turns (paused at 10 h).",
+            1200,
+            "paused",
+            "model_700.pt",
+        ),
     ]
     grandpa_stages = []
     for key, label, desc, target_its, status, ckpt in stage_specs:
         parsed = parse_training_log(RUNS_DIR / f"{key}.log", max_points=38)
-        grandpa_stages.append({
-            "key": key,
-            "label": label,
-            "desc": desc,
-            "target": target_its,
-            "status": status,
-            "ckpt": ckpt,
-            **parsed,
-        })
+        grandpa_stages.append(
+            {
+                "key": key,
+                "label": label,
+                "desc": desc,
+                "target": target_its,
+                "status": status,
+                "ckpt": ckpt,
+                **parsed,
+            }
+        )
 
     curriculum_14 = [
         ("p0_v1", "Stand", "1,500", "done", "Done (1499/1500)"),
@@ -189,26 +221,106 @@ def main() -> None:
     }
 
     achievements = [
-        ("events", "4v4 Tug-of-War (MuJoCo 4.2)", "Replaced Platform Drop with random 4v4 teams pulling a sliding rope wrapped around capstan posts with realistic rope grip."),
-        ("events", "Sumo Ring-Out", "Replaced 360 Turntable with an 8-athlete shrinking ring battle where bodies bump and shove until one champion remains."),
-        ("events", "The Seesaw Bridge", "Replaced Crab Shuffle with a tilting balance plank that tips live as runners sprint and collide across it."),
-        ("events", "The Hourglass Chokepoint", "Replaced Gust Gauntlet with a funnel track that squeezes all 8 athletes together through a tight middle gap."),
-        ("events", "Faster Under-10-Min Full Meet", "Fixed all 16 events to run unattended with chained ELO ratings, each finishing under 30 seconds (under 10 min total)."),
-        ("stadium", "20 Stadium Realism Upgrades", "Added richer sunlight, deeper shadows, brighter sky atmosphere, upgraded turf/track materials, and clearer arena depth."),
-        ("stadium", "Before/After Arena Comparison", "Every rebuilt arena gained visibly stronger contrast, cleaner markings, and more cinematic lighting."),
-        ("faces", "Pre- & Post-Race Face Close-Ups", "Cameras automatically zoom in on hyped/nervous faces before heats and celebrating/disappointed faces afterward."),
-        ("faces", "30/30 Live Mood Verification", "All 5 active athletes naturally triggered Neutral, Happy, Celebrate, Sad, Angry, and Hurt across 6 live heats with zero errors."),
-        ("faces", "Dynamic Reaction Rules", "Close calls trigger Hurt, wobbles saved into leads trigger Happy, heavy shoves trigger Angry, and winners pulse Celebrate."),
-        ("dance", "Cross-Rig Victory Dance System", "Winners celebrate automatically with full-body arm swings and chest bounce while keeping their Celebrate face."),
-        ("dance", "Home Video-to-Dance Pipeline", "Turn any short phone dance clip into a smoothed 3D animation ready to drop into Unity for every athlete body."),
-        ("dance", "Starter 'victory_groove' Clip", "Built and verified a 90-frame dance clip and baked Blender 5.2 FBX already dancing in live Tug-of-War heats."),
-        ("hud", "Fullscreen Glass HUD Docks", "Replaced heavy solid black bars with see-through frosted glass so the stadium runs edge-to-edge."),
-        ("hud", "Close-Up Auto-Fade", "HUD bars and countdown numbers step out of the way automatically whenever a camera zooms into an athlete's face."),
-        ("hud", "Live 4v4 Tug-of-War Flag Bar", "Replaced truncated text with a real Blue vs. Red team bar, all 8 chips, and a sliding gold flag."),
-        ("hud", "Streamlined Main Menu (10 Upgrades)", "Grouped athletes and lanes in one glass box, added Shuffle/Undo pills, category highlight chips, and a sleek Event Details card."),
-        ("hud", "100% Layout & Zero-Scroll Verified", "Passed all 22 EditMode layout/token/safety checks across 11 phone and PC screen sizes."),
-        ("grandpa", "Grandpa Character & Physics Ready", "Imported Grandpa (1.70 m, 74 kg 'Steady Elder'), built his physics body, contract, and 14-stage training plan."),
-        ("grandpa", "10-Hour Overnight Training Done", "Upgraded Warp to 1.20.1, ran 7,140 iterations cleanly on RTX 2060, finishing Stand, Anchor, Run, and Omni-Base + 62% of Omni-Bands."),
+        (
+            "events",
+            "4v4 Tug-of-War (MuJoCo 4.2)",
+            "Replaced Platform Drop with random 4v4 teams pulling a sliding rope wrapped around capstan posts with realistic rope grip.",
+        ),
+        (
+            "events",
+            "Sumo Ring-Out",
+            "Replaced 360 Turntable with an 8-athlete shrinking ring battle where bodies bump and shove until one champion remains.",
+        ),
+        (
+            "events",
+            "The Seesaw Bridge",
+            "Replaced Crab Shuffle with a tilting balance plank that tips live as runners sprint and collide across it.",
+        ),
+        (
+            "events",
+            "The Hourglass Chokepoint",
+            "Replaced Gust Gauntlet with a funnel track that squeezes all 8 athletes together through a tight middle gap.",
+        ),
+        (
+            "events",
+            "Faster Under-10-Min Full Meet",
+            "Fixed all 16 events to run unattended with chained ELO ratings, each finishing under 30 seconds (under 10 min total).",
+        ),
+        (
+            "stadium",
+            "20 Stadium Realism Upgrades",
+            "Added richer sunlight, deeper shadows, brighter sky atmosphere, upgraded turf/track materials, and clearer arena depth.",
+        ),
+        (
+            "stadium",
+            "Before/After Arena Comparison",
+            "Every rebuilt arena gained visibly stronger contrast, cleaner markings, and more cinematic lighting.",
+        ),
+        (
+            "faces",
+            "Pre- & Post-Race Face Close-Ups",
+            "Cameras automatically zoom in on hyped/nervous faces before heats and celebrating/disappointed faces afterward.",
+        ),
+        (
+            "faces",
+            "30/30 Live Mood Verification",
+            "All 5 active athletes naturally triggered Neutral, Happy, Celebrate, Sad, Angry, and Hurt across 6 live heats with zero errors.",
+        ),
+        (
+            "faces",
+            "Dynamic Reaction Rules",
+            "Close calls trigger Hurt, wobbles saved into leads trigger Happy, heavy shoves trigger Angry, and winners pulse Celebrate.",
+        ),
+        (
+            "dance",
+            "Cross-Rig Victory Dance System",
+            "Winners celebrate automatically with full-body arm swings and chest bounce while keeping their Celebrate face.",
+        ),
+        (
+            "dance",
+            "Home Video-to-Dance Pipeline",
+            "Turn any short phone dance clip into a smoothed 3D animation ready to drop into Unity for every athlete body.",
+        ),
+        (
+            "dance",
+            "Starter 'victory_groove' Clip",
+            "Built and verified a 90-frame dance clip and baked Blender 5.2 FBX already dancing in live Tug-of-War heats.",
+        ),
+        (
+            "hud",
+            "Fullscreen Glass HUD Docks",
+            "Replaced heavy solid black bars with see-through frosted glass so the stadium runs edge-to-edge.",
+        ),
+        (
+            "hud",
+            "Close-Up Auto-Fade",
+            "HUD bars and countdown numbers step out of the way automatically whenever a camera zooms into an athlete's face.",
+        ),
+        (
+            "hud",
+            "Live 4v4 Tug-of-War Flag Bar",
+            "Replaced truncated text with a real Blue vs. Red team bar, all 8 chips, and a sliding gold flag.",
+        ),
+        (
+            "hud",
+            "Streamlined Main Menu (10 Upgrades)",
+            "Grouped athletes and lanes in one glass box, added Shuffle/Undo pills, category highlight chips, and a sleek Event Details card.",
+        ),
+        (
+            "hud",
+            "100% Layout & Zero-Scroll Verified",
+            "Passed all 22 EditMode layout/token/safety checks across 11 phone and PC screen sizes.",
+        ),
+        (
+            "grandpa",
+            "Grandpa Character & Physics Ready",
+            "Imported Grandpa (1.70 m, 74 kg 'Steady Elder'), built his physics body, contract, and 14-stage training plan.",
+        ),
+        (
+            "grandpa",
+            "10-Hour Overnight Training Done",
+            "Upgraded Warp to 1.20.1, ran 7,140 iterations cleanly on RTX 2060, finishing Stand, Anchor, Run, and Omni-Base + 62% of Omni-Bands.",
+        ),
     ]
 
     html = f"""<!DOCTYPE html>
@@ -652,7 +764,7 @@ def main() -> None:
     </div>
     <div class="explorer-grid">
       <div class="stage">
-        <img id="evImg" src="{uris['gif_tug']}" alt="Event action" />
+        <img id="evImg" src="{uris["gif_tug"]}" alt="Event action" />
         <button class="pin" id="evPin1">1</button>
         <button class="pin" id="evPin2">2</button>
         <button class="pin" id="evPin3">3</button>
@@ -678,9 +790,9 @@ def main() -> None:
       <button class="tab gold" data-st="hourglass">Hourglass Chokepoint</button>
     </div>
     <div class="compare-box" id="stadBox" tabindex="0">
-      <img id="stadBefore" src="{uris['before_tug']}" alt="Before lighting upgrades" />
+      <img id="stadBefore" src="{uris["before_tug"]}" alt="Before lighting upgrades" />
       <div class="compare-after-wrap" id="stadAfterWrap">
-        <img id="stadAfter" src="{uris['after_tug']}" alt="After lighting upgrades" />
+        <img id="stadAfter" src="{uris["after_tug"]}" alt="After lighting upgrades" />
       </div>
       <div class="compare-handle" id="stadHandle"><div class="compare-knob">↔</div></div>
       <div class="badge-corner badge-before">BEFORE</div>
@@ -714,7 +826,7 @@ def main() -> None:
     </div>
     <div class="explorer-grid">
       <div class="stage">
-        <img id="faceImg" src="{uris['gif_lineup_moods']}" alt="Facial expression preview" />
+        <img id="faceImg" src="{uris["gif_lineup_moods"]}" alt="Facial expression preview" />
         <button class="pin" id="facePin1">1</button>
         <button class="pin" id="facePin2">2</button>
       </div>
@@ -746,7 +858,7 @@ def main() -> None:
     </p>
     <div class="explorer-grid">
       <div class="stage">
-        <img id="danceImg" src="{uris['gif_ui_dance']}" alt="Winner performing victory dance" />
+        <img id="danceImg" src="{uris["gif_ui_dance"]}" alt="Winner performing victory dance" />
       </div>
       <div class="note-card">
         <div class="tabs" style="margin-bottom:10px">
@@ -789,9 +901,9 @@ def main() -> None:
       <button class="tab gold" data-ui="close">Close-Up Auto-Fade</button>
     </div>
     <div class="compare-box" id="uiBox" tabindex="0">
-      <img id="uiBefore" src="{uris['ui_before_menu']}" alt="UI Before" />
+      <img id="uiBefore" src="{uris["ui_before_menu"]}" alt="UI Before" />
       <div class="compare-after-wrap" id="uiAfterWrap">
-        <img id="uiAfter" src="{uris['ui_after_menu']}" alt="UI After" />
+        <img id="uiAfter" src="{uris["ui_after_menu"]}" alt="UI After" />
       </div>
       <div class="compare-handle" id="uiHandle"><div class="compare-knob">↔</div></div>
       <div class="badge-corner badge-before">BEFORE</div>
@@ -807,8 +919,8 @@ def main() -> None:
     </div>
 
     <div class="gif-pair">
-      <div class="gif-tile"><img src="{uris['gif_ui_tug']}" alt="Live Tug-of-War HUD GIF" /><div><strong>Live 4v4 Tug-of-War Scorebar</strong>All 8 athletes and a sliding gold flag replace truncated text.</div></div>
-      <div class="gif-tile"><img src="{uris['gif_ui_close']}" alt="Close-up auto-fade GIF" /><div><strong>Smooth Close-Up Auto-Fade</strong>Standings fade away and countdown pills move off athletes' faces.</div></div>
+      <div class="gif-tile"><img src="{uris["gif_ui_tug"]}" alt="Live Tug-of-War HUD GIF" /><div><strong>Live 4v4 Tug-of-War Scorebar</strong>All 8 athletes and a sliding gold flag replace truncated text.</div></div>
+      <div class="gif-tile"><img src="{uris["gif_ui_close"]}" alt="Close-up auto-fade GIF" /><div><strong>Smooth Close-Up Auto-Fade</strong>Standings fade away and countdown pills move off athletes' faces.</div></div>
     </div>
 
     <div class="divider"></div>
@@ -867,7 +979,7 @@ def main() -> None:
     </p>
     <div class="two-col">
       <div class="profile-card">
-        <img src="{uris['gif_grandpa']}" alt="Grandpa character preview GIF" />
+        <img src="{uris["gif_grandpa"]}" alt="Grandpa character preview GIF" />
         <div class="profile-body">
           <h3 style="color:var(--gold);margin-bottom:8px">GRANDPA — Steady Elder</h3>
           <div class="stat-row"><span>Height / Weight</span><strong>1.70 m · 74 kg</strong></div>
@@ -922,8 +1034,8 @@ const EVENTS = {{
   tug: {{
     title: "4v4 Tug-of-War (MuJoCo 4.2)",
     desc: "Randomly teamed Blue vs. Red squads pull a sliding center flag using realistic capstan rope wrap friction.",
-    gif: "{uris['gif_tug']}",
-    still: "{uris['after_tug']}",
+    gif: "{uris["gif_tug"]}",
+    still: "{uris["after_tug"]}",
     pins: [
       {{ x: 50, y: 50, title: "Sliding Center Flag", text: "Pull the knot past your team's win line to take the heat." }},
       {{ x: 30, y: 58, title: "Blue Squad (West)", text: "Four randomly assigned athletes dig in using improved foot grip." }},
@@ -933,8 +1045,8 @@ const EVENTS = {{
   sumo: {{
     title: "Sumo Ring-Out",
     desc: "All 8 athletes jostle inside a shrinking circular ring — bump rivals off the edge to survive until the end.",
-    gif: "{uris['gif_sumo']}",
-    still: "{uris['after_sumo']}",
+    gif: "{uris["gif_sumo"]}",
+    still: "{uris["after_sumo"]}",
     pins: [
       {{ x: 50, y: 52, title: "Shrinking Arena", text: "The ring tightens steadily so nobody can hide from collisions." }},
       {{ x: 36, y: 46, title: "Body-to-Body Shoves", text: "Real contact physics let heavyweights and toddlers trade wild bumps." }},
@@ -944,8 +1056,8 @@ const EVENTS = {{
   seesaw: {{
     title: "The Seesaw Bridge",
     desc: "A giant balancing plank tips back and forth live under the weight of all 8 racing athletes.",
-    gif: "{uris['gif_seesaw']}",
-    still: "{uris['after_seesaw']}",
+    gif: "{uris["gif_seesaw"]}",
+    still: "{uris["after_seesaw"]}",
     pins: [
       {{ x: 50, y: 56, title: "Live Center Pivot", text: "Too many runners on one side tilts the whole bridge steeply." }},
       {{ x: 32, y: 48, title: "Pack Collisions", text: "Athletes bump shoulders trying to keep their balance uphill." }},
@@ -955,8 +1067,8 @@ const EVENTS = {{
   hourglass: {{
     title: "The Hourglass Chokepoint",
     desc: "A wide sprint lane funnels all 8 runners into one tight gap, guaranteeing hilarious shoulder-to-shoulder traffic jams.",
-    gif: "{uris['gif_hourglass']}",
-    still: "{uris['after_hourglass']}",
+    gif: "{uris["gif_hourglass"]}",
+    still: "{uris["after_hourglass"]}",
     pins: [
       {{ x: 50, y: 52, title: "Narrow Middle Squeeze", text: "Funnel walls force everyone through the same tight doorway." }},
       {{ x: 24, y: 60, title: "Wide Sprint Start", text: "Clean launch straight into the converging crowd." }},
@@ -966,18 +1078,18 @@ const EVENTS = {{
 }};
 
 const STADIUM = {{
-  tug: {{ before: "{uris['before_tug']}", after: "{uris['after_tug']}", cap: "Brighter sunlight, crisp team pad colors, and stronger contact shadows on the track." }},
-  sumo: {{ before: "{uris['before_sumo']}", after: "{uris['after_sumo']}", cap: "Sharper ring markings and stronger depth separation around the shrinking arena." }},
-  seesaw: {{ before: "{uris['before_seesaw']}", after: "{uris['after_seesaw']}", cap: "Clearer plank highlights and richer sky/shadow contrast under the tilting bridge." }},
-  hourglass: {{ before: "{uris['before_hourglass']}", after: "{uris['after_hourglass']}", cap: "Higher-contrast funnel walls and vivid turf lighting for easier crowd reading." }}
+  tug: {{ before: "{uris["before_tug"]}", after: "{uris["after_tug"]}", cap: "Brighter sunlight, crisp team pad colors, and stronger contact shadows on the track." }},
+  sumo: {{ before: "{uris["before_sumo"]}", after: "{uris["after_sumo"]}", cap: "Sharper ring markings and stronger depth separation around the shrinking arena." }},
+  seesaw: {{ before: "{uris["before_seesaw"]}", after: "{uris["after_seesaw"]}", cap: "Clearer plank highlights and richer sky/shadow contrast under the tilting bridge." }},
+  hourglass: {{ before: "{uris["before_hourglass"]}", after: "{uris["after_hourglass"]}", cap: "Higher-contrast funnel walls and vivid turf lighting for easier crowd reading." }}
 }};
 
 const FACES = {{
   lineup: {{
     title: "All 6 Moods Lineup",
     desc: "Every athlete swaps smoothly between Neutral, Happy, Celebrate, Sad, Angry, and Hurt.",
-    gif: "{uris['gif_lineup_moods']}",
-    still: "{uris['still_pre_happy']}",
+    gif: "{uris["gif_lineup_moods"]}",
+    still: "{uris["still_pre_happy"]}",
     pins: [
       {{ x: 50, y: 42, title: "Readable 3D Faces", text: "Smiles, frowns, brow angles, and jaw motion combine for expressive silhouettes." }},
       {{ x: 50, y: 82, title: "Works on Every Body", text: "Same mood presets drive Matt, Zombie, Grandma, Kim, Tong, and Grandpa." }}
@@ -986,8 +1098,8 @@ const FACES = {{
   pre_happy: {{
     title: "Pre-Race Happy Close-Up",
     desc: "Before the countdown hits zero, hyped athletes grin right into the camera.",
-    gif: "{uris['gif_pre_happy']}",
-    still: "{uris['still_pre_happy']}",
+    gif: "{uris["gif_pre_happy"]}",
+    still: "{uris["still_pre_happy"]}",
     pins: [
       {{ x: 50, y: 45, title: "Direct Eye Contact", text: "The camera lines up cleanly in front of the athlete with soft key lighting." }},
       {{ x: 50, y: 88, title: "Clear Mood Tag", text: "HUD shows HYPED · HAPPY calmly along the bottom bar." }}
@@ -996,8 +1108,8 @@ const FACES = {{
   pre_sad: {{
     title: "Pre-Race Nervous / Sad",
     desc: "Other runners feel the pressure before the start gun and glance nervously at the track.",
-    gif: "{uris['gif_pre_sad']}",
-    still: "{uris['still_pre_sad']}",
+    gif: "{uris["gif_pre_sad"]}",
+    still: "{uris["still_pre_sad"]}",
     pins: [
       {{ x: 50, y: 48, title: "Worried Brows & Frown", text: "Dropped mouth corners and raised inner brows read clearly from close range." }},
       {{ x: 50, y: 88, title: "Story Contrast", text: "Gives every heat personality before the action even starts." }}
@@ -1006,8 +1118,8 @@ const FACES = {{
   post_happy: {{
     title: "Post-Race Happy / Celebrate",
     desc: "Winners cheer with wide grins, pulsing jaw motion, and their new victory dance.",
-    gif: "{uris['gif_post_happy']}",
-    still: "{uris['still_post_happy']}",
+    gif: "{uris["gif_post_happy"]}",
+    still: "{uris["still_post_happy"]}",
     pins: [
       {{ x: 50, y: 44, title: "Peak Joy Expression", text: "Smile and jaw shapes drive an unmistakable winning cheer." }},
       {{ x: 50, y: 80, title: "Dance + Face Together", text: "Pairs naturally with arms raised overhead during Result." }}
@@ -1016,8 +1128,8 @@ const FACES = {{
   post_sad: {{
     title: "Post-Race Disappointed / Sad",
     desc: "Runners who fall short react with honest disappointment after the finish line.",
-    gif: "{uris['gif_post_sad']}",
-    still: "{uris['still_post_sad']}",
+    gif: "{uris["gif_post_sad"]}",
+    still: "{uris["still_post_sad"]}",
     pins: [
       {{ x: 50, y: 46, title: "Honest Defeat Reaction", text: "Frown and tired posture tell the story without needing text clutter." }},
       {{ x: 50, y: 88, title: "Auto-Faded Chrome", text: "Clean framing lets viewers enjoy the post-race reaction." }}
@@ -1026,9 +1138,9 @@ const FACES = {{
 }};
 
 const UI_CMP = {{
-  menu: {{ before: "{uris['ui_before_menu']}", after: "{uris['ui_after_menu']}", cap: "Grouped Lineup Zone, Category Highlight chips, Shuffle/Undo pills, sleek Event Details card, and a clean 1-line bottom bar." }},
-  tug: {{ before: "{uris['ui_before_tug']}", after: "{uris['ui_after_tug']}", cap: "Fullscreen stadium behind frosted glass docks, live 4v4 Blue vs. Red flag bar replacing truncated text, and desktop watch controls." }},
-  close: {{ before: "{uris['ui_before_close']}", after: "{uris['ui_after_close']}", cap: "Heavy bars and standings fade smoothly away during face close-ups so the athlete's expression and countdown stay completely clear." }}
+  menu: {{ before: "{uris["ui_before_menu"]}", after: "{uris["ui_after_menu"]}", cap: "Grouped Lineup Zone, Category Highlight chips, Shuffle/Undo pills, sleek Event Details card, and a clean 1-line bottom bar." }},
+  tug: {{ before: "{uris["ui_before_tug"]}", after: "{uris["ui_after_tug"]}", cap: "Fullscreen stadium behind frosted glass docks, live 4v4 Blue vs. Red flag bar replacing truncated text, and desktop watch controls." }},
+  close: {{ before: "{uris["ui_before_close"]}", after: "{uris["ui_after_close"]}", cap: "Heavy bars and standings fade smoothly away during face close-ups so the athlete's expression and countdown stay completely clear." }}
 }};
 
 const PIPE_TEXT = [
@@ -1164,15 +1276,15 @@ ht.querySelectorAll('td.cell').forEach(td => td.onclick = () => {{
 
 // Chapter 3: Dance media & pipeline
 document.getElementById('dModeGif').onclick = e => {{
-  document.getElementById('danceImg').src = "{uris['gif_ui_dance']}";
+  document.getElementById('danceImg').src = "{uris["gif_ui_dance"]}";
   document.querySelectorAll('#dance .qbtn').forEach(x => x.classList.remove('active')); e.target.classList.add('active');
 }};
 document.getElementById('dModeStill').onclick = e => {{
-  document.getElementById('danceImg').src = "{uris['face_dance_still']}";
+  document.getElementById('danceImg').src = "{uris["face_dance_still"]}";
   document.querySelectorAll('#dance .qbtn').forEach(x => x.classList.remove('active')); e.target.classList.add('active');
 }};
 document.getElementById('dModeHud').onclick = e => {{
-  document.getElementById('danceImg').src = "{uris['ui_dance_still']}";
+  document.getElementById('danceImg').src = "{uris["ui_dance_still"]}";
   document.querySelectorAll('#dance .qbtn').forEach(x => x.classList.remove('active')); e.target.classList.add('active');
 }};
 document.querySelectorAll('.pipe-step').forEach(card => card.onclick = () => {{

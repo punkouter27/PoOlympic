@@ -47,8 +47,8 @@ def sumo_arm_push(env, min_vx: float = 0.3, reach_target: float = 0.18, std: flo
     fl_x = mdp._quat_rotate_inv(q, _body_pos_w(env, "forearm_l") - pelvis_p)[:, 0]
     fr_x = mdp._quat_rotate_inv(q, _body_pos_w(env, "forearm_r") - pelvis_p)[:, 0]
     # Smooth bonus rising once each forearm pushes forward past reach_target
-    push_l = torch.exp(-(torch.relu(reach_target - fl_x) / std) ** 2)
-    push_r = torch.exp(-(torch.relu(reach_target - fr_x) / std) ** 2)
+    push_l = torch.exp(-((torch.relu(reach_target - fl_x) / std) ** 2))
+    push_r = torch.exp(-((torch.relu(reach_target - fr_x) / std) ** 2))
     cmd_vx = env.command_manager.get_command("athlete")[:, 0]
     active = (cmd_vx > min_vx).to(fl_x.dtype)
     return active * 0.5 * (push_l + push_r)
@@ -82,9 +82,7 @@ def matt_sumo_env_cfg(play: bool = False) -> ManagerBasedRlEnvCfg:
     rw = cfg.rewards
     rw.pop("base_height", None)
     rw.pop("height", None)
-    rw["sumo_crouch_height"] = RewardTermCfg(
-        func=sumo_crouch_height, weight=2.5, params={"target": 0.78, "std": 0.10}
-    )
+    rw["sumo_crouch_height"] = RewardTermCfg(func=sumo_crouch_height, weight=2.5, params={"target": 0.78, "std": 0.10})
     rw["sumo_wide_stance"] = RewardTermCfg(
         func=sumo_wide_stance, weight=1.5, params={"target_width": 0.44, "std": 0.12}
     )

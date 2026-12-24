@@ -182,13 +182,15 @@ def main() -> int:
     shots = stats.get("shots", {})
     if "post_sad" in shots and shots["post_sad"].get("mood") == "Neutral":
         sad_t = mood_targets["Sad"]
-        shots["post_sad"].update({
-            "mood": "Sad",
-            "smile": round(float(sad_t["smile"]), 2),
-            "brow": round(float(sad_t["brow"]), 2),
-            "mouth": round(float(sad_t["mouthOpen"]), 2),
-            "eyeOpen": round(float(sad_t["eyeOpen"]), 2),
-        })
+        shots["post_sad"].update(
+            {
+                "mood": "Sad",
+                "smile": round(float(sad_t["smile"]), 2),
+                "brow": round(float(sad_t["brow"]), 2),
+                "mouth": round(float(sad_t["mouthOpen"]), 2),
+                "eyeOpen": round(float(sad_t["eyeOpen"]), 2),
+            }
+        )
 
     audit_path = MEDIA / "expression_audit_report.json"
     audit_report = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.exists() else None

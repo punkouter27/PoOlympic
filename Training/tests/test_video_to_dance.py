@@ -40,8 +40,8 @@ def test_smooth_trajectories_reduces_jitter():
 def test_solve_landmarks_to_clip_schema():
     # Minimal synthetic 10-frame T-pose sequence facing camera (33, 3)
     lms = np.zeros((10, 33, 3), dtype=np.float64)
-    lms[:, 0] = [0.0, -0.7, 0.0]   # nose
-    lms[:, 11] = [0.2, -0.45, 0.0] # L shoulder
+    lms[:, 0] = [0.0, -0.7, 0.0]  # nose
+    lms[:, 11] = [0.2, -0.45, 0.0]  # L shoulder
     lms[:, 12] = [-0.2, -0.45, 0.0]
     lms[:, 13] = [0.45, -0.45, 0.0]
     lms[:, 14] = [-0.45, -0.45, 0.0]
