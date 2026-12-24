@@ -10,7 +10,6 @@ Use with POOLYMPIC_BODY=maya (grandma_env binds its scaling to her body).
 
 from __future__ import annotations
 
-import mujoco
 from mjlab.envs import ManagerBasedRlEnvCfg
 from mjlab.envs import mdp as envs_mdp
 from mjlab.managers import EventTermCfg, RewardTermCfg, TerminationTermCfg

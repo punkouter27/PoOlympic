@@ -1699,6 +1699,7 @@ if bodies.current().name == "maya":
     # MAYA (2026-12-23, athlete): quick-upright chain (tasks/maya_env.py) — Rung 0/1/2, Flight, Crawl, Getup, Slope15, Sumo
     from .crawl_env import grandma_crawl2_env_cfg, grandma_crawl3_env_cfg
     from .getup_env import body_getup_ladder_env_cfg, body_getup_prone_env_cfg
+    from .matt_env import matt_ppo_cfg
     from .maya_env import (
         maya_rung0_anchor_env_cfg,
         maya_rung0_env_cfg,
@@ -1711,7 +1712,6 @@ if bodies.current().name == "maya":
         maya_slope15_env_cfg,
         maya_sumo_env_cfg,
     )
-    from .matt_env import matt_ppo_cfg
     from .symmetry import SymmetricRunner
 
     for _tid, _fn, _exp, _its, _runner, _ent in (
