@@ -33,10 +33,12 @@ namespace PoOlympic.Tests
             Assert.AreEqual(9.1, wr);
             StringAssert.Contains("Z2", text);
             Assert.AreEqual(0.4, Records.GapToRecord(TestEvent, 9.5), 1e-9);
+            RecordsHigherIsBetterAndLegacyMigration();
+            ConvexHullAndSignedDistance();
+            SurfaceComesFromTheGeomName();
         }
 
-        [Test]
-        public void RecordsHigherIsBetterAndLegacyMigration()
+        void RecordsHigherIsBetterAndLegacyMigration()
         {
             Records.Clear(TestEvent);
             PlayerPrefs.SetString($"poolympic.record.{TestEvent:00}", "4.06|4.06 m/s · L7");   // pre-list format
@@ -47,8 +49,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(1, Records.Submit(TestEvent, 4.2, false, "4.20 m/s", "L2"));
         }
 
-        [Test]
-        public void ConvexHullAndSignedDistance()
+        void ConvexHullAndSignedDistance()
         {
             var pts = new List<Vector2> { new(0, 0), new(1, 0), new(1, 1), new(0, 1), new(0.5f, 0.5f), new(0.2f, 0.9f) };
             var hull = Geometry2D.ConvexHull(pts);
@@ -60,8 +61,7 @@ namespace PoOlympic.Tests
             Assert.Less(Geometry2D.SignedDistance(foot, new Vector2(0.1f, 0f)), 1e-5f, "a line support has no inside");
         }
 
-        [Test]
-        public void SurfaceComesFromTheGeomName()
+        void SurfaceComesFromTheGeomName()
         {
             Assert.AreEqual(Surface.Track, Surfaces.Of("ground"));
             Assert.AreEqual(Surface.Glass, Surfaces.Of("trench_ceiling"));
@@ -85,10 +85,10 @@ namespace PoOlympic.Tests
                 // a sudden value drop means less confidence
                 Assert.Less(e.Probability(5f, -3f, 1f), e.Probability(5f, 0f, 1f) + 1e-6f, brain);
             }
+            EventScenesCarryTheBroadcastFxLayer();
         }
 
-        [Test]
-        public void EventScenesCarryTheBroadcastFxLayer()
+        void EventScenesCarryTheBroadcastFxLayer()
         {
             var current = EditorSceneManager.GetActiveScene().path;
             var conf = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/RL_Models/confidence_model.json");

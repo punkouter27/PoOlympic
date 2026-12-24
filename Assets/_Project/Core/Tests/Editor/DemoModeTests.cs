@@ -46,10 +46,11 @@ namespace PoOlympic.Tests
             Assert.AreEqual(AgentElo.DefaultElo + 1.5f * k, AgentElo.GetElo("KIM"), 0.01f, "persisted in the tournament table");
             Assert.AreEqual(3, AgentElo.GetEntry("KIM").wins, "KIM never plays its own copy");
             StringAssert.StartsWith("KIM 1016 (+16)", DemoElo.LastSummary);
+            DemoHeat_TiesSplitAndSameAthleteFieldsAreUnrated();
+            DemoHeat_CountsOnceAndAbortedHeatsRecordNothing();
         }
 
-        [Test]
-        public void DemoHeat_TiesSplitAndSameAthleteFieldsAreUnrated()
+        void DemoHeat_TiesSplitAndSameAthleteFieldsAreUnrated()
         {
             AgentElo.Reset();
             var tie = DemoElo.RecordHeat("test:tie", Heat(("MATT", 1), ("KIM", 1), ("MATT", 3), ("KIM", 4)));
@@ -60,8 +61,7 @@ namespace PoOlympic.Tests
             Assert.AreEqual(AgentElo.DefaultElo, AgentElo.GetElo("MATT"), 0.001f);
         }
 
-        [Test]
-        public void DemoHeat_CountsOnceAndAbortedHeatsRecordNothing()
+        void DemoHeat_CountsOnceAndAbortedHeatsRecordNothing()
         {
             AgentElo.Reset();
             var field = Heat(("ZOMBIE", 1), ("MATT", 2));
@@ -88,18 +88,18 @@ namespace PoOlympic.Tests
                 themes.Add(theme.Split(':')[0].Split(' ')[0]);
             }
             CollectionAssert.IsSupersetOf(themes, new[] { "Mixed", "All", "4", "One" }, "every lineup kind is drawn");
+            OneBodyRosterAlwaysFillsWithThatBody();
+            SeasonCountsSeriesWinsAndPointsPerEvent();
         }
 
-        [Test]
-        public void OneBodyRosterAlwaysFillsWithThatBody()
+        void OneBodyRosterAlwaysFillsWithThatBody()
         {
             var lanes = DemoLineups.Random(new[] { "MATT" }, out var theme);
             Assert.IsTrue(lanes.All(a => a == "MATT"));
             Assert.AreEqual("All MATT", theme);
         }
 
-        [Test]
-        public void SeasonCountsSeriesWinsAndPointsPerEvent()
+        void SeasonCountsSeriesWinsAndPointsPerEvent()
         {
             DemoSeason.Reset();
             Assert.AreEqual("", DemoSeason.Summary());

@@ -71,10 +71,11 @@ namespace PoOlympic.Tests
             {
                 UnityEngine.Object.DestroyImmediate(go);
             }
+            FaceCloseupFraming_FramesFrontOfHeadForBothDirectionsAndAvoidsOcclusion();
+            LiveSituationEvaluator_TriggersAllSixMoodsAppropriately();
         }
 
-        [Test]
-        public void FaceCloseupFraming_FramesFrontOfHeadForBothDirectionsAndAvoidsOcclusion()
+        void FaceCloseupFraming_FramesFrontOfHeadForBothDirectionsAndAvoidsOcclusion()
         {
             var head = new Vector3(0f, 1.55f, 0f);
 
@@ -111,8 +112,7 @@ namespace PoOlympic.Tests
             Assert.Greater(Vector3.Angle(offPosX, offClear), 10f, "Camera should pivot away from occluding teammate");
         }
 
-        [Test]
-        public void LiveSituationEvaluator_TriggersAllSixMoodsAppropriately()
+        void LiveSituationEvaluator_TriggersAllSixMoodsAppropriately()
         {
             // Celebrate: finished 1st or clutch save from extreme danger
             Assert.AreEqual(FaceMood.Celebrate, FaceExpressionController.EvaluateLiveMood(
@@ -201,10 +201,13 @@ namespace PoOlympic.Tests
             {
                 UnityEngine.Object.DestroyImmediate(go);
             }
+            CrowdContact_CollisionBoostersAndBrawlSetting_WorkDeterministically();
+            AllFiveCharacterGlbs_CarrySixFacialBlendShapes();
+            StadiumSkybox_UsesPanoramicHdriAndHeroSfxPassIngestion();
+            AzureAiClient_IsOfflineSafeAndAzureFirst();
         }
 
-        [Test]
-        public void CrowdContact_CollisionBoostersAndBrawlSetting_WorkDeterministically()
+        void CrowdContact_CollisionBoostersAndBrawlSetting_WorkDeterministically()
         {
             float keepAgg = CrowdContact.Aggression;
             var keepBrawl = GameSettings.Brawl;
@@ -238,8 +241,7 @@ namespace PoOlympic.Tests
             }
         }
 
-        [Test]
-        public void AllFiveCharacterGlbs_CarrySixFacialBlendShapes()
+        void AllFiveCharacterGlbs_CarrySixFacialBlendShapes()
         {
             var expected = new[] { "mouthSmile", "mouthFrown", "jawOpen", "browDown", "browUp", "eyeBlink" };
             var glbs = new[] { "Matt.glb", "Zombie.glb", "Grandma.glb", "Kim.glb", "Tong.glb", "Grandpa.glb" };
@@ -263,8 +265,7 @@ namespace PoOlympic.Tests
             }
         }
 
-        [Test]
-        public void StadiumSkybox_UsesPanoramicHdriAndHeroSfxPassIngestion()
+        void StadiumSkybox_UsesPanoramicHdriAndHeroSfxPassIngestion()
         {
             var sky = AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Environments/Materials/Sky_Stadium.mat");
             Assert.IsNotNull(sky, "Missing Sky_Stadium.mat");
@@ -279,8 +280,7 @@ namespace PoOlympic.Tests
             }
         }
 
-        [Test]
-        public void AzureAiClient_IsOfflineSafeAndAzureFirst()
+        void AzureAiClient_IsOfflineSafeAndAzureFirst()
         {
             Assert.IsFalse(AzureAiClient.UsesPhysX);
             Assert.AreEqual("AzureAppInsights", AzureAiClient.TelemetryEndpointName(true, true));

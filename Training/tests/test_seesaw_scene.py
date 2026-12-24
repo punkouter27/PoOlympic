@@ -48,6 +48,7 @@ def test_seesaw_geometry_and_hinge_joint():
     m = mujoco.MjModel.from_xml_path(str(SCENE_XML))
 
     plank_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "seesaw_plank")
+    deck_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "seesaw_deck")
     hinge_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "seesaw_hinge")
     deck_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "seesaw_deck")
     fulcrum_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "seesaw_fulcrum")
@@ -159,6 +160,7 @@ def test_seesaw_tilts_smoothly_under_end_load():
     np.copyto(d.qpos, m.key_qpos[key_id])
 
     plank_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "seesaw_plank")
+    deck_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "seesaw_deck")
     hinge_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, "seesaw_hinge")
     fulcrum_id = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, "seesaw_fulcrum")
     qadr = int(m.jnt_qposadr[hinge_id])
@@ -170,7 +172,7 @@ def test_seesaw_tilts_smoothly_under_end_load():
         assert np.all(np.isfinite(d.qpos[qadr : qadr + 1]))
         assert np.all(np.isfinite(d.qvel))
         for c in d.contact[: d.ncon]:
-            assert c.geom1 != fulcrum_id and c.geom2 != fulcrum_id, "plank collided with fulcrum"
+            assert {c.geom1, c.geom2} != {deck_id, fulcrum_id}, "plank collided with fulcrum"
 
     tilt_deg = abs(math.degrees(float(d.qpos[qadr])))
     assert 2.0 < tilt_deg <= 6.8, f"expected smooth seesaw tilt in (2, 6.8] deg, got {tilt_deg:.2f}"

@@ -221,7 +221,7 @@
     flex-basis: 0;
     min-width: 0;
     margin: 0;
-    padding: var(--po-s10) var(--po-pad);
+    padding: 6px 8px;
     flex-direction: column;
     align-items: flex-start;
     justify-content: flex-start;
@@ -245,7 +245,7 @@
 .event-button--coming-soon { opacity: 0.58; }
 .event-number { font-size: var(--po-text-h); color: var(--po-gold); -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .event-name { font-size: var(--po-text); white-space: normal; }
-.event-mark { font-size: var(--po-text); margin-top: var(--po-s4); color: var(--po-green); white-space: normal; overflow: hidden; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
+.event-mark { font-size: var(--po-text); margin-top: 2px; color: var(--po-green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; -unity-font: url("project://database/Assets/_Project/UI/Fonts/Inter-SemiBold.ttf"); }
 .event-mark--none { color: var(--po-muted); }
 .event-mark--unavailable { color: var(--po-muted); }
 .event-order {
@@ -264,7 +264,7 @@
 
 /* ---------- selected event: sleek fused glass card (#6) ---------- */
 .detail {
-    height: 300px;
+    height: 252px;
     flex-shrink: 0;
     overflow: hidden;
     padding: var(--po-s10) var(--po-gap);

@@ -20,10 +20,11 @@ namespace PoOlympic.Tests
                 Assert.AreEqual(full.z, eased.z, 1e-6f, "= slalom.py: the yaw command and its limit do not depend on the eased speed");
             }
             finally { Object.DestroyImmediate(go); }
+            AggressiveRacersSurgeAndSwingIntoRivals();
+            CrowdContactAimsPushesAtTheNearestNeighbourAndCapsTheBrawlLean();
         }
 
-        [Test]
-        public void AggressiveRacersSurgeAndSwingIntoRivals()
+        void AggressiveRacersSurgeAndSwingIntoRivals()
         {
             var go = new GameObject("aggressive");
             try
@@ -46,8 +47,7 @@ namespace PoOlympic.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
-        [Test]
-        public void CrowdContactAimsPushesAtTheNearestNeighbourAndCapsTheBrawlLean()
+        void CrowdContactAimsPushesAtTheNearestNeighbourAndCapsTheBrawlLean()
         {
             float keep = CrowdContact.Aggression;
             var go = new GameObject("crowd");
@@ -97,10 +97,12 @@ namespace PoOlympic.Tests
                 Assert.Greater(cmdBot.z, 0f, "lane 7 steers left (+y) toward chokepoint");
             }
             finally { Object.DestroyImmediate(go); }
+            SeesawBridgeSteeringGuidesBothDirectionsTowardCenterAndThrottlesSideways();
+            SumoRingOutSteeringChargesOpponentsAndTurnsInwardNearEdge();
+            TugOfWarSteeringAndRandomTeamShuffle();
         }
 
-        [Test]
-        public void SeesawBridgeSteeringGuidesBothDirectionsTowardCenterAndThrottlesSideways()
+        void SeesawBridgeSteeringGuidesBothDirectionsTowardCenterAndThrottlesSideways()
         {
             var go = new GameObject("seesaw");
             try
@@ -125,8 +127,7 @@ namespace PoOlympic.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
-        [Test]
-        public void SumoRingOutSteeringChargesOpponentsAndTurnsInwardNearEdge()
+        void SumoRingOutSteeringChargesOpponentsAndTurnsInwardNearEdge()
         {
             var go = new GameObject("sumo");
             try
@@ -149,8 +150,7 @@ namespace PoOlympic.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
-        [Test]
-        public void TugOfWarSteeringAndRandomTeamShuffle()
+        void TugOfWarSteeringAndRandomTeamShuffle()
         {
             var go = new GameObject("tug");
             try

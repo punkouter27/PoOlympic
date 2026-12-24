@@ -81,4 +81,11 @@ def test_victory_groove_artifacts_exist_and_valid():
     assert clip["name"] == "victory_groove"
     assert len(clip["frames"]) >= 30
     assert len(clip["frames"][0]["bones"]) == len(v2d.MIXAMO_BONES)
-    assert fp.exists() and fp.stat().st_size > 10_000, f"Missing or tiny FBX: {fp}"
+    assert fp.exists(), f"Missing FBX: {fp}"
+    head = fp.read_bytes()[:200]
+    if head.startswith(b"version https://git-lfs.github.com/spec/v1"):
+        size_line = next((ln for ln in head.decode("ascii", errors="ignore").splitlines() if ln.startswith("size ")), "")
+        declared_size = int(size_line.split()[1]) if size_line else 0
+        assert declared_size > 10_000, f"Tiny LFS FBX pointer ({declared_size} B): {fp}"
+    else:
+        assert fp.stat().st_size > 10_000, f"Missing or tiny FBX: {fp}"

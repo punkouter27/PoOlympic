@@ -205,27 +205,22 @@ def _hold_default(scene, seconds):
     return d, max_pen, np.array(heights)
 
 
-def test_passive_pd_hold_settles(scene):
+def test_passive_pd_contacts_and_actuator_order(scene, robot):
     d, max_pen, h = _hold_default(scene, 1.0)
     assert max_pen < 0.005, f"penetration {max_pen * 1000:.2f} mm"
     last = h[int(0.8 / scene.opt.timestep) :]
     assert np.ptp(last) < 0.005, "root height still moving after 0.8 s"
     assert h[-1] > 0.85
 
-
-def test_contacts_only_feet_on_ground_at_rest(scene):
-    d, _, _ = _hold_default(scene, 0.5)
+    d2, _, _ = _hold_default(scene, 0.5)
     ground = scene.geom("ground").id
-    for c in d.contact[: d.ncon]:
+    for c in d2.contact[: d2.ncon]:
         other = c.geom2 if c.geom1 == ground else c.geom1 if c.geom2 == ground else None
         if other is None:
             continue
         name = scene.geom(other).name
         assert name.startswith(("foot", "toe", "cube")), f"unexpected ground contact: {name}"
 
-
-def test_actuators_declared_in_joint_order(robot):
-    """ctrl order must follow joint id order (mjlab XmlActuator pairing; see build_mjcf.compose_model)."""
     joint_ids = [int(robot.actuator_trnid[i, 0]) for i in range(robot.nu)]
     assert joint_ids == sorted(joint_ids)
 

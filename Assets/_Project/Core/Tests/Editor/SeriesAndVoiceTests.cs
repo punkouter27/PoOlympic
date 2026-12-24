@@ -85,10 +85,11 @@ namespace PoOlympic.Tests
                         Assert.AreEqual(m.Exists(c.name, emotion, tier, VoiceMatrix.Prefix.SFX), bank.GetSfxClip(c.name, emotion, tier) != null);
                         Assert.NotNull(bank.GetClip(c.name, emotion, 0, tier));
                     }
+
+            VoiceManifest_SynthBakedWavIsAPlaceholderNotARecording();
         }
 
-        [Test]
-        public void VoiceManifest_SynthBakedWavIsAPlaceholderNotARecording()
+        void VoiceManifest_SynthBakedWavIsAPlaceholderNotARecording()
         {
             string path = Path.Combine(Path.GetTempPath(), "poolympic_placeholder_test.wav");   // outside the project
             try
@@ -129,10 +130,11 @@ namespace PoOlympic.Tests
                     var y = CharacterVoiceSynth.GenerateSamples(MeetLineup.Roster[b], CharacterEmotion.Angry, 0, 3);
                     Assert.IsFalse(x.Length == y.Length && x.SequenceEqual(y), $"{MeetLineup.Roster[a]} and {MeetLineup.Roster[b]} sound the same");
                 }
+            CharacterVoices_MissingWavFallsBackProcedurallyForFutureCharacters();
+            CharacterVoices_MatrixSlotsAndCelebrateIsDistinctFromHappy();
         }
 
-        [Test]
-        public void CharacterVoices_MissingWavFallsBackProcedurallyForFutureCharacters()
+        void CharacterVoices_MissingWavFallsBackProcedurallyForFutureCharacters()
         {
             var bank = ScriptableObject.CreateInstance<CharacterVoiceBank>();
             try
@@ -158,8 +160,7 @@ namespace PoOlympic.Tests
             }
         }
 
-        [Test]
-        public void CharacterVoices_MatrixSlotsAndCelebrateIsDistinctFromHappy()
+        void CharacterVoices_MatrixSlotsAndCelebrateIsDistinctFromHappy()
         {
             // matrix order: Angry 0-4, Happy 5-9, Hurt 10-14, Insult 15-19, Celebrate 20-24
             Assert.AreEqual(0, CharacterVoiceBank.SlotIndex(CharacterEmotion.Angry, 1));
@@ -188,10 +189,10 @@ namespace PoOlympic.Tests
 
             AgentElo.RecordTournamentWin("MATT");
             Assert.AreEqual(1, AgentElo.GetEntry("MATT").tournamentsWon);
+            AgentElo_EventPlacingsRateEveryCharacterAgainstEveryOther();
         }
 
-        [Test]
-        public void AgentElo_EventPlacingsRateEveryCharacterAgainstEveryOther()
+        void AgentElo_EventPlacingsRateEveryCharacterAgainstEveryOther()
         {
             AgentElo.Reset();
             // RecordEvent takes any field size (16 here, from before events ran 8): a character's mark is its best entrant
@@ -246,17 +247,19 @@ namespace PoOlympic.Tests
             Assert.AreEqual(full, HudAnchors.ClampSafe(new Rect(float.NaN, 0, 1, 1)));
             var notch = new Rect(0, 0, 1, 0.95f);
             Assert.AreEqual(notch, HudAnchors.ClampSafe(notch), "a real cut-out is kept");
+            MeetSeries_OrdersEntrantsByPointsThenByNumber();
+            EventCompetition_Draws8ParticipantsWithReplacementFromCurrentAgents();
+            EventCompetition_RunsAll8EntrantsInOneHeat();
+            PlayableEvents_AreBuiltFromEightLaneScenes();
         }
 
-        [Test]
-        public void MeetSeries_OrdersEntrantsByPointsThenByNumber()
+        void MeetSeries_OrdersEntrantsByPointsThenByNumber()
         {
             var points = new[] { 5, 20, 20, 0, 31, 5 };
             CollectionAssert.AreEqual(new[] { 4, 1, 2, 0, 5, 3 }, MeetSeries.Order(points).ToArray());
         }
 
-        [Test]
-        public void EventCompetition_Draws8ParticipantsWithReplacementFromCurrentAgents()
+        void EventCompetition_Draws8ParticipantsWithReplacementFromCurrentAgents()
         {
             var participants = EventCompetition.DrawParticipants(MeetLineup.Roster, new System.Random(17));
             Assert.AreEqual(EventCompetition.EntrantCount, participants.Length);
@@ -268,8 +271,7 @@ namespace PoOlympic.Tests
             CollectionAssert.AreEqual(Enumerable.Repeat("MATT", EventCompetition.EntrantCount), singleAgent);
         }
 
-        [Test]
-        public void EventCompetition_RunsAll8EntrantsInOneHeat()
+        void EventCompetition_RunsAll8EntrantsInOneHeat()
         {
             Assert.AreEqual(8, EventCompetition.EntrantCount, "every event has exactly 8 athletes");
             Assert.AreEqual(8, EventCompetition.HeatSize);
@@ -280,8 +282,7 @@ namespace PoOlympic.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => EventCompetition.ParticipantsForHeat(participants, 1));
         }
 
-        [Test]
-        public void PlayableEvents_AreBuiltFromEightLaneScenes()
+        void PlayableEvents_AreBuiltFromEightLaneScenes()
         {
             // the scene sources of the 11 playable events (EventScenes.EventScenePaths): 8 lanes, every roster body in each
             var layouts = new[]

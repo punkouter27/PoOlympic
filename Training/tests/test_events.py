@@ -64,29 +64,12 @@ def test_slalom_heat():
         assert l.score == pytest.approx(l.finish_s + slalom.MISS_PENALTY * l.misses + slalom.CLIP_PENALTY * l.clips)
 
 
-def test_slalom_line_passes_each_pole_on_its_side():
+def test_course_lines_and_commands():
     for g in range(slalom.N_POLES):
         y, _ = slalom.line_y(slalom.POLE_X0 + g * slalom.POLE_DX, 0.5)
         assert y == pytest.approx(0.5 if g % 2 == 0 else -0.5)
     assert slalom.line_y(0.0, 0.5) == (0.0, 0.0) and slalom.line_y(slalom.DISTANCE, 0.5) == (0.0, 0.0)
 
-
-def test_gust_gauntlet_heat():
-    res = gauntlet.run_heat(BRAIN, seed=1)
-    assert sorted(l.place for l in res.lanes) == list(range(1, 9))
-    for l in res.lanes:
-        assert len(l.recoveries) == gauntlet.N_ROUNDS
-        assert all(0.0 <= r <= gauntlet.ROUND_S for r in l.recoveries)
-        assert l.total_s == pytest.approx(sum(l.recoveries))
-    # survivors rank ahead of the eliminated, the eliminated by elimination time (later = better)
-    by_place = sorted(res.lanes, key=lambda l: l.place)
-    outs = [l.out_at_s for l in by_place if l.out_at_s is not None]
-    assert all(l.out_at_s is None for l in by_place[: 8 - len(outs)])
-    assert outs == sorted(outs, reverse=True)
-    assert any(l.out_at_s is None or l.out_at_s > 10.0 for l in res.lanes)  # the first bursts are survivable
-
-
-def test_homing_command_walks_back_to_the_spot():
     q0 = [1.0, 0.0, 0.0, 0.0]
     vx, vy, wz = gauntlet.homing_command(q0, 0.3, -0.2)  # pushed forward-right → walk back-left
     assert vx < 0 and vy > 0 and wz == 0.0
@@ -95,9 +78,6 @@ def test_homing_command_walks_back_to_the_spot():
     vx, vy, _ = gauntlet.homing_command([math.cos(half), 0.0, 0.0, math.sin(half)], 0.3, 0.0)
     assert vy > 0 and abs(vx) < 1e-9
 
-
-def test_crab_command_holds_the_course():
-    q0 = [1.0, 0.0, 0.0, 0.0]
     assert crab.crab_command(q0, 0.0).tolist() == [0.0, -crab.VY, 0.0]
     vx, _, _ = crab.crab_command(q0, 0.2)  # drifted forward towards the next rail → step back
     assert vx < 0
@@ -123,7 +103,22 @@ def test_steeplechase_heat():
     assert all(a.score_s <= b.score_s for a, b in zip(by_place, by_place[1:]))
 
 
-def test_slalom_tactician_yields_to_a_close_neighbour_ahead():
+def test_gust_gauntlet_heat():
+    res = gauntlet.run_heat(BRAIN, seed=1)
+    assert sorted(l.place for l in res.lanes) == list(range(1, 9))
+    for l in res.lanes:
+        assert len(l.recoveries) == gauntlet.N_ROUNDS
+        assert all(0.0 <= r <= gauntlet.ROUND_S for r in l.recoveries)
+        assert l.total_s == pytest.approx(sum(l.recoveries))
+    # survivors rank ahead of the eliminated, the eliminated by elimination time (later = better)
+    by_place = sorted(res.lanes, key=lambda l: l.place)
+    outs = [l.out_at_s for l in by_place if l.out_at_s is not None]
+    assert all(l.out_at_s is None for l in by_place[: 8 - len(outs)])
+    assert outs == sorted(outs, reverse=True)
+    assert any(l.out_at_s is None or l.out_at_s > 10.0 for l in res.lanes)  # the first bursts are survivable
+
+
+def test_pack_tactics_and_brawling():
     xs, yw, racing = [5.0, 5.5, 5.0], [1.4, 0.8, 0.0], [True, True, True]
     assert slalom.tactician(0, xs, yw, racing, -0.5, slalom.VX) == (
         slalom.VX * slalom.YIELD_VX,
@@ -143,9 +138,6 @@ def test_slalom_tactician_yields_to_a_close_neighbour_ahead():
     )  # level: the higher lane yields
     assert slalom.tactician(0, [5.0, 5.0], [1.4, 0.8], [True, True], -0.5, slalom.VX)[0] == slalom.VX
 
-
-def test_aggressive_brawler_surges_and_collides():
-    xs, yw, racing = [5.0, 5.5, 5.0], [1.4, 0.8, 0.0], [True, True, True]
     vx, a = slalom.brawler(0, xs, yw, racing, -0.42, slalom.VX)
     assert vx == pytest.approx(slalom.VX * slalom.BRAWL_VX) and a == pytest.approx(-slalom.BRAWL_LINE)
     hw, level = [0.32] * 8, [10.0] * 8
@@ -153,6 +145,15 @@ def test_aggressive_brawler_surges_and_collides():
     assert tight_lines[1] > 3.66 - 0.61  # tighter than 0.61 m so shoulders actively collide
     bvx, off = track.brawl_steer(0, [10.0, 10.5], [1.22, 0.0], [1.22, 0.0], [True, True], 3.5)
     assert bvx > 3.5 and off > 0.0  # pulled right (toward y=0), so my_y - target_y > 0
+
+    lines = [track.pack_target(i, level, [True] * 8, hw, 3.66) for i in range(8)]
+    assert lines == pytest.approx([3.66 - 0.61 * i for i in range(8)])  # level MATTs: 0.61 m apart
+    # lanes 0 and 4 level, the rest far behind or down: the two run shoulder to shoulder on the inside
+    xs = [40.0, 30.0, 30.0, 30.0, 40.5, 30.0, 30.0, 40.2]
+    racing = [True] * 7 + [False]
+    assert track.pack_target(0, xs, racing, hw, 3.66) == pytest.approx(3.66)
+    assert track.pack_target(4, xs, racing, hw, 3.66) == pytest.approx(3.05)
+    assert track.pack_target(3, xs, racing, hw, 3.66) == pytest.approx(3.66 - 2 * 0.61)  # third in its own group
 
 
 def test_fallen_runner_with_a_getup_brain_gets_up_and_finishes(monkeypatch):
@@ -224,16 +225,3 @@ def test_resurrection_dash_rises_and_sprints():
     assert all(l.status == "DNF" for l in res.lanes if l.body != "kim")
     assert sorted(l.place for l in kim) == [1, 2]
 
-
-def test_terminal_pack_lines():
-    from poolympic.events import track
-
-    hw, level = [0.32] * 8, [10.0] * 8
-    lines = [track.pack_target(i, level, [True] * 8, hw, 3.66) for i in range(8)]
-    assert lines == pytest.approx([3.66 - 0.61 * i for i in range(8)])  # level MATTs: 0.61 m apart
-    # lanes 0 and 4 level, the rest far behind or down: the two run shoulder to shoulder on the inside
-    xs = [40.0, 30.0, 30.0, 30.0, 40.5, 30.0, 30.0, 40.2]
-    racing = [True] * 7 + [False]
-    assert track.pack_target(0, xs, racing, hw, 3.66) == pytest.approx(3.66)
-    assert track.pack_target(4, xs, racing, hw, 3.66) == pytest.approx(3.05)
-    assert track.pack_target(3, xs, racing, hw, 3.66) == pytest.approx(3.66 - 2 * 0.61)  # third in its own group
