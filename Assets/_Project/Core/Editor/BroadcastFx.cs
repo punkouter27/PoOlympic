@@ -149,11 +149,15 @@ namespace PoOlympic.Editor
             // camera on the most relevant athletes (user, 2026-09-29): the current winner, and anyone close to falling
             // calm pacing (user: "too many camera cuts"): ≥ 4 s shots, winner close-ups, near falls ≥ 0.7 danger, 8 s apart
             director.hotCutDanger = 0.7f;
-            director.minShotSeconds = 4f;
+            director.minShotSeconds = 3f;
             director.hotCooldown = 8f;
-            director.closeupSeconds = 8f;
-            director.contextSeconds = 5f;
-            director.leaderSwitchSeconds = 5f;
+            director.closeupSeconds = 14f;
+            director.contextSeconds = 2.5f;
+            director.leaderSwitchSeconds = 1.5f;
+            director.pacingScale = 1.0f;
+            director.switchSpeed = 6.0f;
+            director.targetSmoothH = 0.25f;
+            director.spotIntensity = 4.5f;
             EditorUtility.SetDirty(director);
 
             // impact FX pools
@@ -287,20 +291,22 @@ namespace PoOlympic.Editor
             acoustics.director = director;
 
             var race = hud.board as TrackRaceEvent;
+            var slalom = hud.board as SlalomEvent;
             if (race != null)
             {
                 var pf = Child(root, "PhotoFinishRecorder").AddComponent<PhotoFinishRecorder>();
                 pf.race = race;
 
-                var tapeGo = Child(root, "FinishLineRibbon");
-                float sign = race.commandSpeed < 0f ? -1f : 1f;
-                float startX = race.runners != null && race.runners.Count > 0 && race.runners[0].runner != null
-                    ? (float)race.runners[0].runner.laneOriginX : 0f;
-                tapeGo.transform.position = new Vector3(startX + sign * race.distance, 1.05f, 0f);
-                var ribbon = tapeGo.AddComponent<VerletClothRibbon>();
-                ribbon.mode = VerletClothRibbon.RibbonMode.FinishTape;
-                ribbon.length = 10.5f;
-                ribbon.height = 0.18f;
+                InstallFinishRibbon(root, hud.board,
+                    race.runners?.Select(x => x.runner).Where(x => x != null).ToArray(),
+                    race.commandSpeed < 0f ? -race.EffectiveDistance : race.EffectiveDistance,
+                    race.mode == TrackRaceEvent.Mode.AllFours ? 0.45f : 1.05f);
+            }
+            else if (slalom != null)
+            {
+                InstallFinishRibbon(root, hud.board,
+                    slalom.racers?.Select(x => x.runner).Where(x => x != null).ToArray(),
+                    slalom.distance, 1.05f);
             }
 
             StadiumLook.AthleteFill(scene);           // after InstallBroadcast: it creates the podium statues
@@ -341,6 +347,80 @@ namespace PoOlympic.Editor
                 dressed++;
             }
             return dressed;
+        }
+
+        static void InstallFinishRibbon(GameObject root, MonoBehaviour board, PolicyRunner[] athletes, float signedDist, float heightY)
+        {
+            float startX = 0f, minY = -4.5f, maxY = 4.5f;
+            if (athletes != null && athletes.Length > 0)
+            {
+                startX = athletes.Average(r => (float)r.laneOriginX);
+                minY = athletes.Min(r => (float)r.laneOriginY);
+                maxY = athletes.Max(r => (float)r.laneOriginY);
+            }
+            float centerZ = 0.5f * (minY + maxY);
+            float spanLength = Mathf.Max(2.5f, (maxY - minY) + 1.8f);
+            float finishX = startX + signedDist;
+
+            var tapeGo = Child(root, "FinishLineRibbon");
+            tapeGo.transform.SetPositionAndRotation(new Vector3(finishX, heightY, centerZ), Quaternion.identity);
+
+            var ribbon = tapeGo.AddComponent<VerletClothRibbon>();
+            ribbon.board = board;
+            ribbon.mode = VerletClothRibbon.RibbonMode.FinishTape;
+            ribbon.segmentsX = 28;
+            ribbon.segmentsY = 3;
+            ribbon.length = spanLength;
+            ribbon.height = 0.22f;
+            ribbon.ribbonColor = new Color(0.92f, 0.16f, 0.16f, 1f);
+            ribbon.snapBowMeters = 0.55f;
+            ribbon.breakStrainRatio = 1.38f;
+            ribbon.collisionRadius = 0.34f;
+
+            // Render-only finish stanchion posts (authored at edit time — zero runtime Instantiate, zero PhysX)
+            var cyl = Resources.GetBuiltinResource<Mesh>("Cylinder.fbx");
+            string postMatPath = "Assets/_Project/Environments/Materials/FinishPost.mat";
+            var postMat = AssetDatabase.LoadAssetAtPath<Material>(postMatPath);
+            if (postMat == null)
+            {
+                postMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")) { name = "FinishPost" };
+                postMat.SetColor("_BaseColor", new Color(0.24f, 0.26f, 0.30f, 1f));
+                postMat.SetFloat("_Smoothness", 0.55f);
+                postMat.SetFloat("_Metallic", 0.65f);
+                AssetDatabase.CreateAsset(postMat, postMatPath);
+            }
+            string ribbonMatPath = "Assets/_Project/Environments/Materials/FinishRibbon.mat";
+            var ribbonMat = AssetDatabase.LoadAssetAtPath<Material>(ribbonMatPath);
+            if (ribbonMat == null)
+            {
+                ribbonMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")) { name = "FinishRibbon" };
+                ribbonMat.SetColor("_BaseColor", ribbon.ribbonColor);
+                ribbonMat.SetFloat("_Smoothness", 0.25f);
+                ribbonMat.SetFloat("_Metallic", 0.0f);
+                AssetDatabase.CreateAsset(ribbonMat, ribbonMatPath);
+            }
+            if (!tapeGo.TryGetComponent<MeshRenderer>(out var mr)) mr = tapeGo.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = ribbonMat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+
+            float topY = heightY + 0.25f;
+            float postHalfH = Mathf.Max(0.35f, topY * 0.5f);
+            float localCenterY = postHalfH - heightY;
+            Transform MakePost(string n, float z)
+            {
+                var p = Child(tapeGo, n);
+                p.AddComponent<MeshFilter>().sharedMesh = cyl;
+                var pmr = p.AddComponent<MeshRenderer>();
+                pmr.sharedMaterial = postMat;
+                pmr.shadowCastingMode = ShadowCastingMode.On;
+                p.transform.localPosition = new Vector3(0f, localCenterY, z);
+                p.transform.localScale = new Vector3(0.07f, postHalfH, 0.07f);
+                return p.transform;
+            }
+            ribbon.postNorth = MakePost("RibbonPost_N", spanLength * 0.5f);
+            ribbon.postSouth = MakePost("RibbonPost_S", -spanLength * 0.5f);
+            EditorUtility.SetDirty(ribbon);
         }
 
         static GameObject Child(GameObject parent, string name)

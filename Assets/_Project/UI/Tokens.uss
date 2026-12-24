@@ -63,10 +63,12 @@
     --po-grandma: rgb(206, 96, 160);
     --po-kim: rgb(236, 138, 44);
     --po-tong: rgb(70, 196, 214);
+    --po-grandpa: rgb(166, 130, 240);
     /* text on the light athlete chips */
     --po-on-zombie: rgb(12, 24, 8);
     --po-on-kim: rgb(28, 14, 0);
     --po-on-tong: rgb(4, 26, 32);
+    --po-on-grandpa: rgb(255, 255, 255);
     /* body text, states */
     --po-body: rgb(190, 199, 216);
     --po-body-hi: rgb(200, 210, 228);
@@ -95,4 +97,22 @@
     --po-screen-80: rgba(6, 10, 22, 0.8);
     /* focus rim (roster Elo badge) */
     --po-rim-gold: rgba(255, 216, 74, 0.55);
+    /* translucent glass HUD & lineup surfaces (UI streamlining 2026-12-22) */
+    --po-glass: rgba(9, 13, 24, 0.64);
+    --po-glass-hi: rgba(14, 20, 36, 0.84);
+    --po-glass-card: rgba(20, 29, 48, 0.78);
+    --po-glass-border: rgba(255, 255, 255, 0.16);
+    --po-glass-gold: rgba(255, 216, 74, 0.34);
+    --po-glass-cyan: rgba(120, 220, 255, 0.32);
+    /* 4v4 Tug-of-War team colors */
+    --po-team-blue: rgb(56, 152, 255);
+    --po-team-red: rgb(255, 88, 76);
+    --po-team-blue-tint: rgba(56, 152, 255, 0.22);
+    --po-team-red-tint: rgba(255, 88, 76, 0.22);
+    /* live status rings & subtle accents */
+    --po-status-ok: rgb(90, 226, 148);
+    --po-status-warn: rgb(255, 206, 72);
+    --po-status-hot: rgb(255, 96, 86);
+    --po-muted-dim: rgba(140, 152, 176, 0.55);
+    --po-bg-top: rgb(11, 17, 32);
 }

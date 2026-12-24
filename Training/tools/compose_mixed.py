@@ -30,9 +30,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_mjcf as B  # noqa: E402  (MATT profile: only the scene helpers / constants are used here)
 
 ASSETS = ROOT / "assets"
-ROSTER = ["matt", "zombie", "grandma", "kim", "tong", "maya"]  # = Unity MeetLineup.Roster (lower case)
-# TONG unlocked Event 8 (2026-12-16, crawl_tong.onnx: tcrawl_sq2_v1 it 1199, 10/10 32.1-32.4 s, 100 % all fours);
-# MAYA unlocked 2026-12-24 (maya_rung0/2, crawl_maya, getup_maya); prefix "Y" (M is MATT's)
+ROSTER = ["matt", "zombie", "grandma", "kim", "tong", "grandpa"]  # = Unity MeetLineup.Roster (lower case)
+# TONG unlocked Event 8 (2026-12-16, crawl_tong.onnx: tcrawl_sq2_v1 it 1199, 10/10 32.1-32.4 s, 100 % all fours)
+# MAYA: brains trained 2026-12-24 (maya_rung0/2, crawl_maya, getup_maya) but still locked in RosterManifest until the
+# Unity scenes and voices.json are rebuilt; prefix "Y" (M is MATT's) is reserved for its unlock
 PREFIX_LETTER = {"matt": "L", "zombie": "Z", "grandma": "G", "kim": "K", "tong": "T", "grandpa": "P", "maya": "Y"}
 
 
@@ -317,8 +318,8 @@ def _tug_props() -> list[dict]:
         {"name": "tug_line_blue", "pos": [-2.6, 0.0, 0.006], "size": [0.06, 1.65, 0.005], "contype": "0", "conaffinity": "0"},
         {"name": "tug_line_red", "pos": [2.6, 0.0, 0.006], "size": [0.06, 1.65, 0.005], "contype": "0", "conaffinity": "0"},
         {"name": "tug_center_line", "pos": [0.0, 0.0, 0.007], "size": [0.08, 1.75, 0.006], "contype": "0", "conaffinity": "0"},
-        {"name": "tug_post_n", "type": "cylinder", "pos": [0.0, 1.75, 0.70], "size": [0.10, 0.70], "contype": "0", "conaffinity": "0"},
-        {"name": "tug_post_s", "type": "cylinder", "pos": [0.0, -1.75, 0.70], "size": [0.10, 0.70], "contype": "0", "conaffinity": "0"},
+        {"name": "tug_post_n", "type": "cylinder", "pos": [0.0, 1.75, 0.70], "size": [0.10, 0.70], "contype": str(B.ALL_BITS), "conaffinity": str(B.ALL_BITS)},
+        {"name": "tug_post_s", "type": "cylinder", "pos": [0.0, -1.75, 0.70], "size": [0.10, 0.70], "contype": str(B.ALL_BITS), "conaffinity": str(B.ALL_BITS)},
     ]
 
 
@@ -632,8 +633,8 @@ def compose(scene: str, lineup: list) -> tuple[str, dict]:
                 "type": "cylinder",
                 "pos": B.vec([0.0, 0.0, cz]),
                 "size": B.vec([0.16, 0.48]),
-                "contype": "0",
-                "conaffinity": "0",
+                "contype": str(B.ALL_BITS),
+                "conaffinity": str(B.ALL_BITS),
             },
         )
         ET.SubElement(

@@ -608,7 +608,19 @@ namespace PoOlympic
                 double yaw = Math.Atan2(2.0 * (w * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz));
                 command = steer(d->qpos[r] - laneOriginX, d->qpos[r + 1] - laneOriginY, yaw, command);
             }
-            var bodyCommand = BodyCommand(command);
+            Vector3 effCommand = command;
+            if (laneKeeping && !crawlSteering && steer == null && effCommand.x > 0f)
+            {
+                int r = Binding.RootQposAdr;
+                double w = d->qpos[r + 3], qx = d->qpos[r + 4], qy = d->qpos[r + 5], qz = d->qpos[r + 6];
+                double yaw = Math.Atan2(2.0 * (w * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz));
+                double desiredYaw = Math.Atan(-Contract.steering.lane_gain * (d->qpos[r + 1] - laneOriginY));
+                double yawErr = desiredYaw - yaw + Math.PI;
+                yawErr = yawErr - 2.0 * Math.PI * Math.Floor(yawErr / (2.0 * Math.PI)) - Math.PI;
+                if (Math.Abs(yawErr) > Math.PI / 3.0)
+                    effCommand.x *= (float)Math.Clamp(Math.Cos(yawErr) * 2.0, 0.0, 1.0);
+            }
+            var bodyCommand = BodyCommand(effCommand);
             if (useBioLimits || BrainVersion == 5)
                 BioLimits?.Tick(m, d, Binding, _baseForceRange, strength);
             if (_skill != null) skill.ToArray(_skill);

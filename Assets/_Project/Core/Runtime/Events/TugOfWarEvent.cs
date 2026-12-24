@@ -121,7 +121,7 @@ namespace PoOlympic
             double desiredYaw = Math.Atan2(ty - worldY, dir * 2.5);
             double err = WrapAngle(desiredYaw - yaw);
             double wz = Math.Clamp(headingGain * err, -wzLimit, wzLimit);
-            double align = Math.Clamp(Math.Cos(err), 0.35, 1.0);
+            double align = Math.Clamp(Math.Cos(err), 0.0, 1.0);
             double vx = basePullSpeed * Math.Clamp(surgeFactor, 0.70f, 1.35f) * align;
             return new Vector3((float)vx, 0f, (float)wz);
         }

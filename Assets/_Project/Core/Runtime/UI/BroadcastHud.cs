@@ -31,7 +31,7 @@ namespace PoOlympic
         [Tooltip("Stadium screens (optional): world records and winners flash on them.")]
         public ScreenFeed screens;
         [Tooltip("Standings rows while collapsed (tap the standings for all 8).")]
-        public int collapsedRows = 4;
+        public int collapsedRows = 3;
         [Tooltip("Seconds the winner banner stays over the game at the result.")]
         public float winnerBannerSeconds = 2.5f;
         [Tooltip("Seconds the WORLD RECORD banner follows the winner banner after a new record.")]
@@ -50,7 +50,11 @@ namespace PoOlympic
 
         readonly Commentary _pbp = new();
         HudAnchors _anchors;
-        VisualElement _root, _frame, _rowsBox, _dockTop, _hole, _dockBottom, _safeTop, _safeBottom;
+        VisualElement _root, _frame, _rowsBox, _standings, _dockTop, _hole, _dockBottom, _safeTop, _safeBottom;
+        VisualElement _tugBar, _tugBlueChips, _tugRedChips, _tugTrack, _tugFlag, _watchBar;
+        readonly List<Label> _tugChipEls = new();
+        Label _tugBlueLabel, _tugRedLabel, _tugHint;
+        Button _watchPause, _watchSpeed, _watchCam;
         Button _primary;
         bool _expanded;
         BroadcastCamera _viewCam;
@@ -122,6 +126,15 @@ namespace PoOlympic
             };
             _rulePill = AddLabel(_anchors.Extra, "po-alert-pill", "OK");
             _rulePill.style.display = DisplayStyle.None;
+            // #18: desktop watch-control micro-cluster (PlayMode landscape only so portrait/EditMode stay clean)
+            _watchBar = Add(_anchors.Extra, "bh-watch");
+            _watchPause = Button(_watchBar, "⏸", () => { if (!DemoMode.Active && !_replay.Playing) TogglePause(); }, "bh-watch-btn");
+            _watchPause.tooltip = "Pause / resume (Space)";
+            _watchSpeed = Button(_watchBar, "1×", ToggleWatchSpeed, "bh-watch-btn");
+            _watchSpeed.tooltip = "Toggle 1× / 2× simulation speed";
+            _watchCam = Button(_watchBar, "CAM", () => BroadcastDirector.CycleCameraMode(), "bh-watch-btn");
+            _watchCam.tooltip = "Cycle camera mode (F2)";
+            _watchBar.style.display = DisplayStyle.None;
             var clockBox = Add(_anchors.Extra, "bh-clockbox");
             _clock = AddLabel(clockBox, "bh-clock", "0.00 s");
             _info = AddLabel(clockBox, "bh-info", "");
@@ -131,9 +144,28 @@ namespace PoOlympic
             _tensionFill = Add(_tensionRail, "po-tension-fill");
             _tensionFill.style.scale = new StyleScale(new Scale(new Vector3(0.08f, 1f, 1f)));
 
-            var standings = Add(_dockTop, "bh-standings");
-            _rowsBox = Add(standings, "bh-rows");
-            standings.RegisterCallback<ClickEvent>(_ => ToggleStandings());
+            // #15: 4v4 Team Tug-of-War live flag scorebar (visible only in Event_TugOfWar when collapsed)
+            _tugBar = Add(_dockTop, "bh-tugbar");
+            _tugBar.style.display = DisplayStyle.None;
+            var blueSide = Add(_tugBar, "bh-tug-side");
+            _tugBlueLabel = AddLabel(blueSide, "bh-tug-label", "BLUE");
+            _tugBlueLabel.AddToClassList("bh-tug-label--blue");
+            _tugBlueChips = Add(blueSide, "bh-tug-chips");
+            _tugTrack = Add(_tugBar, "bh-tug-track");
+            Add(_tugTrack, "bh-tug-fill-blue");
+            Add(_tugTrack, "bh-tug-fill-red");
+            Add(_tugTrack, "bh-tug-mid");
+            _tugFlag = Add(_tugTrack, "bh-tug-flag");
+            var redSide = Add(_tugBar, "bh-tug-side");
+            _tugRedChips = Add(redSide, "bh-tug-chips");
+            _tugRedLabel = AddLabel(redSide, "bh-tug-label", "RED");
+            _tugRedLabel.AddToClassList("bh-tug-label--red");
+            _tugHint = AddLabel(_tugBar, "bh-tug-hint", "8 ▼");
+            _tugBar.RegisterCallback<ClickEvent>(_ => ToggleStandings());
+
+            _standings = Add(_dockTop, "bh-standings");
+            _rowsBox = Add(_standings, "bh-rows");
+            _standings.RegisterCallback<ClickEvent>(_ => ToggleStandings());
 
             BuildStory();
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
@@ -246,6 +278,12 @@ namespace PoOlympic
 
         public static void ClearPause() => Paused = false;
 
+        static void ToggleWatchSpeed()
+        {
+            GameSettings.SimSpeed = GameSettings.SimSpeed >= 1.8f ? 1f : 2f;
+            if (!Paused) Time.timeScale = SimSpeedController.EffectiveScale;
+        }
+
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
         string DebugLines()
         {
@@ -328,7 +366,7 @@ namespace PoOlympic
         static void Chip(Label chip, PolicyRunner r)
         {
             string body = r != null ? Odds.BodyOf(r) : "MATT";
-            chip.text = body.Substring(0, 1);
+            chip.text = body == "GRANDPA" ? "P" : body.Substring(0, 1);
             for (int i = 0; i < ChipClass.Length; i++) chip.EnableInClassList(ChipClass[i], body == MeetLineup.Roster[i]);
         }
         static readonly string[] ChipClass = Array.ConvertAll(MeetLineup.Roster, a => "bh-chip--" + a.ToLowerInvariant());
@@ -420,16 +458,51 @@ namespace PoOlympic
             var lead = rows.Count > 0 ? rows[0].runner : null;
             if (lead != null && lead.Initialized) _replay.Hook(lead.Contract.decimation, (float)(lead.Contract.timestep * lead.Contract.decimation));
             _replay.Recording = !held && (b.BoardState == BoardPhase.Live || (b.BoardState == BoardPhase.Result && Time.unscaledTime - _resultSince < 1.5f));
-            _ticker.text = string.Join("\n", _pbp.Lines.AsEnumerable().Reverse().Take(2));
+            _ticker.text = string.Join("", _pbp.Lines.AsEnumerable().Reverse().Take(1));
 
             if (b.BoardState == BoardPhase.Result && _settledHeat != b.Heat) Settle(b, rows);
-            DrawRows(rows, result);
-            if (!held) UpdateStory(b, rows);
-
             if (_matchOver && held && (_podium == null || !_podium.Busy)) _match.style.display = DisplayStyle.Flex;
             if (_matchOver && _replay.Playing) _match.style.display = DisplayStyle.None;
             bool card = _match.resolvedStyle.display == DisplayStyle.Flex;
             _frame.EnableInClassList("bh-frame--card-open", card);
+
+            // #12: auto-fade chrome during pre-race / winner / loser face close-ups & podium ceremony
+            bool closeup = Application.isPlaying && !card && Director != null &&
+                           (Director.Current == BroadcastDirector.Shot.PreRaceFace ||
+                            Director.Current == BroadcastDirector.Shot.Winner ||
+                            Director.Current == BroadcastDirector.Shot.Loser ||
+                            Director.Current == BroadcastDirector.Shot.Podium);
+            _frame.EnableInClassList("bh-frame--closeup", closeup);
+
+            // #15: Tug-of-War replaces the standings list with the live 4v4 flag scorebar when collapsed
+            bool showTug = b is TugOfWarEvent && !_expanded && !card;
+            if (_tugBar != null) _tugBar.style.display = showTug ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_standings != null) _standings.style.display = (!card && !showTug) ? DisplayStyle.Flex : DisplayStyle.None;
+            if (showTug && b is TugOfWarEvent tugEv) UpdateTugBar(tugEv);
+
+            // #18: desktop PlayMode watch micro-cluster
+            if (_watchBar != null)
+            {
+                bool showWatch = Application.isPlaying && Screen.width > Screen.height * 1.2f && !DemoMode.Active;
+                _watchBar.style.display = showWatch ? DisplayStyle.Flex : DisplayStyle.None;
+                if (showWatch)
+                {
+                    _watchPause.text = Paused ? "▶" : "⏸";
+                    _watchPause.EnableInClassList("bh-watch-btn--on", Paused);
+                    _watchSpeed.text = GameSettings.SimSpeed >= 1.8f ? "2×" : "1×";
+                    _watchSpeed.EnableInClassList("bh-watch-btn--on", GameSettings.SimSpeed >= 1.8f);
+                    _watchCam.text = BroadcastDirector.Mode switch
+                    {
+                        BroadcastDirector.CameraMode.Broadcast => "TV",
+                        BroadcastDirector.CameraMode.Follow => "FOL",
+                        BroadcastDirector.CameraMode.Orbit => "ORB",
+                        _ => "FREE"
+                    };
+                }
+            }
+
+            DrawRows(rows, result);
+            if (!held) UpdateStory(b, rows);
 
             _replayButton?.SetEnabled(CanReplay);
             _primary.style.display = result && !card ? DisplayStyle.Flex : DisplayStyle.None;
@@ -462,6 +535,38 @@ namespace PoOlympic
         }
 
         void ToggleStandings() => _expanded = !_expanded;
+
+        void UpdateTugBar(TugOfWarEvent tug)
+        {
+            if (_tugBlueChips == null || _tugRedChips == null || _tugFlag == null) return;
+            int need = tug.pullers.Count;
+            while (_tugChipEls.Count < need)
+            {
+                var c = new Label("M");
+                c.AddToClassList("bh-tug-chip");
+                _tugChipEls.Add(c);
+            }
+            int bIdx = 0, rIdx = 0;
+            for (int i = 0; i < need; i++)
+            {
+                var p = tug.pullers[i];
+                var chip = _tugChipEls[i];
+                var target = p.team == 0 ? _tugBlueChips : _tugRedChips;
+                int wantPos = p.team == 0 ? bIdx++ : rIdx++;
+                if (chip.parent != target) target.Add(chip);
+                chip.style.display = DisplayStyle.Flex;
+                Chip(chip, p.runner);
+                if (wantPos < target.childCount && target[wantPos] != chip) chip.PlaceInFront(target[wantPos]);
+            }
+            for (int i = need; i < _tugChipEls.Count; i++) _tugChipEls[i].style.display = DisplayStyle.None;
+            float winX = Mathf.Max(0.2f, tug.winPullX);
+            float norm = Mathf.Clamp(tug.KnotX / winX, -1f, 1f); // -1 = Blue win, +1 = Red win
+            float trackW = _tugTrack != null && !float.IsNaN(_tugTrack.layout.width) && _tugTrack.layout.width > 10f
+                ? _tugTrack.layout.width * 0.46f
+                : 120f;
+            _tugFlag.style.translate = new StyleTranslate(new Translate(norm * trackW - 8f, 0f, 0f));
+            _tugHint.text = _expanded ? "▲" : $"{need} ▼";
+        }
 
         /// <summary>Collapsed standings: top 3 + 4th row (hot athlete in trouble, else 4th). Expanded: all 8.</summary>
         List<(int place, string name, string result, bool bad, PolicyRunner runner)> Shown(
@@ -770,7 +875,12 @@ namespace PoOlympic
                     _storyName.tooltip = Body(who);
                     string rec = t.RecoveryStage;
                     _storyTag.text = !string.IsNullOrEmpty(rec) ? rec : tag;
-                    _storyTag.EnableInClassList("bh-story-tag--hot", tag == "WOBBLING" || !string.IsNullOrEmpty(rec));
+                    bool isHot = tag == "WOBBLING" || !string.IsNullOrEmpty(rec);
+                    bool isSadOrWarn = tag.Contains("SAD") || t.Fatigue >= 0.55f;
+                    _storyTag.EnableInClassList("bh-story-tag--hot", isHot);
+                    _story.EnableInClassList("bh-story--hot", isHot);
+                    _story.EnableInClassList("bh-story--warn", !isHot && isSadOrWarn);
+                    _story.EnableInClassList("bh-story--ok", !isHot && !isSadOrWarn);
                     _sSpeed.text = $"{t.SpeedMps:0.0} m/s";
                     _sTired.text = t.Fatigue >= 0.2f ? $"tired {t.Fatigue * 100f:0}%" : "";
                     _sTired.style.color = StatusBars.ColorOf(1f - t.Fatigue);
@@ -864,10 +974,9 @@ namespace PoOlympic
             float topH = _dockTop.layout.height, botH = _dockBottom.layout.height;
             if (float.IsNaN(topH) || float.IsNaN(botH) || topH <= 0f) return;
             var n = HudAnchors.SafeArea();
-            float y0 = n.yMin + botH * s / full.height, y1 = n.yMax - topH * s / full.height;
-            if (y1 - y0 < 0.05f) return;
+            // #11: fullscreen 3D camera behind translucent glass docks (keeps hud.Hole intact for layout audits)
             if (_viewCam == null && Camera.main != null) _viewCam = Camera.main.GetComponent<BroadcastCamera>();
-            if (_viewCam != null) _viewCam.SetViewport(new Rect(n.xMin, y0, n.width, y1 - y0));
+            if (_viewCam != null) _viewCam.SetViewport(new Rect(n.xMin, n.yMin, n.width, n.height));
         }
 
         void OnDestroy() { if (_viewCam != null) _viewCam.ClearViewport(); }

@@ -441,6 +441,7 @@ namespace PoOlympic.Tests
                 ["GRANDMA"] = 1060.0,
                 ["KIM"] = 980.0,
                 ["TONG"] = 900.0,
+                ["GRANDPA"] = 1000.0,
             };
             var mem = new MemoryStatsBackend();
             var store = new StatsStore(mem);
@@ -791,6 +792,159 @@ namespace PoOlympic.Tests
             Assert.IsTrue(records.All(r => r.consoleErrors.Count == 0 && r.nanCount == 0),
                 "One or more events had console errors or NaN physics. See docs/event_audit/run_all_report.json");
             Assert.Less(estTotal, 600.0, $"Estimated 1x total for 16 events must be < 600s (10 min), got {estTotal:0.0}s");
+        }
+
+        [UnityTest, Timeout(1200000)]
+        public IEnumerator RunAll16EventsWithGrandpaComparison()
+        {
+            string outPath = @"C:\Users\punko\.gemini\antigravity\brain\41d6a59f-43f5-4ff3-a93d-ede77fcc5d7b\scratch\grandpa_16event_comparison.json";
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+
+            var roster = MeetLineup.Roster;
+            Assert.Contains("GRANDPA", roster, "GRANDPA must be unlocked in MeetLineup.Roster");
+
+            var seeded = roster.ToDictionary(a => a, _ => 1000.0);
+            var mem = new MemoryStatsBackend();
+            var store = new StatsStore(mem);
+            var seedSave = new StatsSave();
+            foreach (var kv in seeded)
+                seedSave.agents.Add(new AgentStats { agent = kv.Key, elo = kv.Value, elo_peak = kv.Value });
+            store.Save(seedSave);
+            using var seededScope = AgentElo.UseStore(store);
+
+            var pointsByAgent = roster.ToDictionary(a => a, _ => 0);
+            var winsByAgent = roster.ToDictionary(a => a, _ => 0);
+            var podiumsByAgent = roster.ToDictionary(a => a, _ => 0);
+            var placesByAgent = roster.ToDictionary(a => a, _ => new List<int>());
+            var eventRows = new List<string>();
+            int eventsRun = 0, totalErrors = 0, totalNans = 0;
+
+            yield return LoadMenu();
+            var menu = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+            Assert.IsNotNull(menu, "MainMenuController missing");
+            int expectedCount = menu.events.Count(e => !string.IsNullOrEmpty(e.scene));
+            Assert.AreEqual(16, expectedCount, $"Expected 16 playable events, got {expectedCount}");
+
+            // Build a deterministic balanced 8-lane lineup containing ALL 6 athletes (including 2 GRANDPAs? No, 1 GRANDPA + 5 rivals + MATT/KIM duplicates)
+            var lineup = new[] { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG", "GRANDPA", "MATT", "GRANDMA" };
+            var seriesChoices = menu.events.Where(e => !string.IsNullOrEmpty(e.scene))
+                .Select(e => new MeetSeries.EventChoice(e.number, e.name, e.scene)).ToArray();
+
+            GameSettings.SimSpeed = 4f;
+            MeetSeries.Begin(seriesChoices, lineup);
+
+            try
+            {
+                float globalDeadline = Time.realtimeSinceStartup + 900f;
+                int lastIdx = -1;
+                bool scoredThis = false;
+                float liveStart = 0f;
+                bool sawLive = false;
+                string activeScene = "";
+                int activeNum = 0;
+
+                while (Time.realtimeSinceStartup < globalDeadline)
+                {
+                    if (!MeetSeries.Active) break;
+                    string sceneNow = SceneManager.GetActiveScene().name;
+                    int idxNow = MeetSeries.Index;
+                    if (idxNow != lastIdx && sceneNow != MeetLineup.MenuScene)
+                    {
+                        lastIdx = idxNow;
+                        scoredThis = false;
+                        sawLive = false;
+                        activeScene = sceneNow;
+                        activeNum = MeetLineup.EventNumber;
+                        _evErrors.Clear();
+                    }
+
+                    if (!scoredThis && sceneNow == activeScene)
+                    {
+                        var hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                        var board = hud != null ? hud.Board : null;
+                        if (board != null)
+                        {
+                            if (board.BoardState == BoardPhase.Live && !sawLive)
+                            {
+                                sawLive = true;
+                                liveStart = Time.time;
+                            }
+                            if (board.BoardState == BoardPhase.Live)
+                            {
+                                foreach (var row in board.Rows)
+                                {
+                                    if (row.runner == null) continue;
+                                    var p = PelvisPos(row.runner);
+                                    if (float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z)) totalNans++;
+                                }
+                            }
+                            if (board.BoardState == BoardPhase.Result)
+                            {
+                                scoredThis = true;
+                                eventsRun++;
+                                float liveSec = sawLive ? (Time.time - liveStart) : 0f;
+                                var rows = board.Rows.ToList();
+                                var winner = rows.FirstOrDefault(r => r.place == 1);
+                                string wBody = winner.runner != null ? Odds.BodyOf(winner.runner) : "";
+                                var gRow = rows.FirstOrDefault(r => r.runner != null && Odds.BodyOf(r.runner) == "GRANDPA");
+                                int gPlace = gRow.runner != null ? gRow.place : 0;
+                                string gRes = gRow.runner != null ? (gRow.result ?? "") : "N/A";
+                                foreach (var r in rows)
+                                {
+                                    if (r.runner == null) continue;
+                                    string b = Odds.BodyOf(r.runner);
+                                    if (!pointsByAgent.ContainsKey(b)) continue;
+                                    int pts = r.place >= 1 && r.place <= Gauntlet.PointsTable.Length ? Gauntlet.PointsTable[r.place - 1] : 0;
+                                    pointsByAgent[b] += pts;
+                                    if (r.place == 1) winsByAgent[b]++;
+                                    if (r.place >= 1 && r.place <= 3) podiumsByAgent[b]++;
+                                    if (r.place > 0) placesByAgent[b].Add(r.place);
+                                }
+                                totalErrors += _evErrors.Count;
+                                eventRows.Add($"    {{\"index\":{idxNow + 1},\"eventNumber\":{activeNum},\"scene\":\"{Esc(activeScene)}\",\"liveSec\":{liveSec:0.00},\"winner\":\"{Esc(wBody)}\",\"winnerResult\":\"{Esc(winner.result ?? "")}\",\"grandpaPlace\":{gPlace},\"grandpaResult\":\"{Esc(gRes)}\",\"errors\":{_evErrors.Count}}}");
+                                Debug.Log($"[Grandpa16] {idxNow + 1:00}/16 E{activeNum:00} {activeScene}: winner={wBody} ({winner.result}) | GRANDPA P{gPlace} ({gRes}) | live={liveSec:0.0}s | errs={_evErrors.Count}");
+                            }
+                        }
+                    }
+                    yield return null;
+                }
+
+                yield return WaitUntilOrFalse(
+                    () => SceneManager.GetActiveScene().name == MeetLineup.MenuScene && !MeetLineup.Loading &&
+                          UnityEngine.Object.FindAnyObjectByType<MainMenuController>() != null,
+                    30f, ok => Assert.IsTrue(ok, "Did not return to MainMenu after 16-event Grandpa series"));
+            }
+            finally
+            {
+                GameSettings.SimSpeed = 1f;
+                var sb = new StringBuilder();
+                sb.AppendLine("{");
+                sb.AppendLine($"  \"eventsRun\": {eventsRun},");
+                sb.AppendLine($"  \"totalErrors\": {totalErrors},");
+                sb.AppendLine($"  \"totalNans\": {totalNans},");
+                sb.AppendLine("  \"leaderboard\": [");
+                var ordered = roster.OrderByDescending(a => AgentElo.GetElo(a)).ToList();
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    string a = ordered[i];
+                    var st = AgentElo.GetStats(a);
+                    double finElo = st != null ? st.elo : 1000.0;
+                    double avgPlace = placesByAgent[a].Count > 0 ? placesByAgent[a].Average() : 0.0;
+                    sb.Append($"    {{\"agent\":\"{a}\",\"elo\":{finElo:0.0},\"eloDelta\":{finElo - 1000.0:0.0},\"points\":{pointsByAgent[a]},\"wins\":{winsByAgent[a]},\"podiums\":{podiumsByAgent[a]},\"avgPlace\":{avgPlace:0.00}}}");
+                    sb.AppendLine(i + 1 < ordered.Count ? "," : "");
+                }
+                sb.AppendLine("  ],");
+                sb.AppendLine("  \"events\": [");
+                sb.AppendLine(string.Join(",\n", eventRows));
+                sb.AppendLine("  ]");
+                sb.AppendLine("}");
+                File.WriteAllText(outPath, sb.ToString());
+                Debug.Log($"[Grandpa16] Wrote {outPath} (eventsRun={eventsRun}, errs={totalErrors}, nans={totalNans})");
+            }
+
+            Assert.AreEqual(16, eventsRun, $"Expected 16 events scored with GRANDPA, got {eventsRun}");
+            Assert.AreEqual(0, totalNans, $"NaN physics detected: {totalNans}");
+            Assert.AreEqual(0, totalErrors, $"Console errors detected across 16 events: {totalErrors}");
         }
 
         [UnityTest, Timeout(120000)]
@@ -1790,6 +1944,331 @@ namespace PoOlympic.Tests
                         missing.Add($"{b}:{allMoods[m]}");
             }
             Assert.IsEmpty(missing, $"Missing natural live expression triggers: {string.Join(", ", missing)}");
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator VerifyVictoryDancePlaysOnWinner()
+        {
+            _evWarnings.Clear();
+            _evErrors.Clear();
+            GameSettings.SimSpeed = 2f;
+            MeetLineup.Set(new[] { "kim", "matt", "zombie", "grandma", "tong", "kim", "matt", "kim" }, 16);
+            MeetLineup.Load("Event_TugOfWar");
+
+            BroadcastHud hud = null;
+            yield return WaitUntilOrFalse(
+                () =>
+                {
+                    if (SceneManager.GetActiveScene().name != "Event_TugOfWar" || MeetLineup.Loading) return false;
+                    hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                    return hud != null && hud.Board != null;
+                },
+                LoadSeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar failed to load"));
+
+            yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Live, ReadySeconds, ok => Assert.IsTrue(ok, "Never went Live"));
+            yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Result, 110f, ok => Assert.IsTrue(ok, "Never reached Result"));
+            GameSettings.SimSpeed = 1f;
+
+            // Find winner (place == 1) and loser (place >= 5)
+            var rows = hud.Board.Rows.ToList();
+            var winRunner = rows.FirstOrDefault(r => r.place == 1).runner;
+            var loseRunner = rows.FirstOrDefault(r => r.place >= 5).runner;
+            Assert.NotNull(winRunner, "Missing winner runner");
+            Assert.NotNull(loseRunner, "Missing loser runner");
+
+            var winDance = winRunner.GetComponent<VictoryDanceController>();
+            var loseDance = loseRunner.GetComponent<VictoryDanceController>();
+            Assert.NotNull(winDance, "Missing VictoryDanceController on winner");
+            Assert.NotNull(loseDance, "Missing VictoryDanceController on loser");
+
+            // Allow blend-in + verify bones visibly animate over ~0.6 s
+            Transform winArm = winRunner.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "LeftArm");
+            float end1 = Time.time + 0.35f;
+            while (Time.time < end1 && hud.Board.BoardState == BoardPhase.Result) yield return null;
+            Assert.IsTrue(winDance.IsDancing, "Winner should be dancing during Result");
+            Assert.AreEqual("victory_groove", winDance.ActiveClipName, "Expected victory_groove clip");
+            Assert.GreaterOrEqual(winDance.AppliedBoneCount, 12, "Expected >= 12 bones driven by VictoryDanceController");
+            Assert.IsFalse(loseDance.IsDancing, "Loser must NOT dance");
+
+            var fc = winRunner.GetComponent<FaceExpressionController>() ?? winRunner.GetComponentInChildren<FaceExpressionController>(true);
+            Assert.NotNull(fc);
+            Assert.AreEqual(FaceMood.Celebrate, fc.CurrentMood, "Dancing winner should keep Celebrate expression");
+
+            Quaternion armRotA = winArm != null ? winArm.rotation : Quaternion.identity;
+            float end2 = Time.time + 0.55f;
+            while (Time.time < end2 && hud.Board.BoardState == BoardPhase.Result) yield return null;
+            Quaternion armRotB = winArm != null ? winArm.rotation : Quaternion.identity;
+            float armDeltaDeg = Quaternion.Angle(armRotA, armRotB);
+            Debug.Log($"[VictoryDanceVerify] OK: winner={winRunner.name} clip={winDance.ActiveClipName} bones={winDance.AppliedBoneCount} blend={winDance.Blend01:0.00} armDelta={armDeltaDeg:0.0} deg mood={fc.CurrentMood} errs={_evErrors.Count}");
+            if (winArm != null) Assert.Greater(armDeltaDeg, 5f, $"Winner LeftArm should visibly pump while dancing (delta={armDeltaDeg:0.0} deg)");
+            Assert.AreEqual(0, _evErrors.Count, $"VerifyVictoryDancePlaysOnWinner errors: {string.Join(" | ", _evErrors.Take(5))}");
+        }
+
+        static IEnumerator CaptureWithUiOverlay(string fullPath, UIDocument uiDoc, bool includeCamera = true, int w = 1280, int h = 720)
+        {
+            var cam = includeCamera ? (Camera.main != null ? Camera.main : UnityEngine.Object.FindAnyObjectByType<Camera>()) : null;
+            var ps = uiDoc != null ? uiDoc.panelSettings : null;
+            if (ps == null && cam == null) yield break;
+
+            RenderTexture camRt = null, uiRt = null;
+            RenderTexture prevCamTarget = cam != null ? cam.targetTexture : null;
+            RenderTexture prevUiTarget = ps != null ? ps.targetTexture : null;
+            bool prevClearColor = ps != null && ps.clearColor;
+            Color prevClearVal = ps != null ? ps.colorClearValue : Color.clear;
+            var prevActive = RenderTexture.active;
+            Texture2D camTex = null, uiTex = null, outTex = null;
+
+            try
+            {
+                if (ps != null)
+                {
+                    uiRt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+                    ps.targetTexture = uiRt;
+                    ps.clearColor = true;
+                    ps.colorClearValue = includeCamera ? new Color(0f, 0f, 0f, 0f) : new Color(0.047f, 0.07f, 0.125f, 1f);
+                    // Wait 2 frames so UI Toolkit lays out & repaints at target RT size
+                    yield return null;
+                    yield return null;
+                }
+
+                if (cam != null)
+                {
+                    camRt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+                    cam.targetTexture = camRt;
+                    cam.Render();
+                    RenderTexture.active = camRt;
+                    camTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                    camTex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                    camTex.Apply();
+                }
+
+                if (uiRt != null)
+                {
+                    RenderTexture.active = uiRt;
+                    uiTex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                    uiTex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                    uiTex.Apply();
+                }
+
+                outTex = new Texture2D(w, h, TextureFormat.RGB24, false);
+                if (camTex != null && uiTex != null)
+                {
+                    var cp = camTex.GetPixels32();
+                    var up = uiTex.GetPixels32();
+                    var op = new Color32[cp.Length];
+                    for (int i = 0; i < cp.Length; i++)
+                    {
+                        float a = up[i].a / 255f;
+                        float inv = 1f - a;
+                        op[i] = new Color32(
+                            (byte)Mathf.Clamp(Mathf.RoundToInt(up[i].r * a + cp[i].r * inv), 0, 255),
+                            (byte)Mathf.Clamp(Mathf.RoundToInt(up[i].g * a + cp[i].g * inv), 0, 255),
+                            (byte)Mathf.Clamp(Mathf.RoundToInt(up[i].b * a + cp[i].b * inv), 0, 255),
+                            255);
+                    }
+                    outTex.SetPixels32(op);
+                    outTex.Apply();
+                }
+                else if (uiTex != null)
+                {
+                    outTex.SetPixels32(uiTex.GetPixels32());
+                    outTex.Apply();
+                }
+                else if (camTex != null)
+                {
+                    outTex.SetPixels32(camTex.GetPixels32());
+                    outTex.Apply();
+                }
+
+                File.WriteAllBytes(fullPath, outTex.EncodeToPNG());
+            }
+            finally
+            {
+                if (cam != null) cam.targetTexture = prevCamTarget;
+                if (ps != null)
+                {
+                    ps.targetTexture = prevUiTarget;
+                    ps.clearColor = prevClearColor;
+                    ps.colorClearValue = prevClearVal;
+                }
+                RenderTexture.active = prevActive;
+                if (camRt != null) { camRt.Release(); UnityEngine.Object.DestroyImmediate(camRt); }
+                if (uiRt != null) { uiRt.Release(); UnityEngine.Object.DestroyImmediate(uiRt); }
+                if (camTex != null) UnityEngine.Object.DestroyImmediate(camTex);
+                if (uiTex != null) UnityEngine.Object.DestroyImmediate(uiTex);
+                if (outTex != null) UnityEngine.Object.DestroyImmediate(outTex);
+            }
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator CaptureUiBeforeMedia()
+        {
+            string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "ui_redesign_showcase", "media"));
+            Directory.CreateDirectory(outDir);
+            _evWarnings.Clear();
+            _evErrors.Clear();
+
+            // 1. Before MainMenu
+            yield return LoadMenu();
+            yield return null;
+            yield return null;
+            var menuCtrl = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+            Assert.NotNull(menuCtrl, "MainMenuController missing");
+            yield return CaptureWithUiOverlay(Path.Combine(outDir, "before_mainmenu.png"), menuCtrl.GetComponent<UIDocument>(), includeCamera: false, 1280, 720);
+
+            // 2. Before Tug-of-War HUD (Live + Close-up)
+            GameSettings.SimSpeed = 1f;
+            MeetLineup.Set(new[] { "kim", "matt", "zombie", "grandma", "tong", "kim", "matt", "kim" }, 16);
+            MeetLineup.Load("Event_TugOfWar");
+
+            BroadcastHud hud = null;
+            yield return WaitUntilOrFalse(
+                () =>
+                {
+                    if (SceneManager.GetActiveScene().name != "Event_TugOfWar" || MeetLineup.Loading) return false;
+                    hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                    return hud != null && hud.Board != null;
+                },
+                LoadSeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar failed to load"));
+
+            var director = UnityEngine.Object.FindAnyObjectByType<BroadcastDirector>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+
+            // Capture PreRaceFace close-up if available during Ready
+            bool gotCloseup = false;
+            float readyDeadline = Time.realtimeSinceStartup + 25f;
+            while (hud.Board.BoardState == BoardPhase.Ready && Time.realtimeSinceStartup < readyDeadline)
+            {
+                if (director != null && director.Current == BroadcastDirector.Shot.PreRaceFace)
+                {
+                    float settle = Time.unscaledTime + 0.35f;
+                    while (Time.unscaledTime < settle) yield return null;
+                    yield return CaptureWithUiOverlay(Path.Combine(outDir, "before_hud_closeup.png"), hudDoc, includeCamera: true, 1280, 720);
+                    gotCloseup = true;
+                    Debug.Log($"[UiBefore] captured PreRaceFace close-up (shot={director.Current})");
+                    break;
+                }
+                yield return null;
+            }
+
+            yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Live, ReadySeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar did not reach Live"));
+            float liveWait = Time.time + 2.2f;
+            while (Time.time < liveWait && hud.Board.BoardState == BoardPhase.Live) yield return null;
+            yield return CaptureWithUiOverlay(Path.Combine(outDir, "before_hud_tug.png"), hudDoc, includeCamera: true, 1280, 720);
+            Debug.Log($"[UiBefore] captured live tug HUD (shot={(director != null ? director.Current.ToString() : "none")})");
+
+            if (!gotCloseup)
+            {
+                GameSettings.SimSpeed = 2f;
+                yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Result, 90f, ok => Assert.IsTrue(ok, "Event_TugOfWar did not reach Result"));
+                GameSettings.SimSpeed = 1f;
+                float resWait = Time.unscaledTime + 0.8f;
+                while (Time.unscaledTime < resWait) yield return null;
+                yield return CaptureWithUiOverlay(Path.Combine(outDir, "before_hud_closeup.png"), hudDoc, includeCamera: true, 1280, 720);
+                Debug.Log($"[UiBefore] captured Result close-up fallback (shot={(director != null ? director.Current.ToString() : "none")})");
+            }
+
+            foreach (var f in new[] { "before_mainmenu.png", "before_hud_tug.png", "before_hud_closeup.png" })
+                Assert.IsTrue(File.Exists(Path.Combine(outDir, f)), $"Missing {f}");
+            Debug.Log($"[UiBefore] OK -> {outDir} (errs={_evErrors.Count})");
+        }
+
+        [UnityTest, Timeout(360000)]
+        public IEnumerator CaptureUiAfterMedia()
+        {
+            string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "ui_redesign_showcase", "media"));
+            Directory.CreateDirectory(outDir);
+            _evWarnings.Clear();
+            _evErrors.Clear();
+
+            // 1. After MainMenu
+            yield return LoadMenu();
+            yield return null;
+            yield return null;
+            var menuCtrl = UnityEngine.Object.FindAnyObjectByType<MainMenuController>();
+            Assert.NotNull(menuCtrl, "MainMenuController missing");
+            yield return CaptureWithUiOverlay(Path.Combine(outDir, "after_mainmenu.png"), menuCtrl.GetComponent<UIDocument>(), includeCamera: false, 1280, 720);
+
+            // 2. After Tug-of-War HUD (PreRaceFace close-up + Live Tug bar + Victory Dance)
+            GameSettings.SimSpeed = 1f;
+            MeetLineup.Set(new[] { "kim", "matt", "zombie", "grandma", "tong", "kim", "matt", "kim" }, 16);
+            MeetLineup.Load("Event_TugOfWar");
+
+            BroadcastHud hud = null;
+            yield return WaitUntilOrFalse(
+                () =>
+                {
+                    if (SceneManager.GetActiveScene().name != "Event_TugOfWar" || MeetLineup.Loading) return false;
+                    hud = UnityEngine.Object.FindAnyObjectByType<BroadcastHud>();
+                    return hud != null && hud.Board != null;
+                },
+                LoadSeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar failed to load"));
+
+            var director = UnityEngine.Object.FindAnyObjectByType<BroadcastDirector>();
+            var hudDoc = hud.GetComponent<UIDocument>();
+
+            bool gotCloseup = false;
+            float readyDeadline = Time.realtimeSinceStartup + 25f;
+            while (hud.Board.BoardState == BoardPhase.Ready && Time.realtimeSinceStartup < readyDeadline)
+            {
+                if (director != null && director.Current == BroadcastDirector.Shot.PreRaceFace)
+                {
+                    for (int f = 0; f < 12; f++)
+                    {
+                        yield return CaptureWithUiOverlay(Path.Combine(outDir, $"after_closeup_f{f:00}.png"), hudDoc, includeCamera: true, 640, 360);
+                        if (f == 5)
+                        {
+                            yield return CaptureWithUiOverlay(Path.Combine(outDir, "after_hud_closeup.png"), hudDoc, includeCamera: true, 1280, 720);
+                            gotCloseup = true;
+                        }
+                        float nextT = Time.unscaledTime + 0.14f;
+                        while (Time.unscaledTime < nextT && hud.Board.BoardState == BoardPhase.Ready) yield return null;
+                    }
+                    Debug.Log($"[UiAfter] captured PreRaceFace close-up sequence (gotHero={gotCloseup})");
+                    break;
+                }
+                yield return null;
+            }
+
+            yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Live, ReadySeconds, ok => Assert.IsTrue(ok, "Event_TugOfWar did not reach Live"));
+            float liveStart = Time.time;
+            while (Time.time - liveStart < 1.2f && hud.Board.BoardState == BoardPhase.Live) yield return null;
+
+            for (int f = 0; f < 12; f++)
+            {
+                yield return CaptureWithUiOverlay(Path.Combine(outDir, $"after_tug_hud_f{f:00}.png"), hudDoc, includeCamera: true, 640, 360);
+                if (f == 5)
+                    yield return CaptureWithUiOverlay(Path.Combine(outDir, "after_hud_tug.png"), hudDoc, includeCamera: true, 1280, 720);
+                float nextT = Time.time + 0.22f;
+                while (Time.time < nextT && hud.Board.BoardState == BoardPhase.Live) yield return null;
+            }
+            Debug.Log("[UiAfter] captured live tug HUD hero + 12 frames");
+
+            // Wait for Result to capture Victory Dance + fallback close-up if Ready skipped it
+            GameSettings.SimSpeed = 2f;
+            yield return WaitUntilOrFalse(() => hud.Board.BoardState == BoardPhase.Result, 110f, ok => Assert.IsTrue(ok, "Event_TugOfWar did not reach Result"));
+            GameSettings.SimSpeed = 1f;
+
+            float settle = Time.unscaledTime + 0.35f;
+            while (Time.unscaledTime < settle) yield return null;
+            for (int f = 0; f < 12; f++)
+            {
+                yield return CaptureWithUiOverlay(Path.Combine(outDir, $"after_dance_f{f:00}.png"), hudDoc, includeCamera: true, 640, 360);
+                if (!gotCloseup && f == 4)
+                {
+                    yield return CaptureWithUiOverlay(Path.Combine(outDir, "after_hud_closeup.png"), hudDoc, includeCamera: true, 1280, 720);
+                    gotCloseup = true;
+                }
+                if (!gotCloseup || !File.Exists(Path.Combine(outDir, "after_closeup_f00.png")))
+                    File.Copy(Path.Combine(outDir, $"after_dance_f{f:00}.png"), Path.Combine(outDir, $"after_closeup_f{f:00}.png"), true);
+                float nextT = Time.unscaledTime + 0.16f;
+                while (Time.unscaledTime < nextT) yield return null;
+            }
+            Debug.Log($"[UiAfter] captured victory dance 12 frames (errs={_evErrors.Count})");
+
+            foreach (var f in new[] { "after_mainmenu.png", "after_hud_tug.png", "after_hud_closeup.png" })
+                Assert.IsTrue(File.Exists(Path.Combine(outDir, f)), $"Missing {f}");
+            Assert.AreEqual(0, _evErrors.Count, $"CaptureUiAfterMedia errors: {string.Join(" | ", _evErrors.Take(5))}");
         }
 
         [UnityTest, Timeout(240000)]

@@ -59,7 +59,7 @@ namespace PoOlympic.Editor
             mat.SetTexture("_MainTex", hdri);
             mat.SetFloat("_Mapping", 1f);
             mat.SetFloat("_ImageType", 0f);
-            mat.SetFloat("_Exposure", 1.12f);
+            mat.SetFloat("_Exposure", 0.88f);
             mat.SetColor("_Tint", new Color(0.52f, 0.54f, 0.58f, 1f));
             mat.SetFloat("_Rotation", 0f);
             EditorUtility.SetDirty(mat);
@@ -148,7 +148,7 @@ namespace PoOlympic.Editor
         /// <summary>Sun of the open-air look: 45 deg up, rays travelling away from the broadcast camera (it looks down +z),
         /// so the athletes' camera-facing sides are lit and their shadows fall behind them, as long as they are tall.</summary>
         public static readonly Vector3 SunEuler = new(24f, 48f, 0f);
-        public const float SunIntensity = 2.65f;
+        public const float SunIntensity = 1.55f;
         public static readonly Color SunColor = new(1f, 0.84f, 0.62f);
 
         /// <summary>The closed-roof parts of the stadium glTF (SourceArt/Stadium/build_indoor.py) hidden by the daylight
@@ -353,7 +353,7 @@ namespace PoOlympic.Editor
                 l.spotAngle = 75f;
                 l.innerSpotAngle = 45f;
                 l.range = 180f;
-                l.intensity = 150f;
+                l.intensity = 35f;
                 l.color = new Color(1f, 0.97f, 0.92f);
                 l.shadows = LightShadows.None;
             }
@@ -384,23 +384,23 @@ namespace PoOlympic.Editor
         static void FillProfile(VolumeProfile p)
         {
             var tm = Add<Tonemapping>(p);
-            tm.mode.value = TonemappingMode.Neutral;   // keeps vibrant track red without crushing shadows
+            tm.mode.value = TonemappingMode.ACES;       // smooth highlight roll-off prevents blown-out whites
             var bloom = Add<Bloom>(p);
-            bloom.threshold.value = 0.88f;
-            bloom.intensity.value = 0.34f;
-            bloom.scatter.value = 0.68f;
+            bloom.threshold.value = 1.35f;
+            bloom.intensity.value = 0.10f;
+            bloom.scatter.value = 0.55f;
             bloom.highQualityFiltering.value = true;
             bloom.clamp.value = 8f;                     // no single hot pixel can flood the frame
             var ca = Add<ColorAdjustments>(p);
-            ca.postExposure.value = 0.06f;
-            ca.contrast.value = 18f;
-            ca.saturation.value = 15f;
+            ca.postExposure.value = -0.25f;
+            ca.contrast.value = 8f;
+            ca.saturation.value = 6f;
             var st = Add<SplitToning>(p);
             st.shadows.value = new Color(0.28f, 0.39f, 0.58f);
             st.highlights.value = new Color(1.0f, 0.87f, 0.64f);
             st.balance.value = 14f;
             var vig = Add<Vignette>(p);
-            vig.intensity.value = 0.24f;
+            vig.intensity.value = 0.20f;
             vig.smoothness.value = 0.48f;
 
             EditorUtility.SetDirty(p);
@@ -427,7 +427,7 @@ namespace PoOlympic.Editor
                 m.SetTexture("_MainTex", hdri);
                 m.SetFloat("_Mapping", 1f);
                 m.SetFloat("_ImageType", 0f);
-                m.SetFloat("_Exposure", 1.12f);
+                m.SetFloat("_Exposure", 0.88f);
                 m.SetColor("_Tint", new Color(0.52f, 0.54f, 0.58f, 1f));
                 m.SetFloat("_Rotation", 0f);
                 AssetDatabase.CreateAsset(m, SkyPath);
@@ -439,7 +439,7 @@ namespace PoOlympic.Editor
             m.SetFloat("_AtmosphereThickness", 0.85f);
             m.SetColor("_SkyTint", new Color(0.52f, 0.6f, 0.72f));
             m.SetColor("_GroundColor", new Color(0.33f, 0.35f, 0.33f));
-            m.SetFloat("_Exposure", 1.15f);
+            m.SetFloat("_Exposure", 0.90f);
             AssetDatabase.CreateAsset(m, SkyPath);
             return m;
         }

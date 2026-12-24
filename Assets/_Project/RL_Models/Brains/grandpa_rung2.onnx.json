@@ -1,0 +1,11 @@
+{
+ "name": "grandpa_rung2",
+ "contract_version": "3",
+ "fingerprint_sha256": "0a6d82ffd13aec490c087638fdc486d9132b6f34b04e1f6ce43174772a13bd94",
+ "mujoco_version": "4.2.0",
+ "timestep": "0.005",
+ "decimation": "4",
+ "actuators": "[\"abdomen_flex\", \"abdomen_lat\", \"abdomen_twist\", \"shoulder_elev_l\", \"shoulder_flex_l\", \"shoulder_twist_l\", \"elbow_l\", \"shoulder_elev_r\", \"shoulder_flex_r\", \"shoulder_twist_r\", \"elbow_r\", \"hip_flex_l\", \"hip_abd_l\", \"hip_rot_l\", \"knee_l\", \"ankle_dorsi_l\", \"ankle_inv_l\", \"hip_flex_r\", \"hip_abd_r\", \"hip_rot_r\", \"knee_r\", \"ankle_dorsi_r\", \"ankle_inv_r\"]",
+ "checkpoint": "Training/runs/grandpa_rung2/2026-12-23_07-26-55_p2_v2/model_700.pt",
+ "onnx_sha256": "d8de09c20118efe48191ae74ffd6e8670ecb9aa404c2b02bc29025bb7aa35c24"
+}

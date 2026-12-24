@@ -85,8 +85,10 @@ namespace PoOlympic
         readonly List<Label> _marks = new();
         readonly List<MenuEvent> _gauntlet = new();
         bool _gauntletMode, _recordsMode;
-        Button _gauntletButton, _runAllButton, _play;
-        VisualElement _root, _panel, _slotsRoot, _detail, _recordTop, _overlay, _seriesLayer;
+        string _catFilter = "ALL";
+        Button _gauntletButton, _runAllButton, _play, _quickShuffle, _quickUndo;
+        readonly List<(string key, Button btn)> _catChips = new();
+        VisualElement _root, _panel, _slotsRoot, _detail, _recordTop, _overlay, _seriesLayer, _catBar;
         MenuEvent _selected;
         Label _rules, _eventRecord, _eventTitle, _last;
         HudAnchors _anchors;
@@ -98,10 +100,22 @@ namespace PoOlympic
             _idle.Reset();
             GameSettings.Changed -= OnSettingsChanged;
             GameSettings.Changed += OnSettingsChanged;
+            AgentElo.Changed -= OnEloChanged;
+            AgentElo.Changed += OnEloChanged;
             Populate();
         }
 
-        void OnDisable() => GameSettings.Changed -= OnSettingsChanged;
+        void OnDisable()
+        {
+            GameSettings.Changed -= OnSettingsChanged;
+            AgentElo.Changed -= OnEloChanged;
+        }
+
+        void OnEloChanged()
+        {
+            if (_roster != null && _grid != null) ShowRoster();
+            if (_detail != null) UpdateStatus();
+        }
 
         /// <summary>Settings › Erase wipes the records and the demo season: the tiles, the record line and the
         /// bottom line follow.</summary>
@@ -196,16 +210,18 @@ namespace PoOlympic
             _eventTitle = root.Q<Label>("eventTitle");
             _eventRecord = root.Q<Label>("eventRecord");
             _recordTop = root.Q<VisualElement>("recordTop");
+            _catBar = root.Q<VisualElement>("catBar");
             _play = root.Q<Button>("playButton");
             _gauntletButton = root.Q<Button>("gauntletButton");
             _runAllButton = root.Q<Button>("runAllButton");
             _slotsRoot = slots;
             root.style.flexGrow = 1;                     // the document root fills the panel: the column is one viewport tall
-            foreach (var v in new[] { slots, roster, grid, top, bottom, overlay }) v?.Clear();
+            foreach (var v in new[] { slots, roster, grid, top, bottom, overlay, _catBar }) v?.Clear();
             _slots.Clear();
             _eventButtons.Clear();
             _orderBadges.Clear();
             _marks.Clear();
+            _catChips.Clear();
 
             _wide = Wide;
             _root.EnableInClassList("menu-root--wide", _wide);
@@ -214,6 +230,33 @@ namespace PoOlympic
             _anchors = new HudAnchors(top, bottom, overlay, _detail ?? overlay, "LINEUP", "", "v" + Application.version);
             _anchors.SetMenu(MenuItems);
             _anchors.StageHint = () => _selected == null || string.IsNullOrEmpty(_selected.brain) ? "" : $"{_selected.brain} (selected event's brain)";
+            // #4: desktop quick Shuffle & Undo pills right beside the menu button (sheet keeps them too)
+            _quickShuffle = null;
+            _quickUndo = null;
+            if (_wide)
+            {
+                _quickUndo = new Button(UndoLineup) { text = "UNDO", tooltip = "Undo last lineup change" };
+                _quickUndo.AddToClassList("menu-quick-btn");
+                _anchors.Extra.Add(_quickUndo);
+                _quickShuffle = new Button(() =>
+                    ChangeLineup(() => Array.Copy(EventCompetition.DrawParticipants(MeetLineup.Roster, new System.Random()), _entrants, _entrants.Length)))
+                { text = "SHUFFLE", tooltip = "Randomize all 8 lanes" };
+                _quickShuffle.AddToClassList("menu-quick-btn");
+                _anchors.Extra.Add(_quickShuffle);
+            }
+            // #5: desktop category highlight bar (dims non-matching event tiles, zero layout shift)
+            if (_catBar != null)
+            {
+                foreach (var (key, label) in new[] { ("ALL", "ALL EVENTS"), ("BRAWL", "NEW & BRAWL"), ("RACE", "RACES"), ("BAL", "BALANCE") })
+                {
+                    var k = key;
+                    var chip = new Button(() => SetCategory(k)) { text = label };
+                    chip.AddToClassList("cat-chip");
+                    chip.EnableInClassList("cat-chip--on", _catFilter == k);
+                    _catBar.Add(chip);
+                    _catChips.Add((k, chip));
+                }
+            }
             // one field of 8 for every event. Kept from the last visit to the menu; else a fresh draw: every
             // character at least once, the other slots are repeats.
             var field = _savedEntrants != null && _savedEntrants.Length == _entrants.Length &&
@@ -351,7 +394,7 @@ namespace PoOlympic
             var row = new VisualElement();
             row.AddToClassList("sr-row");
             row.Add(MakeLabel(place, "sr-c-place"));
-            var chip = MakeLabel(athlete.Length > 0 ? athlete.Substring(0, 1) : "", "sr-c-chip");
+            var chip = MakeLabel(athlete == "GRANDPA" ? "P" : (athlete.Length > 0 ? athlete.Substring(0, 1) : ""), "sr-c-chip");
             chip.EnableInClassList("sr-c-chip--none", athlete.Length == 0);
             foreach (var a in MeetLineup.Roster) chip.EnableInClassList("sr-chip--" + a.ToLowerInvariant(), athlete == a);
             row.Add(chip);
@@ -420,15 +463,12 @@ namespace PoOlympic
         /// <summary>The field before the last lineup change (menu sheet › Undo); null = nothing to undo.</summary>
         string[] _undo;
 
-        /// <summary>Sheet actions: Undo (after a lineup change) and Shuffle.</summary>
+        /// <summary>Sheet actions: Undo (after a lineup change) and Shuffle (settings chips sit right underneath).</summary>
         IEnumerable<(string, Action)> MenuItems()
         {
             if (_undo != null) yield return ("Undo last lineup change", UndoLineup);
             yield return ("Shuffle lineup", () =>
                 ChangeLineup(() => Array.Copy(EventCompetition.DrawParticipants(MeetLineup.Roster, new System.Random()), _entrants, _entrants.Length)));
-            yield return ($"Weather: {GameSettings.WeatherLabel}", GameSettings.NextWeather);
-            yield return ($"Quality: {GameSettings.QualityLabel}", GameSettings.NextQuality);
-            yield return ($"Brawl: {GameSettings.BrawlLabel}", GameSettings.NextBrawl);
         }
 
         /// <summary>Change the field, keeping the old one for Undo (nothing when the event's scene fixes the lineup).</summary>
@@ -515,8 +555,32 @@ namespace PoOlympic
                 _orderBadges[i].text = (at + 1).ToString();
                 _eventButtons[i].EnableInClassList("event-button--in-gauntlet", _gauntletMode && at >= 0);
             }
-            _play.text = _gauntletMode ? $"PLAY {_gauntlet.Count}" : "PLAY";
+            _play.text = _gauntletMode ? $"START SERIES ({_gauntlet.Count})" : "PLAY";
             UpdateStatus();
+        }
+
+        void SetCategory(string key)
+        {
+            _catFilter = key;
+            foreach (var (k, b) in _catChips) b.EnableInClassList("cat-chip--on", k == key);
+            ApplyCategoryDim();
+        }
+
+        static string EventCategory(MenuEvent ev)
+        {
+            string n = (ev?.name ?? "").ToLowerInvariant();
+            if (n.Contains("tug") || n.Contains("sumo") || n.Contains("hourglass") || n.Contains("seesaw")) return "BRAWL";
+            if (n.Contains("pedestal") || n.Contains("bridge") || n.Contains("ramp") || n.Contains("rubble") || n.Contains("stair")) return "BAL";
+            return "RACE";
+        }
+
+        void ApplyCategoryDim()
+        {
+            for (int i = 0; i < _eventButtons.Count && i < events.Count; i++)
+            {
+                bool match = _catFilter == "ALL" || EventCategory(events[i]) == _catFilter;
+                _eventButtons[i].EnableInClassList("event-button--dim", !match);
+            }
         }
 
         void OnRecordLine(ClickEvent e) => ToggleRecords();
@@ -588,6 +652,7 @@ namespace PoOlympic
             }
             _eventTitle.text = ev != null ? $"{Shown(ev):00}  {ev.name}" : "";
             _rules.text = ev?.rules ?? "";
+            ApplyCategoryDim();
             RefreshRecords();
             UpdateStatus();
         }
@@ -602,10 +667,11 @@ namespace PoOlympic
                 .Select(e => new MeetSeries.EventChoice(e.number, e.name, e.scene)), _entrants);
         }
 
-        /// <summary>Entrant tile label: the athlete's first three letters ("GRA", "ZOM"); an empty slot reads "BYE".</summary>
+        /// <summary>Entrant tile label: the athlete's first three letters ("GRA", "ZOM"); GRANDPA uses "GPA" to avoid colliding with GRANDMA.</summary>
         public static string ShortName(string athlete)
         {
             if (AgentElo.IsBye(athlete)) return "BYE";
+            if (athlete == "GRANDPA") return "GPA";
             return athlete.Length <= 3 ? athlete : athlete.Substring(0, 3);
         }
 
@@ -626,14 +692,24 @@ namespace PoOlympic
                     : $"Gauntlet {string.Join(" → ", _gauntlet.Select(e => Shown(e).ToString("00")))}")
                 : SitOutNote() ?? "Tap a lane to cycle athlete";
             _runAllButton?.SetEnabled(full && events.Any(e => IsPlayable(e) && !FixedLineup(e)));
-            // the last gauntlet / RUN ALL series: one line (its full standings are the Series results card)
+            _quickUndo?.SetEnabled(_undo != null && !LineupFixed);
+            _quickShuffle?.SetEnabled(!LineupFixed);
+            // #8: compact single-line summary on wide desktop; wraps cleanly on narrow portrait
             string final = MeetLineup.LastChampion.Length > 0 ? $"Last series: {MeetLineup.LastChampion} champion" : "";
             string leadBody = _entrants.FirstOrDefault(a => !string.IsNullOrEmpty(a)) ?? MeetLineup.Roster[0];
             var radar = BioRadarMetrics.Compute(0.9f, 0.35f, 3.8f, AgentElo.GetElo(leadBody));
             string bioLine = $"{leadBody} headroom {radar.TorqueHeadroom01 * 100f:0}% · weather {GameSettings.WeatherLabel}";
             if (PoOlympicLiveHub.Rivalries.Count > 0) bioLine += $" · memory {PoOlympicLiveHub.Rivalries.Count}";
             string demoLine = DemoSeason.SeriesPlayed > 0 ? DemoSeason.Summary() : "";
-            _last.text = string.Join("\n", new[] { final, demoLine, bioLine }.Where(s => s.Length > 0));
+            if (_wide)
+            {
+                string shortDemo = DemoSeason.SeriesPlayed > 0 ? $"Demo: {DemoSeason.SeriesPlayed} series · " : "";
+                _last.text = $"{shortDemo}{bioLine}" + (final.Length > 0 ? $" · {final}" : "");
+            }
+            else
+            {
+                _last.text = string.Join("\n", new[] { final, demoLine, bioLine }.Where(s => s.Length > 0));
+            }
         }
 
         /// <summary>The event's number as the player sees it (01-16: the tile, the HUD, the gauntlet line).</summary>

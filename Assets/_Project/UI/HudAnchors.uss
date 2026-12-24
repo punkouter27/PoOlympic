@@ -84,8 +84,9 @@
 .ha-burger-bar { width: 44px; height: 6px; margin: var(--po-s4) 0; border-radius: var(--po-radius-s); background-color: var(--po-fg); }
 .ha-icon-btn--on > .ha-burger-bar { background-color: var(--po-ink); }
 
-/* BL: debug button (a small bar chart = performance) */
-.ha-debug-btn { width: var(--po-chip); height: var(--po-chip); flex-direction: row; align-items: flex-end; padding-bottom: var(--po-gap); }
+/* BL: debug button (a small bar chart = performance) — softened resting presence */
+.ha-debug-btn { width: var(--po-chip); height: var(--po-chip); flex-direction: row; align-items: flex-end; padding-bottom: var(--po-gap); opacity: 0.55; }
+.ha-debug-btn:hover { opacity: 1; }
 .ha-debug-bar { width: 9px; margin: 0 var(--po-s4); border-radius: var(--po-radius-s); background-color: var(--po-cyan); }
 .ha-debug-btn.ha-icon-btn--on > .ha-debug-bar { background-color: var(--po-ink); }
 /* collision shapes on (hold the button): gold bars */
