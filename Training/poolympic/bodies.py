@@ -122,6 +122,7 @@ GRANDMA_HEIGHT = 1.600  # SourceArt/Grandma/rig_report.json
 KIM_HEIGHT = 1.550  # SourceArt/Kim/convert_report.json
 TONG_HEIGHT = 1.131  # SourceArt/Tong/convert_report.json
 GRANDPA_HEIGHT = 1.700  # SourceArt/Grandpa/convert_report.json
+MAYA_HEIGHT = 1.680  # SourceArt/Maya/convert_report.json
 
 BODIES = {
     "matt": Body(
@@ -231,6 +232,22 @@ BODIES = {
         vx_max=3.0,
         yaw_per_stride=True,
         joint_defaults={"abdomen_flex": 8.0, "hip_flex": 14.0, "hip_abd": 4.0, "knee": 20.0, "ankle_dorsi": 6.0},
+    ),
+    # MAYA (2026-12-23: RIGGED_MAYA.glb converted by SourceArt/Maya/convert_maya.py): 1.68 m athlete, 60 kg,
+    # 20-bone rig (no clavicles: her chest gives the shoulders to Spine2), full self-collision, 95 % of the
+    # size-scaled torque, full PD servo stiffness (1.0), athletic upright stance (MATT's defaults:
+    # hip 10 / knee 20 / ankle 10), Froude top speed 3.8 x sqrt(lambda) = 3.63 m/s.
+    "maya": Body(
+        "maya",
+        ROOT.parent / "Assets" / "_Project" / "Agents" / "Characters" / "Maya.glb",
+        20,
+        (MAYA_HEIGHT - 0.03, MAYA_HEIGHT + 0.03),
+        60.0,
+        MAYA_HEIGHT / MATT_HEIGHT,
+        strength=0.95,
+        stiffness=1.0,
+        self_collision=True,
+        yaw_per_stride=True,
     ),
 }
 

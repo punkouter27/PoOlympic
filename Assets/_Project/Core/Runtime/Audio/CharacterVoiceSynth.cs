@@ -115,6 +115,7 @@ namespace PoOlympic
                 case "KIM":     return new VoiceProfile(258f, 1.22f, 5.8f, 0.022f, 0.08f, 0.10f, 0.14f, 0.90f, "young-female");
                 case "TONG":    return new VoiceProfile(340f, 1.36f, 6.6f, 0.030f, 0.05f, 0.12f, 0.20f, 0.84f, "toddler");
                 case "GRANDPA": return new VoiceProfile(108f, 0.94f, 6.4f, 0.044f, 0.34f, 0.26f, 0.18f, 1.14f, "elderly-male");
+                case "MAYA":    return new VoiceProfile(284f, 1.24f, 6.0f, 0.024f, 0.09f, 0.11f, 0.15f, 0.92f, "young-female");
                 default:
                     uint h = 2166136261u;
                     for (int i = 0; i < id.Length; i++) h = (h ^ id[i]) * 16777619u;

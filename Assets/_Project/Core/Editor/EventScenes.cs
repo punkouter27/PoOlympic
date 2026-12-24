@@ -87,6 +87,12 @@ namespace PoOlympic.Editor
         public const string GrandpaAsset = "Assets/_Project/Agents/Characters/Grandpa.glb";
         public const string DefaultGrandpaRung0Brain = "grandpa_rung0.onnx";
         public const string DefaultGrandpaRung2Brain = "grandpa_rung2.onnx";
+        // MAYA (2026-12-24): RIGGED_MAYA.glb converted by SourceArt/Maya/convert_maya.py (1.68 m, 60 kg, prefix "Y" so
+        // her lane label does not collide with MATT's "M"). Rung 0 / 2, crawl and get-up brains in RL_Models/Brains.
+        public const string MayaAsset = "Assets/_Project/Agents/Characters/Maya.glb";
+        public const string DefaultMayaRung0Brain = "maya_rung0.onnx";
+        public const string DefaultMayaRung2Brain = "maya_rung2.onnx";
+        public const string CrawlMayaBrain = "crawl_maya.onnx";
 
         /// <summary>Per-body assets: contract (Models/contract[_body].json), visual (glTF) and lane label letter.</summary>
         public static (string contract, string visual, string letter) BodyAssets(string body) => body switch
@@ -97,6 +103,7 @@ namespace PoOlympic.Editor
             "kim" => ("Assets/_Project/RL_Models/contract_kim.json", KimAsset, "K"),
             "tong" => ("Assets/_Project/RL_Models/contract_tong.json", TongAsset, "T"),
             "grandpa" => ("Assets/_Project/RL_Models/contract_grandpa.json", GrandpaAsset, "P"),
+            "maya" => ("Assets/_Project/RL_Models/contract_maya.json", MayaAsset, "Y"),
             _ => throw new ArgumentException($"unknown athlete body '{body}'"),
         };
 

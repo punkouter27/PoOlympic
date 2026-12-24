@@ -253,7 +253,7 @@ elif bodies.current().name == "tong":
     # TONG (toddler, 1.13 m, λ = 0.616, standing pelvis 0.506 m; FK 2026-12-15): GRANDMA_FOURS touches hands and feet
     # together at 58 deg (pelvis 0.35 m, head 0.23 m clear); target 0.31 m (= CRAWL_PELVIS_Z * λ) keeps hips well below STAND_Z (0.49 m)
     GRANDMA_FOURS, GRANDMA_CRAWL_Z = (GRANDMA_FOURS[0], 58.0), 0.31
-_CRAWL_BODY = bodies.current() if bodies.current().name in ("kim", "tong") else bodies.BODIES["grandma"]
+_CRAWL_BODY = bodies.current() if bodies.current().name in ("kim", "tong", "maya") else bodies.BODIES["grandma"]
 FOURS_BLENDS = (0.25, 0.5, 0.75, 1.0)  # start poses between lying face down (0) and on hands and knees (1)
 
 

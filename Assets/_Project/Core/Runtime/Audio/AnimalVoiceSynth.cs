@@ -54,6 +54,7 @@ namespace PoOlympic
                 "KIM" => Species.CheetahFalcon,
                 "TONG" => Species.OtterPup,
                 "GRANDPA" => Species.BearWalrus,
+                "MAYA" => Species.CheetahFalcon,
                 _ => (Species)(Math.Abs(id.GetHashCode()) % 6),
             };
         }

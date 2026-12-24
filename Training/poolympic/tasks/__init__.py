@@ -1695,6 +1695,47 @@ if bodies.current().name == "grandpa":
         register_mjlab_task(task_id=_tid, env_cfg=_fn(), play_env_cfg=_fn(play=True), rl_cfg=_rl, runner_cls=_runner)
 
 
+if bodies.current().name == "maya":
+    # MAYA (2026-12-23, athlete): quick-upright chain (tasks/maya_env.py) — Rung 0/1/2, Flight, Crawl, Getup, Slope15, Sumo
+    from .crawl_env import grandma_crawl2_env_cfg, grandma_crawl3_env_cfg
+    from .getup_env import body_getup_ladder_env_cfg, body_getup_prone_env_cfg
+    from .maya_env import (
+        maya_rung0_anchor_env_cfg,
+        maya_rung0_env_cfg,
+        maya_rung1_env_cfg,
+        maya_rung2_bands2_env_cfg,
+        maya_rung2_bands_env_cfg,
+        maya_rung2_base_env_cfg,
+        maya_rung2_flight_env_cfg,
+        maya_rung2_turn2_env_cfg,
+        maya_slope15_env_cfg,
+        maya_sumo_env_cfg,
+    )
+    from .matt_env import matt_ppo_cfg
+    from .symmetry import SymmetricRunner
+
+    for _tid, _fn, _exp, _its, _runner, _ent in (
+        ("PoOlympic-Maya-Rung0-Stand", maya_rung0_env_cfg, "maya_rung0", 1500, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Maya-Rung0-Anchor", maya_rung0_anchor_env_cfg, "maya_rung0", 600, MjlabOnPolicyRunner, 0.001),
+        ("PoOlympic-Maya-Rung1-Run", maya_rung1_env_cfg, "maya_rung1", 2500, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Maya-Rung2-Omni-Base", maya_rung2_base_env_cfg, "maya_rung2", 1800, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Maya-Rung2-Omni-Bands", maya_rung2_bands_env_cfg, "maya_rung2", 1200, SymmetricRunner, 0.001),
+        ("PoOlympic-Maya-Rung2-Omni-Bands2", maya_rung2_bands2_env_cfg, "maya_rung2", 1000, SymmetricRunner, 0.001),
+        ("PoOlympic-Maya-Rung2-Omni-Turn2", maya_rung2_turn2_env_cfg, "maya_rung2", 800, SymmetricRunner, 0.001),
+        ("PoOlympic-Maya-Rung2-Flight", maya_rung2_flight_env_cfg, "maya_rung2", 600, SymmetricRunner, 0.001),
+        ("PoOlympic-Maya-Crawl2", grandma_crawl2_env_cfg, "maya_crawl", 1200, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Maya-Crawl3", grandma_crawl3_env_cfg, "maya_crawl", 1000, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Maya-Getup", body_getup_ladder_env_cfg, "maya_getup", 1800, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Maya-Getup-Prone", body_getup_prone_env_cfg, "maya_getup", 600, MjlabOnPolicyRunner, None),
+        ("PoOlympic-Maya-Rung4-Slope15", maya_slope15_env_cfg, "maya_slope", 800, SymmetricRunner, 0.001),
+        ("PoOlympic-Maya-Sumo", maya_sumo_env_cfg, "maya_sumo", 600, SymmetricRunner, 0.001),
+    ):
+        _rl = matt_ppo_cfg(_exp, max_iterations=_its)
+        if _ent is not None:
+            _rl.algorithm.entropy_coef = _ent
+        register_mjlab_task(task_id=_tid, env_cfg=_fn(), play_env_cfg=_fn(play=True), rl_cfg=_rl, runner_cls=_runner)
+
+
 # ---- registry hygiene -------------------------------------------------------------------------------------------------
 # Task IDs whose recipe a later ID of the same body and skill replaced, or that were tried and dropped. They stay
 # registered (old runs, the queue and the log refer to them) and build exactly what they always built; do not start new

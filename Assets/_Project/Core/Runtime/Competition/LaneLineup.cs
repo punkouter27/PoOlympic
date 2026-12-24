@@ -18,8 +18,8 @@ namespace PoOlympic
         public static char InitialOf(string athlete)
         {
             if (string.IsNullOrEmpty(athlete)) return '?';
-            return string.Equals(athlete, "GRANDPA", StringComparison.OrdinalIgnoreCase)
-                ? 'P'
+            return string.Equals(athlete, "GRANDPA", StringComparison.OrdinalIgnoreCase) ? 'P'
+                : string.Equals(athlete, "MAYA", StringComparison.OrdinalIgnoreCase) ? 'Y'
                 : char.ToUpperInvariant(athlete[0]);
         }
 

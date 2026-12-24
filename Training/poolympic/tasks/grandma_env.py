@@ -21,8 +21,9 @@ from . import mdp
 
 # KIM (2026-10-10) reuses this module's recipes on her own body: tasks/kim_env.py (one process = one body); so does the
 # zombie's Rung2-Omni-Bands (2026-10-12, zombie_env.zombie_rung2_bands_env_cfg — nothing else in a zombie process
-# imports this module), TONG (2026-12-06, tasks/tong_env.py) and GRANDPA (2026-12-22, tasks/grandpa_env.py)
-G = C.BODY if C.BODY.name in ("kim", "zombie", "tong", "grandpa") else bodies.BODIES["grandma"]
+# imports this module), TONG (2026-12-06, tasks/tong_env.py), GRANDPA (2026-12-22, tasks/grandpa_env.py) and
+# MAYA (2026-12-23, tasks/maya_env.py)
+G = C.BODY if C.BODY.name in ("kim", "zombie", "tong", "grandpa", "maya") else bodies.BODIES["grandma"]
 LAM, SS, TS = G.length_scale, G.speed_scale, G.time_scale
 WS = 1.0 / TS  # angular-rate scale
 
