@@ -224,4 +224,3 @@ def test_resurrection_dash_rises_and_sprints():
     assert kim and all(l.status == "FINISHED" and 2.0 < l.finish_s < 15.0 for l in kim)
     assert all(l.status == "DNF" for l in res.lanes if l.body != "kim")
     assert sorted(l.place for l in kim) == [1, 2]
-
