@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PARITY = ROOT.parent / "parity"
 BRAINS = ROOT.parent / "Assets" / "_Project" / "RL_Models" / "Brains"
 MANIFEST = PARITY / "brains" / "manifest.json"
-BODIES = ("matt", "mattbio", "zombie", "grandma", "kim", "tong", "maya")
+BODIES = ("matt", "mattbio", "zombie", "grandma", "kim", "tong", "grandpa", "maya")
 LOCO = [5, 9, 10, 11, 12, 19, 22]  # Gust Gauntlet, Inverted Sprint, Crab, Slalom, Turntable, Terminal Velocity, Brake
 # brain file stem -> (role, events it drives, body when the fingerprint cannot tell). Roles are what the event scenes
 # ask for: one brain per (role, body).
@@ -39,6 +39,8 @@ ROLES = {
     "grandma_rung0": ("pedestal", [1], "grandma"),
     "kim_rung0": ("pedestal", [1], "kim"),
     "tong_rung0": ("pedestal", [1], "tong"),
+    "grandpa_rung0": ("pedestal", [1], "grandpa"),
+    "grandpa_rung2": ("rung2", LOCO, "grandpa"),
     "crawl_matt": ("crawl", [8, 23], "matt"),
     "crawl_zombie": ("crawl", [8, 23], "zombie"),
     "crawl_grandma": ("crawl", [8, 23], "grandma"),
