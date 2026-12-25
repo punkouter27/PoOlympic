@@ -890,7 +890,7 @@ if bodies.current().name == "zombie":
     _register_fast("PoOlympic-Zombie-Rung2-Ramp", zombie_rung2_ramp_env_cfg, "zombie_rung2", 300, SymmetricRunner)
 
 
-if bodies.current().name in ("matt", "zombie", "grandma", "kim"):
+if bodies.current().name in ("matt", "zombie", "grandma", "kim", "maya"):
     # 2026-10-12 crowd fine-tune: each roster body's DEPLOYED Rung 2 recipe + the bumps of a race in a pack
     # (matt_env.add_crowd_bumps). Small steps as the zombie polish (KL 0.004, entropy 0.001), a checkpoint every 50.
     def _crowd():
@@ -904,6 +904,8 @@ if bodies.current().name in ("matt", "zombie", "grandma", "kim"):
             from .zombie_env import zombie_rung2_polish_env_cfg as base
         elif body.name == "grandma":
             from .grandma_env import grandma_rung2_bands_env_cfg as base
+        elif body.name == "maya":
+            from .maya_env import maya_rung2_turn2_env_cfg as base
         else:
             from .kim_env import kim_rung2_bands2_env_cfg as base
         rl = matt_ppo_cfg(f"{body.name}_rung2", max_iterations=400)
@@ -1003,7 +1005,7 @@ if bodies.current().name in ("matt", "zombie", "grandma", "kim", "tong"):
 
     _slope()
 
-if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
+if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong", "maya"):
     # 2026-12-11 Event 20 Low Hurdle Dash: every deployed brain falls at the first 0.30 m hurdle (CPU heats: 16 / 16 fell,
     # the Steeplechase flight brain too) — none had seen an obstacle or could sense one. The deployed Rung 2 recipe on an
     # endless hurdle track + the contract v6 next-hurdle block (matt_env.add_hurdles). Warm start: rung2.onnx
@@ -1021,6 +1023,8 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
             from .zombie_env import zombie_rung2_wobble_env_cfg as base
         elif body == "tong":  # t2_v5 = tong_rung2
             from .tong_env import tong_rung2_turn2_env_cfg as base
+        elif body == "maya":
+            from .maya_env import maya_rung2_turn2_env_cfg as base
         else:  # KIM's deployed recipe (k2ramp_ss_v1 = Kim-Rung2-Ramp-SprintSharp: ramp recipe + sharp linear tracking)
             from .kim_env import kim_rung2_bands3_env_cfg
             from .matt_env import add_ramp_recipe
@@ -1065,6 +1069,7 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
         race_level = {
             "matt": H_EVENT_TOP + 0.01,
             "kim": H_EVENT_TOP + 0.01,
+            "maya": H_EVENT_TOP + 0.01,
             "grandma": 0.17,
             "zombie": 0.19,
             "tong": 0.18,
@@ -1130,6 +1135,8 @@ if bodies.current().name in ("matt", "kim", "grandma", "zombie", "tong"):
             from .zombie_env import zombie_rung2_wobble_env_cfg as base
         elif body == "tong":
             from .tong_env import tong_rung2_turn2_env_cfg as base
+        elif body == "maya":
+            from .maya_env import maya_rung2_turn2_env_cfg as base
         else:
             from .kim_env import kim_rung2_bands3_env_cfg
             from .matt_env import add_ramp_recipe
@@ -1209,7 +1216,7 @@ if bodies.current().name in ("matt", "grandma"):
 
     _crawl_crowd()
 
-if bodies.current().name in ("matt", "grandma", "kim", "tong"):
+if bodies.current().name in ("matt", "grandma", "kim", "tong", "maya"):
     # 2026-10-13 straight crawl. The bump fine-tune above changed nothing (10 heats x 2 lineups x 2 events: 7.1 -> 7.2
     # of 8 finish): the tangles are not bumps. MATT, GRANDMA and KIM crawl SIDEWAYS — the spine 100 / 65 / 100 deg off
     # the direction of travel (mdp.crawl_square) — so each fills 1.5 m of a 1.1 m lane and swings 0.8-1.7 m into the
