@@ -30,10 +30,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import build_mjcf as B  # noqa: E402  (MATT profile: only the scene helpers / constants are used here)
 
 ASSETS = ROOT / "assets"
-ROSTER = ["matt", "zombie", "grandma", "kim", "tong", "grandpa"]  # = Unity MeetLineup.Roster (lower case)
+ROSTER = ["matt", "zombie", "grandma", "kim", "tong", "grandpa", "maya"]  # = Unity MeetLineup.Roster (lower case)
 # TONG unlocked Event 8 (2026-12-16, crawl_tong.onnx: tcrawl_sq2_v1 it 1199, 10/10 32.1-32.4 s, 100 % all fours)
-# MAYA: brains trained 2026-12-24 (maya_rung0/2, crawl_maya, getup_maya) but still locked in RosterManifest until the
-# Unity scenes and voices.json are rebuilt; prefix "Y" (M is MATT's) is reserved for its unlock
+# MAYA unlocked 2026-12-25 (rung0/2, crawl_sq2, getup_prone, flight, slope15, hurdles_race, sumo); prefix "Y" (M is MATT's)
 PREFIX_LETTER = {"matt": "L", "zombie": "Z", "grandma": "G", "kim": "K", "tong": "T", "grandpa": "P", "maya": "Y"}
 
 

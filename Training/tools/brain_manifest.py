@@ -72,6 +72,11 @@ ROLES = {
     "maya_rung0": ("pedestal", [1], "maya"),
     "crawl_maya": ("crawl", [8, 23], "maya"),
     "getup_maya": ("getup", [27], "maya"),
+    "maya_flight": ("flight", [13, 21], "maya"),
+    "slope_maya": ("slope", [14], "maya"),
+    "hurdle_maya": ("hurdle", [20], "maya"),
+    "sumo_maya": ("sumo", [12], "maya"),
+    "terrain_maya": ("terrain", [15, 16, 17, 21], "maya"),
 }
 
 

@@ -21,7 +21,7 @@ namespace PoOlympic.Tests
         [Test]
         public void AllFiveRosterAthletes_HaveDistinctAnimalSpeciesAndSadEmotion()
         {
-            var expected = new[] { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG", "GRANDPA" };
+            var expected = new[] { "MATT", "ZOMBIE", "GRANDMA", "KIM", "TONG", "GRANDPA", "MAYA" };
             var species = new HashSet<AnimalVoiceSynth.Species>();
             foreach (var id in expected)
             {
@@ -37,6 +37,7 @@ namespace PoOlympic.Tests
             }
             Assert.AreEqual(AnimalVoiceSynth.Species.OtterPup, AnimalVoiceSynth.SpeciesOf("TONG"));
             Assert.AreEqual(AnimalVoiceSynth.Species.BearWalrus, AnimalVoiceSynth.SpeciesOf("GRANDPA"));
+            Assert.AreEqual(AnimalVoiceSynth.Species.CheetahFalcon, AnimalVoiceSynth.SpeciesOf("MAYA"));
             Assert.NotNull(CharacterVoiceBank.Default.GetClip("TONG", CharacterEmotion.Sad, 0, 3));
 
             var tongChant = CharacterVoiceSynth.SynthesizeCrowdChantSamples("TONG", 2);
@@ -244,7 +245,7 @@ namespace PoOlympic.Tests
         void AllFiveCharacterGlbs_CarrySixFacialBlendShapes()
         {
             var expected = new[] { "mouthSmile", "mouthFrown", "jawOpen", "browDown", "browUp", "eyeBlink" };
-            var glbs = new[] { "Matt.glb", "Zombie.glb", "Grandma.glb", "Kim.glb", "Tong.glb", "Grandpa.glb" };
+            var glbs = new[] { "Matt.glb", "Zombie.glb", "Grandma.glb", "Kim.glb", "Tong.glb", "Grandpa.glb", "Maya.glb" };
             foreach (var g in glbs)
             {
                 string path = $"Assets/_Project/Agents/Characters/{g}";
