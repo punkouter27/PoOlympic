@@ -1216,7 +1216,7 @@ if bodies.current().name in ("matt", "grandma"):
 
     _crawl_crowd()
 
-if bodies.current().name in ("matt", "grandma", "kim", "tong", "maya"):
+if bodies.current().name in ("matt", "grandma", "kim", "tong", "grandpa", "maya"):
     # 2026-10-13 straight crawl. The bump fine-tune above changed nothing (10 heats x 2 lineups x 2 events: 7.1 -> 7.2
     # of 8 finish): the tangles are not bumps. MATT, GRANDMA and KIM crawl SIDEWAYS — the spine 100 / 65 / 100 deg off
     # the direction of travel (mdp.crawl_square) — so each fills 1.5 m of a 1.1 m lane and swings 0.8-1.7 m into the
