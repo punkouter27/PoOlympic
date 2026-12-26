@@ -79,6 +79,12 @@ ROLES = {
     "hurdle_maya": ("hurdle", [20], "maya"),
     "sumo_maya": ("sumo", [12], "maya"),
     "terrain_maya": ("terrain", [15, 16, 17, 21], "maya"),
+    "getup_grandpa": ("getup", [27], "grandpa"),
+    "grandpa_flight": ("flight", [13, 21], "grandpa"),
+    "slope_grandpa": ("slope", [14], "grandpa"),
+    "sumo_grandpa": ("sumo", [12], "grandpa"),
+    "crawl_grandpa": ("crawl", [8, 23], "grandpa"),
+    "sumo_matt": ("sumo", [12], "matt"),
 }
 
 

@@ -1,0 +1,11 @@
+{
+ "name": "grandpa_flight",
+ "contract_version": "3",
+ "fingerprint_sha256": "0a6d82ffd13aec490c087638fdc486d9132b6f34b04e1f6ce43174772a13bd94",
+ "mujoco_version": "4.2.0",
+ "timestep": "0.005",
+ "decimation": "4",
+ "actuators": "[\"abdomen_flex\", \"abdomen_lat\", \"abdomen_twist\", \"shoulder_elev_l\", \"shoulder_flex_l\", \"shoulder_twist_l\", \"elbow_l\", \"shoulder_elev_r\", \"shoulder_flex_r\", \"shoulder_twist_r\", \"elbow_r\", \"hip_flex_l\", \"hip_abd_l\", \"hip_rot_l\", \"knee_l\", \"ankle_dorsi_l\", \"ankle_inv_l\", \"hip_flex_r\", \"hip_abd_r\", \"hip_rot_r\", \"knee_r\", \"ankle_dorsi_r\", \"ankle_inv_r\"]",
+ "checkpoint": "Training/runs/grandpa_rung2/2026-12-26_00-46-42_grandpa_flight/model_599.pt",
+ "onnx_sha256": "da43d54e05543d8be843f6fa6082004faf0ee9877a68eaa7b2a642213e260824"
+}

@@ -1,0 +1,11 @@
+{
+ "name": "terrain_maya",
+ "contract_version": "7",
+ "fingerprint_sha256": "96cf5aa87bffeaa61cecefa20b4884d91c226bf2cd91ce61dcb4ef0c2aae621d",
+ "mujoco_version": "4.2.0",
+ "timestep": "0.005",
+ "decimation": "4",
+ "actuators": "[\"abdomen_flex\", \"abdomen_lat\", \"abdomen_twist\", \"shoulder_elev_l\", \"shoulder_flex_l\", \"shoulder_twist_l\", \"elbow_l\", \"shoulder_elev_r\", \"shoulder_flex_r\", \"shoulder_twist_r\", \"elbow_r\", \"hip_flex_l\", \"hip_abd_l\", \"hip_rot_l\", \"knee_l\", \"ankle_dorsi_l\", \"ankle_inv_l\", \"hip_flex_r\", \"hip_abd_r\", \"hip_rot_r\", \"knee_r\", \"ankle_dorsi_r\", \"ankle_inv_r\"]",
+ "checkpoint": "Training/runs/maya_terrain/2026-12-25_22-50-54_maya_terrain_r2/model_699.pt",
+ "onnx_sha256": "121d7984215af56c365eb10e3e8aa25218da40c3290d7207ba6ac2ee4d9a7939"
+}
